@@ -268,6 +268,8 @@ def create_app(*, demo=False, clock=None, authenticate=None, candidate_model=Non
                       database_path=database_path, allow_demo_customers=demo and not allow_lan)
     app = FastAPI(title='有度 · 本地银行 Demo')
     app.state.service = service
+    from bankagent.api.external_data import install_external
+    install_external(app, service, database_path)
     if local_login:
         from bankagent.api.login import install_login
         install_login(app, service, database_path)

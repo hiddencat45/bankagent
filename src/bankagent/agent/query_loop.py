@@ -68,6 +68,7 @@ class QueryLoopError(Exception):
 
 class QueryAgent:
     def __init__(self, model, clock, *, max_rounds=5, max_calls=12, time_limit=45, registry=None):
+        self.external_read = None
         self.model, self.clock = model, clock
         self.max_rounds, self.max_calls, self.time_limit = max_rounds, max_calls, time_limit
         self._contexts = {}
@@ -302,6 +303,14 @@ class QueryAgent:
                     result = bank_backend.get_balance(context=context)
                     if result["status"] == "COMPLETED":
                         result = {**result, "data": {k: result["data"][k] for k in ("balance_minor", "currency")}}
+                elif self.external_read and name.startswith('external_'):
+                    from bankagent.api.contracts import ApiError
+                    try:
+                        data = self.external_read(name, args, context)
+                    except ApiError as exc:
+                        self.stop(context, thread)
+                        return {'status': 'REJECTED', 'response': exc.message, 'query_results': results}
+                    result = {'status': 'COMPLETED', 'operation': name.upper(), 'data': data}
                 elif name in self.reads:
                     scenario, intent, declaration = self.reads[name]
                     if (set(args) - set(declaration['slots']) or
