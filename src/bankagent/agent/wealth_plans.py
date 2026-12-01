@@ -222,7 +222,10 @@ def record_outcome(outcome, reference, owner, key, plans, plan, current, mode, t
         mode = 'current'
     plan['changes'] = changes
     plans[key] = plan
-    outcome['wealth_reference'] = {**deepcopy(snapshot), 'plans': plans, 'active_plan': key, 'plan_mode': mode}
+    drafts = deepcopy(reference.get('draft_plans', {}))
+    drafts.pop(key, None)
+    outcome['wealth_reference'] = {**deepcopy(snapshot), 'plans': plans, 'active_plan': key,
+                                  'draft_plans': drafts, 'plan_mode': mode}
     outcome['response'] = heading + '\n' + _label(key, snapshot) + '\n' + render(result)
     if current:
         outcome['response'] += '\n与当前已确认方案比较：\n' + _changes_text(changes)

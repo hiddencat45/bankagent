@@ -114,7 +114,7 @@ class StatementLedger:
             finally:
                 self._close(conn)
 
-    def correct(self, owner, account, record_id, category, merchant_rule=False, as_expense=None):
+    def correct(self, owner, account, record_id, category, merchant_rule=False, as_expense=None, expected_version=None):
         if category not in CATEGORIES:
             raise ValueError('请选择支持的标准分类')
         scope = owner, account
@@ -124,6 +124,8 @@ class StatementLedger:
                 with conn:
                     conn.execute('BEGIN IMMEDIATE')
                     version, rows = self._read(conn, scope)
+                    if expected_version is not None and version != expected_version:
+                        raise ValueError('账单数据已变化，请重新查询并核对分类；本次未修改。')
                     row = next((r for r in rows if r['record_id'] == record_id), None)
                     if row is None:
                         raise ValueError('该记录不存在或不属于当前账户')
@@ -136,6 +138,8 @@ class StatementLedger:
                     row.update(category=category, category_basis='单笔人工纠正', category_confidence='high')
                     self._save(conn, scope, row)
                     if merchant_rule:
+                        if row['kind'] not in ('EXPENSE', 'REFUND'):
+                            raise ValueError('商户规则只用于消费及退款，转账用途请单独核对。')
                         if not row['merchant'].strip():
                             raise ValueError('缺少商户名称，不能建立商户规则')
                         conn.execute('INSERT OR REPLACE INTO statement_merchant_rules VALUES (?,?,?,?)',

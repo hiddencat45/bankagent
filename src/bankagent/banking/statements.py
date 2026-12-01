@@ -59,7 +59,7 @@ def classify(row, merchant_rules=None):
         return data
     merchant = data['merchant'].strip()
     rule = (merchant_rules or {}).get(merchant)
-    if rule:
+    if rule and data['kind'] in ('EXPENSE', 'REFUND'):
         category, basis, confidence = rule, '用户确认的商户规则', 'high'
     elif data['kind'] == 'TRANSFER':
         category, basis, confidence = '转账', '平台交易类型；资金移动不直接算消费', 'high'

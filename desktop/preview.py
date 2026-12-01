@@ -241,6 +241,7 @@ class PreviewWindow(BankWindow):
         self.conversation.wealth_opened.connect(self.open_wealth_receipt)
         self.conversation.reply_requested.connect(self.send_wealth_reply)
         self.conversation.statement_opened.connect(self.open_statements)
+        self.conversation.statement_correction_requested.connect(self.correct_statement)
         self.input.hide()
         self.input = MessageInput()
         self.input.returnPressed.connect(lambda: self.send())
@@ -397,6 +398,7 @@ class PreviewWindow(BankWindow):
 
     def correct_statement(self, correction):
         if not self.busy and self.pending is None and not self.uncertain:
+            self._statement_correction = dict(correction) if 'expected_version' in correction else None
             self.run('statement_changed',lambda:self.client.statement_request('/category',correction))
 
     def delete_statement_batch(self, batch):
@@ -916,6 +918,13 @@ class PreviewWindow(BankWindow):
         super().send(text)
 
     def receive(self, kind, result):
+        if kind == 'statement_error':
+            self.busy = False
+            self._statement_correction = None
+            self.status.setText(result)
+            self.conversation.add_message('assistant', result, error=True)
+            self.controls()
+            return
         if kind in {'query', 'error'} and hasattr(self, 'assistant_box'):
             self._stream_identity = None
             if kind == 'error':
@@ -932,6 +941,10 @@ class PreviewWindow(BankWindow):
         if kind == 'statement_changed':
             self.busy = False
             self.conversation.mark_statement_version(result['version'])
+            correction = getattr(self, '_statement_correction', None)
+            if correction:
+                self.conversation.add_message('assistant', f"已保存分类「{correction['category']}」，账单数据已更新到版本 {result['version']}。")
+                self._statement_correction = None
             self.load_personal_statements({**self.statement_page.filters,'offset':0})
             return
         if hasattr(self, 'statement_controller') and self.statement_controller.receive(kind, result):

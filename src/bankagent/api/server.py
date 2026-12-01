@@ -529,10 +529,20 @@ def create_app(*, demo=False, clock=None, analysis_clock=None, authenticate=None
                 service.challenges.invalidate_all()
                 service.challenge_by_thread.clear()
                 service.saver = InMemorySaver()
+                previous_runtime = service.runtime
                 service.runtime = BankAgentRuntime(challenges=service.challenges, clock=service.clock,
+                                           analysis_clock=service.analysis_clock,
                                            candidate_model=service.candidate_model,
                                            registry=service.registry,
                                            phraser=service.phraser, query_model=service.query_model)
+                service.runtime.statement_tools = previous_runtime.statement_tools
+                service.runtime.statement_tools.contexts.clear()
+                agent, old_agent = service.runtime.query_agent, previous_runtime.query_agent
+                if agent and old_agent:
+                    agent.statement_tools = service.runtime.statement_tools
+                    agent.external_read = old_agent.external_read
+                    agent.tools.extend(tool for tool in old_agent.tools
+                                       if tool['function']['name'].startswith(('statement_', 'external_')))
                 service.graph = build_graph(service.runtime, checkpointer=service.saver)
             return {'status': 'COMPLETED'}
         finally:

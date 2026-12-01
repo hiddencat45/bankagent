@@ -16,6 +16,7 @@ LABELS = {
     'statement_overview': '核对账单数据范围',
     'statement_query': '筛选账单并计算汇总',
     'statement_details': '核对账单明细依据',
+    'statement_category_proposal': '准备待确认的分类建议',
     'wealth_product_terms': '检索产品份额条款',
     'wealth_plan': '按资金计划筛选比较',
     'wealth_screening': '核对产品条件与到账安排',

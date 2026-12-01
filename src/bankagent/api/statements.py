@@ -32,6 +32,7 @@ class Correction(BaseModel):
     category: str
     merchant_rule: bool = False
     as_expense: bool | None = None
+    expected_version: int | None = Field(default=None, ge=0, strict=True)
 
 
 def install_statements(app, service, store):
