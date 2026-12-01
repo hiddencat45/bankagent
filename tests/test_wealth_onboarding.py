@@ -33,11 +33,29 @@ def test_first_visit_defer_and_explicit_gate_never_saves(page):
     p.edit_profile.click();assert p.questionnaire.isVisible() and not calls
 
 
+def test_query_terms_from_the_selected_desktop_product(page, monkeypatch):
+    from PySide6.QtWidgets import QDialog, QLineEdit, QPlainTextEdit, QPushButton
+    p, app = page
+    p.products.selectRow(2)
+    answers = []
+    def inspect(dialog):
+        dialog.show()
+        app.processEvents()
+        question = dialog.findChild(QLineEdit)
+        question.setText('周五赎回，周末能用钱吗？')
+        next(b for b in dialog.findChildren(QPushButton) if b.text() == '查条款').click()
+        answers.append(dialog.findChild(QPlainTextEdit).toPlainText())
+        dialog.accept()
+    monkeypatch.setattr(QDialog, 'exec', inspect)
+    p.details.click()
+    assert len(answers) == 1 and '5811225439' in answers[0] and '第21页' in answers[0]
+
+
 def test_catalog_paging_preserves_product_identity_and_selection(page):
     p,app=page;p.questionnaire.reject();cards=p.products
-    assert cards.rowCount()==10 and cards.box.count()==6
+    assert cards.rowCount()==len(PRODUCTS) and cards.box.count()==6
     cards.next.click();app.processEvents()
-    assert cards.page==1 and cards.box.count()==4
+    assert cards.page==1 and cards.box.count()==min(len(PRODUCTS)-6,6)
     cards.select_buttons[9].click()
     assert cards.currentRow()==9 and PRODUCTS[9]['short_name'] in p.product_text.text()
     p.set_data(deepcopy(p.data),p.actor);app.processEvents()

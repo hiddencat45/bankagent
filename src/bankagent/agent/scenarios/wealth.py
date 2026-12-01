@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from bankagent.banking import bank_backend as bank
 from bankagent.banking.wealth import PRODUCTS, OPERATIONS, STATES, ERRORS, NOTICE, PROFILE_FIELDS, validate_profile, business_day, anchored_answers
 from bankagent.agent.scenarios.transfer import _to_minor, _money
+from bankagent.banking.wealth_no_match import report_text
 
 SCENARIO='wealth'
 def declaration(keywords,slots,required,operation,write=False):
@@ -29,7 +30,7 @@ CLARIFY_LABELS={'product_name':'产品全名、简称或份额代码','amount':'
     'order_id':'当前账户的理财订单编号','budget':'理财总预算（元）','free_cash':'扣除必要支出及备用金后的闲钱（元）',
     'horizon_days':'最早用钱前的天数','purpose':'用途：闲置资金或必要支出','liquidity':'到账要求：可等待、当天到账或固定日期',
     'loss':'亏损态度：不能亏损、仅低风险或接受波动','income':'收入：稳定或不稳定','debt':'负债：无压力、有还款压力或借款理财',
-    'experience':'经验：无经验或有经验','priority':'偏好：风险优先、流动性优先或综合比较'}
+    'experience':'经验：无经验或有经验','priority':'偏好：风险优先、费用优先、流动性优先或综合比较'}
 CLARIFY_LABELS.update(need_on='用钱日期：YYYY-MM-DD',early_redemption='提前赎回：可以、不可以或不确定',
     reserve='备用金：已预留、未预留或不确定',impact='生活影响：会、不会或不确定',loss_acceptance='亏损确认：可以、不可以或不确定')
 TOOL_DESCRIPTIONS={
@@ -141,6 +142,33 @@ def render(result):
     if result['status']!='COMPLETED':
         return '模拟理财未完成：'+ERRORS.get(result.get('error_code'),'请核对原订单和账户；结果未知时不要重复下单。')
     d=result['data']
+    if result['operation']=='RECOMMEND_WEALTH' and d.get('preference_question'):
+        return (d['reserve_note']+'\n' if d.get('reserve_note') else '') + d['preference_question']['text']
+    if result['operation']=='RECOMMEND_WEALTH' and d.get('no_match'):
+        a = d.get('request_answers') or d['profile']['answers']
+        timing = f"按普通赎回核对，需要在 {a['need_on']} 前到账，" if a.get('need_on') and a['liquidity']=='固定日期' else ''
+        return ((d['reserve_note']+'\n' if d.get('reserve_note') else '') + f"本次预算 {_money(a['budget_minor'])} 元，{timing}{len(d['recommendations'])} 款中有 0 款符合条件。\n"
+                + report_text(d['no_match']))
+    if result['operation']=='RECOMMEND_WEALTH' and d.get('request_answers'):
+        a = d['request_answers']
+        rows = d['recommendations']
+        count = sum(row['eligible'] for row in rows)
+        timing = f"按 {a['need_on']} 支出日前到账筛选，" if a['liquidity']=='固定日期' else ''
+        summary = (f"本次预算 {_money(a['budget_minor'])} 元，{timing}"
+                   f"{len(rows)} 款中有 {count} 款符合条件。")
+        if d.get('reserve_note'):
+            summary=d['reserve_note']+'\n'+summary
+        first = next((row for row in rows if row.get('recommendation_rank') == 1), None)
+        if first is None:
+            return summary + ' 可以在结果中核对每款未入选的原因。'
+        p = next(p for p in d['products'] if p['code'] == first['product_code'])
+        source = next((doc for doc in first.get('ranking_sources', []) if doc['code'] == p['code']), None)
+        explanation = [summary, '第一款是'+p['short_name']+'。', first['reasons'][-1],
+                       *dict.fromkeys(first['recommendation_reasons'][:2])]
+        if source:
+            locations = '、'.join(dict.fromkeys(where for where,_ in source['terms']))
+            explanation.append(f"条款位置：{source['name']}（{source['version']}），{locations}。")
+        return '\n'.join(dict.fromkeys(explanation))
     if 'order' in d:
         o=d['order']; partial=0<o['filled_minor']<o['requested_minor']
         return (f"模拟订单{o['order_id']}：{STATES[o['state']]}"+('（部分成交）' if partial else '')+
@@ -153,11 +181,14 @@ def render(result):
         a=anchored_answers(d['profile'])
         lines.append(f"已确认需求：总预算{_money(a['budget_minor'])}元，扣除必要支出和备用金后的闲钱{_money(a['free_cash_minor'])}元，期限{a['horizon_days']}天；"+
                      '、'.join(a[k] for k in ('purpose','liquidity','loss','income','debt','experience','priority'))+'。')
-        lines.append('用钱日期：'+a['need_on']+'；按当前模拟日期计算剩余时间。')
+        if a.get('need_on'):
+            lines.append('用钱日期：'+a['need_on']+'；按当前模拟日期计算剩余时间。')
     for p in d['products']:
         r=next((r for r in d['recommendations'] if r['product_code']==p['code']),None)
         if r and r.get('recommendation_rank'):
             lines.append(f"推荐{r['recommendation_rank']}：{p['short_name']}；"+'；'.join(r['recommendation_reasons'])+'；需要权衡：'+'；'.join(r['tradeoffs']))
+            for doc in r.get('ranking_sources', []):
+                lines.append(doc['name']+' · '+'；'.join(where+' '+quote for where,quote in doc['terms'])+' '+doc['source'])
         lines.append(p['short_name']+'（'+p['code']+'）'+('：'+r.get('comparison_group', '模拟候选' if r['eligible'] else '不匹配')+'；'+'；'.join(r['reasons']) if r else '：资料可查看，尚未筛选')+
                      f"。管理人R{p['issuer_risk']}，{_money(p['minimum_minor'])}元起，"+(f"最低持有{p['hold_days']}天" if p['hold_days'] else '无封闭期')+'；'+p['fee']+'。')
     if d['profile_valid']:

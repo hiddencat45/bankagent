@@ -133,7 +133,7 @@ class ProfileDialog(QDialog):
              ('debt','还款与资金来源',['无压力','有还款压力','借款理财']),('experience','非保本理财经验',['无经验','有经验']),
              ('impact','亏损或延期会影响生活或还款吗',['会','不会','不确定']),
              ('loss_acceptance','仅低风险时，是否接受本金亏损',['可以','不可以','不确定']),
-             ('priority','这次更看重什么',['风险优先','流动性优先','综合比较'])]]
+             ('priority','比较偏好（可选）',['综合比较','风险优先','费用优先','流动性优先'])]]
         self.groups=[]
         for questions in definitions:
             page=QWidget();form=QFormLayout(page);form.setVerticalSpacing(8)
@@ -157,6 +157,7 @@ class ProfileDialog(QDialog):
     def values(self):
         from bankagent.banking.wealth import PROFILE_OPTIONAL
         values={k:(w.text().strip() if isinstance(w,QLineEdit) else w.currentData()) for k,w in self.fields.items()}
+        values['priority'] = values['priority'] or '综合比较'
         return {k:v for k,v in values.items() if v or k not in PROFILE_OPTIONAL}
 
     def step(self,index):

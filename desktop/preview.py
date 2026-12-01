@@ -50,7 +50,7 @@ class PreviewWindow(BankWindow):
         self._prepared_from_form = False
         self.completed_form = False
         self.card_details = {}
-        self.setWindowTitle('有度 · 本地银行 AI 助手')
+        self.setWindowTitle('来财 · 个人金融与财务智能助手')
         self.resize(1280, 850)
         self.setMinimumSize(1040, 720)
         root = QWidget()
@@ -68,7 +68,7 @@ class PreviewWindow(BankWindow):
         brand_mark=QLabel(); brand_mark.setPixmap(QIcon(str(Path(__file__).parent/'assets/youdu-brand.svg')).pixmap(40,40))
         brand_row.addWidget(brand_mark)
         brand_copy=QVBoxLayout(); brand_copy.setSpacing(0)
-        brand_copy.addWidget(text('有度','brand')); brand_copy.addWidget(text('更懂你的银行 AI','muted'))
+        brand_copy.addWidget(text('来财','brand')); brand_copy.addWidget(text('个人理财助手','muted'))
         brand_row.addLayout(brand_copy); brand_row.addStretch(); nav.addLayout(brand_row)
         nav.addSpacing(28)
         self.overview_nav = QPushButton('账户概览')
@@ -103,7 +103,7 @@ class PreviewWindow(BankWindow):
         self.customer_picker.clicked.connect(lambda: self.show_context_menu('customer'))
         self.customer_picker.setParent(self.legacy_root); self.customer_picker.hide()
         nav.addWidget(text('—','railFooter'))
-        nav.addWidget(text('有度银行\n安全 · 专业 · 陪伴','railFooter'))
+        nav.addWidget(text('来财\n个人理财助手','railFooter'))
         outer.addWidget(rail)
         body = QWidget()
         layout = QVBoxLayout(body)
@@ -147,6 +147,7 @@ class PreviewWindow(BankWindow):
         self.pages.addWidget(self.build_overview())
         self.pages.addWidget(self.build_transfer())
         self.bills_page = BillsPage()
+        self.bills_page.travel_button.clicked.connect(self.open_travel)
         self.bills_page.requested.connect(self.load_ledger)
         self.bills_page.geometry_changed.connect(lambda:QTimer.singleShot(0,self.fit_page))
         self.bills_page.account_button.clicked.connect(lambda:self.show_context_menu('account',self.bills_page.account_button))
@@ -351,6 +352,16 @@ class PreviewWindow(BankWindow):
         if self.busy or self.blocked or self.pending or self.uncertain:return
         draft=self.input.text();self.send(text);self.input.setText(draft)
 
+    def open_travel(self):
+        from desktop.travel import TravelDialog
+        if not self.bills_page.travel_button.isEnabled():
+            return
+        dialog = TravelDialog(self.client, self)
+        if dialog.exec() and dialog.confirmed_minor:
+            self.new_chat()
+            self.toggle_assistant(True)
+            self.send('本次理财预算' + money(dialog.confirmed_minor).replace(',', '') + '元')
+
     def start_wealth_interview(self):
         if self.busy or self.blocked or self.pending or self.uncertain or not self.client.token:
             self.assistant_box.feedback.setText('请先完成或取消当前操作，再了解理财需求。');return
@@ -363,6 +374,13 @@ class PreviewWindow(BankWindow):
         self.input.setText(draft)
 
     def open_wealth_receipt(self, destination, payload):
+        if destination in ('explain', 'preference', 'adjust'):
+            if self.busy or self.blocked or self.pending or self.uncertain or not self.client.token:
+                return
+            if payload.get('thread'):
+                self.thread = payload['thread']
+            self.send_wealth_reply(f"为什么推荐这款（{payload['code']}）？" if destination == 'explain' else payload['choice'])
+            return
         if destination=='interview':
             self.start_wealth_interview();return
         if self.busy or (self.pending and destination == 'profile'):
@@ -608,6 +626,7 @@ class PreviewWindow(BankWindow):
         if not hasattr(self, 'prepare_transfer'):
             return
         editable = bool(self.snapshot and self.client.token) and not self.busy and self.pending is None and not self.uncertain and not self.blocked
+        self.bills_page.travel_button.setEnabled(editable)
         for widget in (self.recipient, self.amount, self.card_list, self.go_transfer):
             widget.setEnabled(editable)
         self.prepare_transfer.setEnabled(editable and self.validate_transfer())

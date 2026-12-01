@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import pytest
 from bankagent.banking.wealth import PRODUCTS, screen
+from bankagent.banking.wealth_contracts import CATALOG_ADDITIONS
 from desktop.wealth_disclosures import disclosure
 from test_wealth import ANSWERS, NOW
 
@@ -17,7 +18,9 @@ from test_wealth import ANSWERS, NOW
 ])
 def test_user_cases_change_candidate_set(changes,expected):
     results=[screen(p,{**ANSWERS,**changes},NOW.date()) for p in PRODUCTS]
-    assert len(results)==10 and sum(r['eligible'] for r in results)==expected
+    baseline = [r for r in results if r['product_code'] not in CATALOG_ADDITIONS]
+    assert len(results)==len(PRODUCTS) and len(baseline)==10
+    assert sum(r['eligible'] for r in baseline)==expected
     assert all(len(r['reasons'])>=2 for r in results if r['eligible'])
     if changes.get('horizon_days')==45:
         assert not next(r for r in results if r['product_code']=='5811225237')['eligible']
@@ -28,7 +31,7 @@ def test_expanded_catalog_uses_verified_share_contracts_and_correct_yield_metric
     records=json.loads((Path(__file__).resolve().parents[1]/
         'docs/evidence/wealth-catalog-20261101/verified-products.json').read_text(encoding='utf-8'))['products']
     catalog={p['code']:p for p in PRODUCTS}
-    assert len(catalog)==10 and len(records)==7
+    assert len(catalog)==10+len(CATALOG_ADDITIONS) and len(records)==7
     for r in records:
         p=catalog[r['code']];d=disclosure(r['code'])
         assert '微众银行代销' in r['contract_title'] and '2027年3月31日生效' not in r['contract_title']

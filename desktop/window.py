@@ -29,14 +29,14 @@ class BankWindow(QMainWindow):
         self.closed = threading.Event()
         self.delivery = Delivery(self)
         self.delivery.completed.connect(self.receive)
-        self.setWindowTitle('有度 · 银行 AI 助理')
+        self.setWindowTitle('来财 · 个人理财助手')
         self.resize(1080, 760)
         self.setMinimumSize(760, 560)
         root = QWidget()
         self.setCentralWidget(root)
         layout = QVBoxLayout(root)
         layout.setContentsMargins(28, 24, 28, 24)
-        heading = QLabel('有度  /  银行 AI 助理')
+        heading = QLabel('来财  /  个人理财助手')
         heading.setObjectName('heading')
         layout.addWidget(heading)
         self.status = QLabel('正在连接本地模拟银行…')
@@ -396,7 +396,7 @@ class BankWindow(QMainWindow):
             self.mode = '真实模型' if result == 'model' else '离线规则'
             self.history.clear()
             self.input.clear()
-            self.history.appendPlainText('有度：已建立新会话，可以开始查询。')
+            self.history.appendPlainText('来财：已建立新会话，可以开始查询。')
             self.status.setText('已连接 · ' + self.mode)
             QTimer.singleShot(0, self.load_accounts)
         elif kind == 'accounts':
@@ -438,7 +438,7 @@ class BankWindow(QMainWindow):
             self.blocked = True
             self.status.setText('客户切换未确认，请重新连接启动客户；不会自动重试切换。')
         elif kind in {'error', 'decision_error'}:
-            self.history.appendPlainText('有度：' + result)
+            self.history.appendPlainText('来财：' + result)
             self.status.setText('请求失败')
             self.blocked = True
             self.uncertain = kind == 'decision_error'
@@ -451,9 +451,9 @@ class BankWindow(QMainWindow):
                 self.thread = result[0][1]['thread_id']
                 for event, data in result:
                     if event == 'message':
-                        self.history.appendPlainText('有度：' + data['text'])
+                        self.history.appendPlainText('来财：' + data['text'])
                     elif event == 'error':
-                        self.history.appendPlainText('有度：' + data['message'])
+                        self.history.appendPlainText('来财：' + data['message'])
                 for detail in details:
                     if detail:
                         self.history.appendPlainText(detail + '\n')
@@ -487,7 +487,7 @@ class BankWindow(QMainWindow):
                         if not self.closed.is_set() and self.client.token == token
                         and self.last_form == (action, fields) else None)
             except (KeyError, TypeError, ValueError):
-                self.history.appendPlainText('有度：服务返回的数据不完整，已停止展示。请新建对话重试。')
+                self.history.appendPlainText('来财：服务返回的数据不完整，已停止展示。请新建对话重试。')
                 self.blocked = True
                 self.uncertain = kind == 'decision'
         self.controls()

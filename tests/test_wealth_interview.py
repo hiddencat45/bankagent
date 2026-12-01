@@ -68,7 +68,7 @@ def test_legacy_fixed_date_is_followup_not_automatic_rejection_or_silent_migrati
     assert '具体哪一天' in interview.next_step(d,DAY)[0]
     r=recommend_products(anchored_answers(old),DAY)
     assert sum(x['match_status']=='review' for x in r)==2
-    assert sum(x['match_status']=='excluded' for x in r)==8
+    assert sum(x['match_status']=='excluded' for x in r)==len(PRODUCTS)-2
     assert not any(x['eligible'] for x in r)
     assert old==original
 
@@ -78,8 +78,9 @@ def test_explicit_date_and_early_redemption_can_match_cash_but_not_365_days():
        'liquidity':'固定日期','loss':'仅低风险','loss_acceptance':'可以','experience':'无经验'}
     assert screen(PRODUCTS[0],a,DAY)['eligible']
     assert screen(PRODUCTS[3],a,DAY)['eligible']
-    assert screen(PRODUCTS[-1],a,DAY)['match_status']=='excluded'
-    assert any('期限不足' in s for s in screen(PRODUCTS[-1],a,DAY)['reasons'])
+    long_hold=next(p for p in PRODUCTS if p['code']=='5811225212')
+    assert screen(long_hold,a,DAY)['match_status']=='excluded'
+    assert any('期限不足' in s for s in screen(long_hold,a,DAY)['reasons'])
 
 
 def test_deadline_stays_fixed_after_clock_advances_and_purchase_rechecks(setup):
@@ -131,7 +132,11 @@ def test_model_multiturn_modify_confirm_then_recommend_without_order(tmp_path):
         data=c.get('/bank/wealth',headers=auth).json()['data']
         assert data['profile']['answers']['budget_minor']==500000
         assert data['needs_deadline']=='2027-10-18'
-        assert sum(r['eligible'] for r in data['recommendations'])==2
+        # Only the BOCOM cash share has a verified personal payout window.
+        reviews = [r for r in data['recommendations'] if r['match_status'] == 'review']
+        assert {r['product_code'] for r in reviews} == {'2119987003A'}
+        assert [r['product_code'] for r in data['recommendations'] if r['recommendation_rank']] == ['5811323020']
+        assert len([r for r in data['recommendations'] if r['eligible']]) == 1
         assert data['orders']==[] and data['available_minor']==500000 and data['frozen_minor']==0
 
 

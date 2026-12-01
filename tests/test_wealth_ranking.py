@@ -15,10 +15,11 @@ def top(rows):return [r['product_code'] for r in rows if r['recommendation_rank'
 def test_real_catalog_long_horizon_selects_two_with_relative_reasons():
     a={**ANSWERS,'horizon_days':1095,'priority':'风险优先'}
     rows=recommend_products(a,NOW.date())
-    assert sum(r['eligible'] for r in rows)==10
+    assert sum(r['eligible'] for r in rows)==len(PRODUCTS)
     assert top(rows)==['2119987003A','5811323020']
-    assert len([r for r in rows if r['comparison_group']=='其他备选'])==8
-    assert any('8款风险等级更高' in reason for reason in rows[0]['recommendation_reasons'])
+    assert len([r for r in rows if r['comparison_group']=='其他备选'])==len(PRODUCTS)-2
+    higher_risk = sum(p['issuer_risk']>1 for p in PRODUCTS)
+    assert any(f'{higher_risk}款风险等级更高' in reason for reason in rows[0]['recommendation_reasons'])
     assert '0.53%/年' in str(rows[0]['recommendation_reasons'])
     assert '0.57%/年' in str(rows[1]['tradeoffs'])
     balanced=recommend_products({**a,'priority':'综合比较'},NOW.date())

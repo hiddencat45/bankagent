@@ -66,7 +66,7 @@ class LoginWindow(QWidget):
         self.bank = None
         self.busy = False
         self.pending = None
-        self.setWindowTitle('有度 · 登录本地模拟银行')
+        self.setWindowTitle('来财 · 登录本地模拟银行')
         self.resize(860, 590); self.setMinimumSize(760, 570)
         self.setStyleSheet(STYLE + '''
             LoginWindow, QWidget#authForm {background:white;}
@@ -81,7 +81,7 @@ class LoginWindow(QWidget):
         outer = QHBoxLayout(self); outer.setContentsMargins(0,0,0,0); outer.setSpacing(0)
         brand = BrandPanel(); brand.setMinimumWidth(240); brand.setMaximumWidth(300)
         brand_layout = QVBoxLayout(brand); brand_layout.setContentsMargins(30,44,26,32)
-        for value, size in [('有度',36),('你的本地银行助手',17)]:
+        for value, size in [('来财',36),('你的个人理财助手',17)]:
             label=QLabel(value); label.setStyleSheet(f'background:transparent;color:white;font-size:{size}px;')
             brand_layout.addWidget(label)
         brand_layout.addStretch()
@@ -90,7 +90,7 @@ class LoginWindow(QWidget):
         brand_layout.addWidget(note); outer.addWidget(brand, 1)
         form=QWidget(); form.setObjectName('authForm'); outer.addWidget(form, 2)
         layout=QVBoxLayout(form); layout.setContentsMargins(36,30,36,24); layout.setSpacing(12)
-        title=QLabel('有度  /  本地模拟银行'); title.setObjectName('authHeading'); layout.addWidget(title)
+        title=QLabel('来财  /  本地模拟银行'); title.setObjectName('authHeading'); layout.addWidget(title)
         self.pages=QStackedWidget(); layout.addWidget(self.pages,1)
         login_page=QWidget(); register_page=QWidget(); onboarding_page=QWidget()
         for page in (login_page,register_page,onboarding_page):

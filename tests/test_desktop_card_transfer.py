@@ -37,7 +37,7 @@ def test_registered_card_transfer_window(tmp_path, monkeypatch):
             assert window.grab().save(str(path/(name+'.png')))
     try:
         url = service.start()
-        with httpx.Client(base_url=url, timeout=30) as c:
+        with httpx.Client(base_url=url, timeout=30, trust_env=False) as c:
             a, password, own = customer(c, 'sender', funding=None)
             b, _, number = customer(c, 'receiver', funding=None)
             from test_bank_forms import form, confirm

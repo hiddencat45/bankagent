@@ -38,7 +38,7 @@ def test_wealth_controls_purchase_redeem_and_restart_view(tmp_path,monkeypatch):
         w.resize(1040,720);qt.processEvents()
         assert w.main_scroll.horizontalScrollBar().maximum()==0
         assert w.pages.currentWidget()==page
-        assert page.products.rowCount()==10
+        assert page.products.rowCount()==len(page.data['products'])
         wait(lambda:page.questionnaire.isVisible())
         for key,value in FIELDS.items():
             field=page.fields[key]
@@ -56,7 +56,14 @@ def test_wealth_controls_purchase_redeem_and_restart_view(tmp_path,monkeypatch):
         monkeypatch.setattr(w.client,'form',tracked)
         w.conversation.verticalScrollBar().setValue(0)
         link.click();link.click()  # A second click while busy must not send another request.
+        wait(lambda:not w.busy and any(b.text()=='费用优先' and b.isVisible() for b in w.conversation.findChildren(QPushButton)))
+        assert not any('为你优先推荐' in label.text() for label in w.conversation.findChildren(QLabel))
+        next(b for b in w.conversation.findChildren(QPushButton) if b.text()=='费用优先' and b.isVisible()).click()
         wait(lambda:not w.busy and any('为你优先推荐' in l.text() for l in w.conversation.findChildren(QLabel)))
+        evidence=next(b for b in w.conversation.findChildren(QPushButton) if b.text()=='查看排序所依据的条款')
+        evidence.click();qt.processEvents()
+        assert any('交银安鑫30天4号D' in l.text() and l.openExternalLinks() and l.isVisible()
+                   for l in w.conversation.findChildren(QLabel))
         wait(lambda:w.conversation.verticalScrollBar().value()==w.conversation.verticalScrollBar().maximum())
         assert calls==[('RECOMMEND_WEALTH',{})]
         assert w.assistant_box.isVisible() and w.pages.currentIndex()==0

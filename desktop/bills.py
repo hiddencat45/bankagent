@@ -34,6 +34,8 @@ class BillsPage(QWidget):
         title = QLabel('交易记录'); title.setObjectName('title'); header.addWidget(title)
         subtitle=QLabel('查询和管理您的账户交易明细'); subtitle.setObjectName('muted'); header.addWidget(subtitle)
         header.addStretch()
+        self.travel_button = QPushButton('导入账单')
+        header.addWidget(self.travel_button)
         self.account_button=QPushButton('正在读取卡片…'); self.account_button.setIcon(icon('card'))
         self.account_button.setObjectName('ledgerAccount'); self.account_button.setAccessibleName('切换账单账户')
         header.addWidget(self.account_button)

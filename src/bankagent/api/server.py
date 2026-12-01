@@ -13,6 +13,7 @@ from starlette.background import BackgroundTask
 from starlette.concurrency import iterate_in_threadpool
 
 from bankagent.agent.agent_graph import BankAgentRuntime, SG_TZ, build_graph
+from bankagent.agent.wealth_dates import date_replies
 from bankagent.agent.agent_security import ChallengeError, ChallengeStore, compute_operation_hash
 from bankagent.banking.bank_backend import configure_backend, get_balance, reset_demo_data
 from bankagent.banking.bank_types import TrustedContext
@@ -244,7 +245,7 @@ class Service:
                 yield frame('error', code=code, message_text=state.get('response') or '业务服务暂时不可用，请稍后重试。')
             else:
                 if state.get('response'):
-                    yield frame('message', text=state['response'])
+                    yield frame('message', text=state['response'], date_replies=date_replies(state))
             if status != 'FAILED' or state.get('query_results'):
                 for result in state.get("query_results") or ([result] if result else []):
                     if result['operation'] == 'GET_BALANCE' and result['data']:

@@ -4,8 +4,11 @@ Money and hundredths of shares are integers. The enclosing backend transaction
 commits account cash, reserved cash, lots, events and idempotency receipts together.
 """
 from copy import deepcopy
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from uuid import uuid4
+from bankagent.banking.wealth_contracts import CATALOG_ADDITIONS, assess_deadline, contract_for
+from bankagent.banking.wealth_no_match import no_match_report
+from bankagent.banking.wealth_ranking import preference_difference, shortlist, term_summary
 
 RULE_VERSION = 'wealth-demo-v2'
 NOTICE = '仅模拟：净值固定1元，不计收益、亏损及费用；演示日历仅排除周末，不代表银行实际规则。真实渠道在售、评级、费率优惠及到账待核实。'
@@ -41,6 +44,7 @@ PRODUCTS = (
          issuer='交银理财', issuer_risk=2, minimum_minor=100, hold_days=365, regular_fee_bps=47, fee='0.47%/年（三项常规费率合计）；超过业绩比较基准区间中枢部分按40%提取超额业绩报酬',
          source='https://www.bocommwm.com/BankCommSite/upload/infos/202608/12/3691780/20260812172144_20260812172131EGfce1472.pdf'),
 )
+PRODUCTS += tuple(record['product'] for record in CATALOG_ADDITIONS.values())
 PRODUCT_BY_CODE = {p['code']: p for p in PRODUCTS}
 WRITES = frozenset({'SAVE_WEALTH_PROFILE', 'SUBSCRIBE_WEALTH', 'REDEEM_WEALTH', 'CANCEL_WEALTH_ORDER', 'ADVANCE_WEALTH_DEMO'})
 READS = frozenset({'QUERY_WEALTH', 'RECOMMEND_WEALTH'})
@@ -60,7 +64,7 @@ PROFILE_OPTIONAL = {'need_on', 'early_redemption', 'reserve', 'impact', 'loss_ac
 CHOICES = {'purpose': {'闲置资金','必要支出'}, 'liquidity': {'可等待','当天到账','固定日期'},
            'loss': {'不能亏损','仅低风险','接受小幅亏损','接受波动','不确定'}, 'income': {'稳定','不稳定','不确定'},
            'debt': {'无压力','有还款压力','借款理财'}, 'experience': {'无经验','有经验'},
-           'priority': {'风险优先','流动性优先','综合比较'}}
+           'priority': {'风险优先','流动性优先','费用优先','综合比较'}}
 OPTIONAL_CHOICES = {'early_redemption': {'可以','不可以','不确定'},
                     'reserve': {'已预留','未预留','不确定'}, 'impact': {'会','不会','不确定'},
                     'loss_acceptance': {'可以','不可以','不确定'}}
@@ -94,11 +98,12 @@ def anchored_answers(profile):
     """Read old profiles without rewriting them or moving their original deadline."""
     answers=deepcopy(profile['answers'])
     anchor=date.fromisoformat(profile.get('anchor_day',profile['recorded_at'][:10]))
-    answers.setdefault('need_on',(anchor+timedelta(days=answers['horizon_days'])).isoformat())
+    if answers['liquidity'] != '固定日期':
+        answers.setdefault('need_on',(anchor+timedelta(days=answers['horizon_days'])).isoformat())
     return answers
 
 
-def screen(product, profile, day):
+def screen(product, profile, day, *, contract_assessment=None):
     reasons, pending, notes = [], [], []
     if profile['purpose'] != '闲置资金': reasons.append('必要支出不能承担亏损或延期到账')
     if profile['debt'] != '无压力': reasons.append('存在还款压力或使用借款')
@@ -116,33 +121,139 @@ def screen(product, profile, day):
     if profile['liquidity']=='当天到账':pending.append('当天到账能力尚未核实，不能承诺满足')
     elif profile['liquidity']=='固定日期':
         if not profile.get('need_on'):pending.append('请明确用钱日期')
-        if profile.get('early_redemption')!='可以':pending.append('请确认能否提前赎回并预留到账时间')
-        notes.append('需提前安排赎回；真实渠道截止时间、节假日及到账仍须核实')
+        if profile.get('early_redemption')=='不可以':reasons.append('无法提前办理普通赎回以预留到账时间')
+        elif profile.get('early_redemption')!='可以':pending.append('请确认能否提前赎回并预留到账时间')
+        if contract_assessment is None:
+            notes.append('需提前安排赎回；真实渠道截止时间、节假日及到账仍须核实')
     earliest = business_day(business_day(day, 1) + timedelta(days=product['hold_days']))
     earliest = business_day(earliest, 2)
     needed = (earliest-day).days
     remaining=(date.fromisoformat(profile['need_on'])-day).days if profile.get('need_on') else profile['horizon_days']
-    if needed > remaining:
-        reasons.append(f"期限不足：持有{product['hold_days']}天，加上模拟确认与到账需{needed}天，距你的用钱日期仅剩{remaining}天")
     if profile['budget_minor'] < product['minimum_minor']: reasons.append('预算低于说明书起投金额')
+    other_conditions = reasons + pending
+    if contract_assessment is not None:
+        outcome, explanation = contract_assessment
+        if outcome == 'review':
+            pending.append(explanation)
+        elif outcome == 'excluded':
+            reasons.append(explanation)
+    elif needed > remaining:
+        reasons.append(f"期限不足：持有{product['hold_days']}天，加上模拟确认与到账需{needed}天，距你的用钱日期仅剩{remaining}天")
     status='excluded' if reasons else 'review' if pending else 'matched'
     return dict(product_code=product['code'], eligible=status=='matched', match_status=status,
                 reasons=reasons or pending or [
         f"管理人R{product['issuer_risk']}在本次模拟筛选上限R{cap}内，预算覆盖起投金额",
+        contract_assessment[1] if contract_assessment else
         f"最低持有{product['hold_days']}天；含模拟确认与到账需{needed}天，未超过剩余{remaining}天"],
+                deadline_assessment=contract_assessment, other_conditions=other_conditions,
                 notes=notes, pending_reasons=pending, remaining_days=remaining,
                 real_status='待核实，不能作为真实购买建议', simulated_earliest_cash_date=earliest.isoformat())
 
 
-def recommend_products(answers,day):
-    """Rank the current eligible pool; never change purchase eligibility."""
-    from bankagent.banking.wealth_ranking import shortlist
-    return shortlist(PRODUCTS,[screen(p,answers,day) for p in PRODUCTS],answers['priority'])
+def screened_products(answers, day, *, purchase_at=None, redeem_time=None, redeem_days=None, redeem_slots=None,
+                      redeem_exceptions=None):
+    deadline = None
+    if answers['liquidity'] == '固定日期' and answers.get('need_on'):
+        deadline = date.fromisoformat(answers['need_on'])
+    stamp = datetime.fromisoformat(purchase_at) if purchase_at else None
+    start = stamp.date() if stamp else day
+    clock = time.fromisoformat(redeem_time) if redeem_time else None
+    results = []
+    for product in PRODUCTS:
+        assessment = assess_deadline(product, start, deadline, stamp.time() if stamp else None,
+                                     clock, redeem_days, redeem_slots, redeem_exceptions) if deadline else None
+        results.append(screen(product, answers, start, contract_assessment=assessment))
+    return results
+
+
+def rank_screened(results, answers, priority, difference=None):
+    ranked = shortlist(PRODUCTS, results, priority, difference=difference)
+    picks = [row for row in ranked if row['recommendation_rank']]
+    for row in ranked:
+        if answers['liquidity'] == '固定日期' and row['eligible']:
+            row['recommendation_reasons'].append(row['reasons'][-1])
+    if priority not in ('费用优先', '流动性优先', '排序一致', '综合比较'):
+        return ranked
+    for row in picks:
+        selected = PRODUCT_BY_CODE[row['product_code']]
+        peer = next((r['product_code'] for r in picks if r is not row), None)
+        if difference and priority in ('费用优先', '流动性优先') and difference['position'] == row['recommendation_rank']:
+            opposite = '流动性优先' if priority == '费用优先' else '费用优先'
+            peer = difference[opposite]
+        compared = [selected, PRODUCT_BY_CODE[peer]] if peer else [selected]
+        if priority == '综合比较' and difference and difference['position'] == 2:
+            compared.extend(PRODUCT_BY_CODE[difference[key]] for key in ('费用优先', '流动性优先'))
+        if peer and priority in ('费用优先', '流动性优先', '排序一致'):
+            show_cash = selected['hold_days'] == compared[1]['hold_days']
+            detail = '；对照' + term_summary(compared[1], show_cash=show_cash)
+            row['recommendation_reasons'].insert(0,
+                f"本次{priority}，第{row['recommendation_rank']}款是{term_summary(selected, show_cash=show_cash)}{detail}。")
+        citations = []
+        for product in compared:
+            doc = contract_for(product)
+            if doc:
+                topics = ('fees', 'holding') if priority == '费用优先' else ('holding', 'application', 'cash', 'fees')
+                if answers['liquidity'] == '固定日期' and 'cash' not in topics:
+                    topics += ('application', 'cash')
+                terms = [doc['passages'][topic] for topic in topics]
+                citations.append(dict(name=product['short_name'], code=product['code'], source=doc['source'],
+                                      version=doc['version'], terms=[(t['locator'], t['text']) for t in terms]))
+        row['ranking_sources'] = citations
+    return ranked
+
+
+def recommend_products(answers, day):
+    return rank_screened(screened_products(answers, day), answers, answers['priority'])
+
+
+def comparison(answers, day, *, purchase_at=None, redeem_time=None, redeem_days=None, redeem_slots=None,
+               redeem_exceptions=None):
+    rows = screened_products(answers, day, purchase_at=purchase_at, redeem_time=redeem_time,
+                             redeem_days=redeem_days, redeem_slots=redeem_slots, redeem_exceptions=redeem_exceptions)
+    priority = answers['priority']
+    if not any(row['eligible'] for row in rows):
+        return dict(recommendations=rank_screened(rows, answers, priority), ranking_priority=priority,
+                    no_match=no_match_report(rows, PRODUCT_BY_CODE, answers))
+    difference = preference_difference(PRODUCTS, rows) if priority != '风险优先' else None
+    if difference and priority == '综合比较':
+        for row in rows:
+            row['recommendation_rank'] = None
+            if row['eligible']:
+                row['comparison_group'] = '等待选择比较偏好'
+        return dict(recommendations=rows, preference_question=difference)
+    if priority == '综合比较':
+        priority = '排序一致'
+    return dict(recommendations=rank_screened(rows, answers, priority, difference), ranking_priority=priority)
+
+
+def apply_preference(result, choice):
+    """Re-rank a fresh authenticated read using a choice scoped to this recommendation."""
+    data = result['data']
+    answers = data.get('request_answers') or anchored_answers(data['profile'])
+    rows = data['recommendations']
+    question = data.get('preference_question')
+    if question is None:
+        rows = screened_products(answers, date.fromisoformat(data['day']), purchase_at=data.get('purchase_at'),
+                                 redeem_time=data.get('redeem_time'), redeem_days=data.get('redeem_days'),
+                                 redeem_slots=data.get('redeem_slots'), redeem_exceptions=data.get('redeem_exceptions'))
+        question = preference_difference(data['products'], rows)
+    if choice == '综合比较' and question is None:
+        choice = '排序一致'
+    ranked = rank_screened(rows, answers, choice, question)
+    resolved = {**data, 'ranking_priority': choice, 'recommendations': ranked}
+    resolved.pop('preference_question', None)
+    return {**result, 'data': resolved}
 
 
 class WealthMixin:
     def _wealth_day(self, data, account):
         return date.fromisoformat(data.get('wealth_clocks', {}).get(account, self._now().date().isoformat()))
+
+    def wealth_screening_day(self, *, context):
+        with self._transaction():
+            if self._owned(context):
+                return self._wealth_day(self._data, context.account_id)
+            return None
 
     def query_wealth(self, *, context, recommend=False):
         op = 'RECOMMEND_WEALTH' if recommend else 'QUERY_WEALTH'
@@ -159,8 +270,8 @@ class WealthMixin:
             frozen = sum(o['requested_minor'] for o in orders if o['side']=='BUY' and o['state'] in {'SUBMITTED','ACCEPTED','UNCERTAIN'})
             waiting = sum(o['filled_minor'] for o in orders if o['state']=='WAITING_CASH')
             return reply(op, dict(products=deepcopy(PRODUCTS), profile=deepcopy(profile), profile_valid=bool(valid),
-                recommendations=recommend_products(anchored_answers(profile),day) if valid else [],
-                needs_deadline=anchored_answers(profile)['need_on'] if profile else None,
+                **(comparison(anchored_answers(profile), day) if valid else {'recommendations': []}),
+                needs_deadline=anchored_answers(profile).get('need_on') if profile else None,
                 orders=sorted(orders, key=lambda o:o['sequence'], reverse=True), lots=lots, day=day.isoformat(),
                 available_minor=data['accounts'][account]['balance_minor'], frozen_minor=frozen, waiting_minor=waiting,
                 holdings_minor=sum(l['units_minor'] for l in lots), currency='CNY', notice=NOTICE, rule_version=RULE_VERSION))

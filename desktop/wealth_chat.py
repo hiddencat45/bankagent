@@ -1,9 +1,13 @@
 """Present trusted receipts; actions navigate or request read-only screening."""
+from html import escape
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QFrame, QWidget, QVBoxLayout, QHBoxLayout, QPushButton
+from PySide6.QtWidgets import QFrame, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel
 from desktop.client import money
+from desktop.contract_reader import local_contract_button
 from desktop.wealth_product_card import ProductSummary, ProductRiskNote
 from bankagent.banking.wealth import OPERATIONS, STATES
+from bankagent.banking.wealth_contracts import redemption_days_label, redemption_slots_label, redemption_exceptions_label
+from bankagent.banking.wealth_no_match import GROUPS
 
 
 STYLE = '''
@@ -17,10 +21,12 @@ QFrame#wealthChatProduct {background:white;border:1px solid #dfe7e1;border-radiu
 QPushButton#wealthChatPrimary {background:#205d46;color:white;border:0;border-radius:9px;padding:10px 18px;font-size:14px;}
 QPushButton#wealthChatPrimary:hover {background:#2d7157;}
 QPushButton#wealthChatLink {background:transparent;color:#476957;border:0;padding:8px 0;font-size:13px;text-align:left;}
+QPushButton#wealthChatLink[preferenceChoice="true"] {background:#f2f8f4;border:1px solid #b6cebf;border-radius:8px;padding:7px 12px;}
+QPushButton#wealthChatLink[preferenceChoice="true"]:disabled {color:#78887e;background:#f5f6f5;border-color:#d9dfdb;}
 '''
 
 
-def render(chat, receipt):
+def render(chat, receipt, thread=None):
     if receipt['operation'] not in OPERATIONS or receipt['status'] != 'COMPLETED':
         return None
     body = chat.bubble('assistant', 'wealthChat')
@@ -37,9 +43,21 @@ def render(chat, receipt):
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.clicked.connect(lambda: chat.wealth_opened.emit(destination, payload or {}))
         target.addWidget(button, 0, Qt.AlignmentFlag.AlignLeft)
+        return button
 
     if operation in {'QUERY_WEALTH', 'RECOMMEND_WEALTH'}:
-        valid = data.get('profile_valid', False)
+        if data.get('reserve_note'):
+            text(data['reserve_note'], 'wealthChatCaption')
+        if data.get('purchase_at'):
+            text('计划申购 ' + data['purchase_at'].replace('T',' ') + '（北京时间）', 'wealthChatCaption')
+        if data.get('redeem_slots'):
+            text(f"可提交普通赎回的时间：{redemption_slots_label(data['redeem_slots'])}（北京时间）", 'wealthChatCaption')
+        elif data.get('redeem_time'):
+            days = redemption_days_label(data.get('redeem_days'))
+            text(f"可提交普通赎回的时间：{days} {data['redeem_time']}（北京时间）", 'wealthChatCaption')
+        if data.get('redeem_exceptions'):
+            text('单日赎回安排：' + redemption_exceptions_label(data['redeem_exceptions']), 'wealthChatCaption')
+        valid = data.get('profile_valid', False) or bool(data.get('request_answers'))
         if not valid:
             expired = bool(data.get('profile'))
             text('先更新一下你的理财需求' if expired else '先了解你的需求，再帮你挑选', 'wealthChatTitle')
@@ -48,7 +66,50 @@ def render(chat, receipt):
             action('更新我的需求' if expired else '开始对话了解需求', 'interview', primary=True)
             action('用表单填写或修改 →', 'profile')
             action('先浏览产品资料 →', 'products')
+        elif operation == 'RECOMMEND_WEALTH' and data.get('preference_question'):
+            text('先选这次的比较偏好', 'wealthChatTitle')
+            text(data['preference_question']['text'])
+            choices = QHBoxLayout()
+            body.addLayout(choices)
+            for choice in ('费用优先', '流动性优先', '综合比较'):
+                button = action(choice, 'preference', {'choice':choice, 'thread':thread}, target=choices)
+                button.setProperty('preferenceChoice', True)
+                button.setProperty('recommendationThread', thread)
+            choices.addStretch()
+        elif operation == 'RECOMMEND_WEALTH' and data.get('no_match'):
+            report = data['no_match']
+            answers = data.get('request_answers') or data['profile']['answers']
+            text('当前条件下，0 款符合条件', 'wealthChatTitle')
+            timing = f" · 普通赎回须在 {answers['need_on']} 前到账" if answers['liquidity']=='固定日期' and answers.get('need_on') else ''
+            text(f"预算 ¥{money(answers['budget_minor'])}{timing} · {answers['priority']}", 'wealthChatCaption')
+            for key, members in report['groups'].items():
+                if not members:
+                    continue
+                text(f"{GROUPS[key]}（{len(members)}款）", 'wealthChatName')
+                text('、'.join(member['name'] for member in members))
+                detail = QWidget()
+                detail_layout = QVBoxLayout(detail)
+                for member in members:
+                    text(member['name'] + '：' + '；'.join(member['reasons']), target=detail_layout)
+                    action('查看' + member['name'] + '条款 →', 'product', {'code':member['code']}, target=detail_layout)
+                detail.setVisible(False)
+                toggle = QPushButton('查看逐款原因')
+                toggle.setObjectName('wealthChatLink')
+                toggle.setCheckable(True)
+                toggle.toggled.connect(detail.setVisible)
+                toggle.toggled.connect(lambda: QTimer.singleShot(0,chat.fit_bubbles))
+                body.addWidget(toggle, 0, Qt.AlignmentFlag.AlignLeft)
+                body.addWidget(detail)
+            if answers['liquidity']=='固定日期' and '调整用钱日期' in report['choices']:
+                button = action('查看最早可用日期', 'adjust', {'choice':'最早几号能用上这笔钱', 'thread':thread})
+                button.setProperty('recommendationThread', thread)
+            for choice in report['choices']:
+                button = action(choice, 'adjust', {'choice':choice, 'thread':thread})
+                button.setProperty('recommendationThread', thread)
         elif operation == 'RECOMMEND_WEALTH':
+            if a := data.get('request_answers'):
+                timing = a['need_on']+' 用钱' if a['liquidity']=='固定日期' else a['liquidity']
+                text(f"本次预算 ¥{money(a['budget_minor'])} · {timing} · {a['priority']}", 'wealthChatCaption')
             matches = {r['product_code']: r for r in data['recommendations']}
             count = sum(bool(r['eligible']) for r in matches.values())
             recommended=sum(bool(r.get('recommendation_rank')) for r in matches.values())
@@ -67,11 +128,35 @@ def render(chat, receipt):
                 content = QVBoxLayout(card); content.setContentsMargins(20, 18, 20, 14); content.setSpacing(10)
                 if result.get('recommendation_rank'):
                     text(f"推荐 {result['recommendation_rank']} · {result['recommendation_label']}",'wealthChatTag',content)
+                    why = action('为什么推荐这款？', 'explain', {'code':product['code'], 'thread':thread}, target=content)
+                    why.setProperty('recommendationThread', thread)
                 content.addWidget(ProductSummary(product))
                 group=result.get('comparison_group','通过初筛' if result['eligible'] else '暂不匹配')
                 if result.get('recommendation_reasons'):
                     text('推荐理由' if result.get('recommendation_rank') else '备选说明','wealthChatName',content)
                     for reason in result['recommendation_reasons']:text(reason,target=content)
+                    sources = result.get('ranking_sources') or []
+                    if sources:
+                        detail = QWidget()
+                        evidence = QVBoxLayout(detail)
+                        evidence.setContentsMargins(0, 0, 0, 0)
+                        for doc in sources:
+                            link = QLabel('<a href="' + escape(doc['source'], quote=True) + '">' +
+                                          escape(doc['name']) + ' · 官方原文 ↗</a>')
+                            link.setOpenExternalLinks(True)
+                            evidence.addWidget(link)
+                            if doc.get('code'):
+                                locator = doc['terms'][0][0] if doc['terms'] else ''
+                                evidence.addWidget(local_contract_button(doc['code'],doc['source'],locator,version=doc.get('version')))
+                            for locator, passage in doc['terms']:
+                                text(locator + '　' + passage, 'wealthChatCaption', evidence)
+                        show = QPushButton('查看排序所依据的条款')
+                        show.setCheckable(True)
+                        show.toggled.connect(detail.setVisible)
+                        show.toggled.connect(lambda: QTimer.singleShot(0, chat.fit_bubbles))
+                        content.addWidget(show)
+                        content.addWidget(detail)
+                        detail.hide()
                     for tradeoff in result.get('tradeoffs',[]):text('需要权衡 · '+tradeoff,'wealthChatCaption',content)
                 else:text(group+' · '+('通过初筛 · ' if result['eligible'] else '')+'；'.join(result['reasons']), target=content)
                 if result.get('notes') and not result.get('recommendation_rank'):text('；'.join(result['notes']),'wealthChatCaption',content)

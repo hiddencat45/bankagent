@@ -1,5 +1,6 @@
 """Bounded native task loop with server-owned write continuations. Identity and query state remain server-owned."""
 import json
+import re
 import time
 from copy import deepcopy
 from datetime import timedelta
@@ -13,6 +14,13 @@ def _tool(name, description, properties, required=()):
     return {"type": "function", "function": {"name": name, "description": description,
         "parameters": {"type": "object", "properties": properties,
                        "required": list(required), "additionalProperties": False}}}
+
+
+def _requests_saved_ranking(message):
+    return re.fullmatch(
+        r'(?:请)?(?:(?:根据|按照|按|结合)(?:我)?(?:已经?|之前)?(?:确认|保存|填写)(?:好|过)?的(?:理财)?(?:需求|问卷)[，,]?)?'
+        r'(?:帮我|给我|为我)?(?:推荐(?:一下|几款)?理财(?:产品)?|理财推荐)'
+        r'(?:[，,](?:我想)?看看有哪些选择)?[。！!？?]?', message.strip()) is not None
 
 
 TOOLS = [
@@ -40,6 +48,7 @@ SYSTEM = """你是模拟银行助手。先选择工具，不凭空回答个人�
 用户取消用cancel_task，换话题按新请求办理。未保存的需求不代表已确认问卷，不可用旧推荐冒充新需求结果。
 理财使用query_wealth和recommend_wealth读取真实模拟账本及确定性筛选。问卷不足先问用户，不能从流水推断答案或正式风险等级。
 推荐以服务端recommendation_rank及recommendation_reasons为准；eligible只表示通过初筛，不把全部合格项都说成推荐，不自编评分或收益排名。
+偏好缺省时先读取推荐结果。只有服务端返回preference_question才需要追问费用与流动性的取舍。
 产品库是真实产品资料，具体数量以查询结果为准；在售、渠道评级与实际到账待核实。模拟成交固定净值1元，不计收益和费用，不承诺实际收益。
 理财提交成功仅表示申请进入订单，必须读取data.order.state才能描述成交或到账。不能将顶层COMPLETED说成购买或到账成功。
 不得为完成理财任务自行推进演示时钟、制造成交或注入异常；ADVANCE_WEALTH_DEMO仅在用户明确要求演示控制时准备并等待确认。
@@ -233,7 +242,12 @@ class QueryAgent:
                 from datetime import date
                 day=date.fromisoformat(snapshot['data']['day'])
                 draft={} if args.get('restart') else task.get('wealth_draft',wealth_interview.seed(snapshot['data'].get('profile')))
-                try:draft=wealth_interview.update(draft,args['answers'],day)
+                patch = args['answers']
+                if (isinstance(patch,dict) and re.search(r'(?:下下?个?月|这个月|本月)(?:初|底|中旬)?(?:就|可能)?(?:要用|用钱|需要用)', message)
+                        and not re.search(r'\d{4}-\d{2}-\d{2}|[0-9一二三四五六七八九十]+[号日]', message)):
+                    draft = {k:v for k,v in draft.items() if k not in ('need_on','horizon_days')}
+                    patch = {**{k:v for k,v in patch.items() if k not in ('need_on','horizon_days')}, 'liquidity':'固定日期'}
+                try:draft=wealth_interview.update(draft,patch,day)
                 except (ValueError,TypeError):
                     question,fields='有一项金额、日期或选项无法确认，请重新描述；原有需求尚未保存或修改。',None
                 else:question,fields=wealth_interview.next_step(draft,day)
@@ -323,6 +337,10 @@ class QueryAgent:
                         return {'status': 'NEEDS_CLARIFICATION', 'query_results': results,
                                 'response': '查询对象不明确，请补充准确名称。'}
                     result = self.registry.execute(scenario, declaration['operation'], params, context)
+                    if (name == 'query_wealth' and result['status'] == 'COMPLETED'
+                            and result['data'].get('profile_valid') and _requests_saved_ranking(message)):
+                        # An account overview uses the same data but cannot open an actionable ranking card.
+                        result = self.registry.execute('wealth', 'RECOMMEND_WEALTH', {}, context)
                 elif name == 'query_transactions':
                     if set(args) != {'period'}:
                         raise QueryLoopError('MODEL_OUTPUT_INVALID')
@@ -344,4 +362,9 @@ class QueryAgent:
                 results.append(result)
                 messages.append({"role": "tool", "tool_call_id": call_id,
                                  "content": json.dumps(result, ensure_ascii=False)})
+            if (results and results[-1]['operation'] == 'RECOMMEND_WEALTH'
+                    and (results[-1]['data'].get('preference_question') or _requests_saved_ranking(message))):
+                self._tasks.pop(key, None)
+                return {'status': 'COMPLETED', 'operation': 'RECOMMEND_WEALTH',
+                        'scenario': 'wealth', 'result': results[-1], 'query_results': results}
         raise QueryLoopError("QUERY_LIMIT_REACHED")

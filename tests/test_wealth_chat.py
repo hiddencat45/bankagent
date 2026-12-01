@@ -31,6 +31,50 @@ def shown(view):
     return '\n'.join(w.text() for w in view.findChildren(QLabel) if w.isVisible())
 
 
+def test_empty_result_disclosure_and_recovery_buttons(chat):
+    from datetime import date
+    from PySide6.QtWidgets import QPushButton
+    from bankagent.banking.wealth import comparison
+    from test_wealth_deadline import profile
+    view, app = chat
+    receipt = snapshot(True)
+    a = profile('2026-12-02')
+    receipt['data'].update(comparison(a, date(2026,11,30)), request_answers=a)
+    events = []
+    view.wealth_opened.connect(lambda *args: events.append(args))
+    view.add_receipt(receipt, '筛选结果', thread='empty')
+    app.processEvents()
+    assert f'确定来不及到账（{len(PRODUCTS)-1}款）' in shown(view) and '仅到账时间待核实（1款）' in shown(view)
+    buttons = view.findChildren(QPushButton)
+    next(b for b in buttons if b.text()=='查看逐款原因').click()
+    app.processEvents()
+    assert '最早也要到 2026-12-02' in shown(view)
+    next(b for b in buttons if b.text()=='查看最早可用日期').click()
+    assert events.pop()==('adjust', {'choice':'最早几号能用上这笔钱','thread':'empty'})
+    change = next(b for b in buttons if b.text()=='调整用钱日期')
+    change.click()
+    assert events==[('adjust', {'choice':'调整用钱日期','thread':'empty'})]
+    view.add_receipt(receipt, '再次筛选', thread='empty')
+    assert not change.isEnabled()
+
+
+def test_date_choices_and_confirmation_are_thread_bound(chat):
+    from PySide6.QtWidgets import QPushButton
+    view, app = chat
+    actions = []
+    view.wealth_opened.connect(lambda *args: actions.append(args))
+    def show(choices):
+        view.add_turn([('message',{'text':'选择本次用钱日期','date_replies':choices,'thread_id':'dated'})],str)
+        app.processEvents()
+        return next(b for b in view.findChildren(QPushButton,'wealthQuickReply') if b.isEnabled())
+    select = show(['选2026-12-05','保持原日期'])
+    select.click()
+    confirm_date = show(['确认改到2026-12-05','保持原日期'])
+    assert not select.isEnabled()
+    confirm_date.click()
+    assert actions==[('adjust',{'choice':s,'thread':'dated'}) for s in ('选2026-12-05','确认改到2026-12-05')]
+
+
 def test_interview_shortcuts_send_reply_text_without_saving_and_expire(chat):
     from PySide6.QtWidgets import QPushButton
     view,app=chat;replies=[];view.reply_requested.connect(replies.append)
@@ -53,7 +97,7 @@ def test_review_products_are_not_labeled_as_excluded(chat):
     assert '低风险不等于保本' in shown(view) and '不能确认匹配' in shown(view)
 
 
-def test_ten_matches_show_only_two_recommendations_and_explicit_comparison(chat):
+def test_all_matches_show_only_two_recommendations_and_explicit_comparison(chat):
     from PySide6.QtWidgets import QPushButton,QFrame
     from desktop.preview import PreviewWindow
     from bankagent.banking.wealth import recommend_products
@@ -62,12 +106,35 @@ def test_ten_matches_show_only_two_recommendations_and_explicit_comparison(chat)
     receipt['data']['profile']['answers']={**receipt['data']['profile']['answers'],'horizon_days':1095,'priority':'风险优先'}
     receipt['data']['recommendations']=recommend_products(receipt['data']['profile']['answers'],date(2026,11,1))
     view.add_receipt(receipt,PreviewWindow.summarize(receipt));app.processEvents()
-    assert '为你优先推荐 2 款产品' in shown(view) and '10 款通过初筛' in shown(view)
+    assert '为你优先推荐 2 款产品' in shown(view) and f'{len(PRODUCTS)} 款通过初筛' in shown(view)
     cards=view.findChildren(QFrame,'wealthChatProduct')
     assert sum(c.isVisible() for c in cards)==2
-    assert '8款风险等级更高' in shown(view) and '需要权衡' in shown(view)
-    next(b for b in view.findChildren(QPushButton) if b.text()=='查看 8 款其他备选').click();app.processEvents()
-    assert sum(c.isVisible() for c in cards)==10
+    assert f'{sum(p["issuer_risk"]>1 for p in PRODUCTS)}款风险等级更高' in shown(view) and '需要权衡' in shown(view)
+    next(b for b in view.findChildren(QPushButton) if b.text()==f'查看 {len(PRODUCTS)-2} 款其他备选').click();app.processEvents()
+    assert sum(c.isVisible() for c in cards)==len(PRODUCTS)
+
+
+def test_why_button_binds_to_receipt_and_source_link_is_clickable(chat):
+    from datetime import date
+    from PySide6.QtWidgets import QPushButton, QLabel
+    from bankagent.banking.wealth import recommend_products
+    from test_wealth import ANSWERS
+    view, app = chat
+    receipt = snapshot(True)
+    receipt['data']['recommendations'] = recommend_products({**ANSWERS, 'priority':'风险优先'}, date(2026,11,30))
+    opened = []
+    view.wealth_opened.connect(lambda destination, payload: opened.append((destination, payload)))
+    view.add_receipt(receipt, '推荐', thread='original')
+    buttons = [b for b in view.findChildren(QPushButton) if b.text() == '为什么推荐这款？']
+    assert len(buttons) == 2
+    buttons[1].click()
+    assert opened == [('explain', {'code':'5811323020', 'thread':'original'})]
+    view.add_receipt(receipt, '新推荐', thread='original')
+    assert not any(b.isEnabled() for b in buttons)
+    source = next(p['source'] for p in PRODUCTS if p['code'] == '5811323020')
+    view.add_message('assistant', '答复\n条款依据 · 微众银行代销\n[C1] 第24页　产品费用\n' + source)
+    app.processEvents()
+    assert any(w.openExternalLinks() and source + '#page=24' in w.text() for w in view.findChildren(QLabel))
 
 
 def test_missing_and_expired_profile_guide_without_recommending_or_writing(chat):

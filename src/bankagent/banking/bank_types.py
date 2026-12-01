@@ -142,6 +142,7 @@ class BankAgentState(TypedDict, total=False):
     # 唯一不随轮次清空的会话字段：只用来帮模型理解「它」「那张卡」这类指代，
     # 不参与执行——历史里的文本和本轮消息一样不可信。
     history: list[dict[str, str]]
+    wealth_reference: dict[str, Any]  # Last recommendation receipt and selected share in this chat.
 
 
 class IntentSpec(TypedDict):

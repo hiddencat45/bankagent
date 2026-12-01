@@ -1,0 +1,440 @@
+{
+  "2119987003A": {
+    "source": "https://wap.hxb.com.cn/lcpdf/4363285c6ea303487e01ab8673ad1f77.html",
+    "version": "2026-11-30",
+    "version_label": "核验快照",
+    "channel": "微众银行",
+    "sha256": "3a9863fb47c0e65f78d28dddd9ca95fe9ec5236219f2a34e0c3e1814299781cc",
+    "redemption_cutoff": null,
+    "subscription_cutoff": null,
+    "confirmation_days": 1,
+    "cash_days_after_confirmation": null,
+    "passages": {
+      "holding": {
+        "locator": "一、产品概述 · 封闭期",
+        "text": "A份额不设封闭期。",
+        "quote": "本理财产品不设置封闭期"
+      },
+      "application": {
+        "locator": "一、产品概述 · 开放时间、申购确认",
+        "text": "开放时间内申请，普通申赎在T+1工作日确认；微众渠道受理截止时间由代销机构规定。",
+        "quote": "开放时间以代销机构规定为准"
+      },
+      "cash": {
+        "locator": "一、产品概述 · 赎回确认及资金到账",
+        "text": "A份额面向微众银行个人客户。普通赎回确认后的实际到账日及时间由代销机构规定，需查渠道划付规则。",
+        "quote": "以代销机构划付规定为准"
+      },
+      "risk": {
+        "locator": "一、产品概述 · 产品风险评级",
+        "text": "管理人评级R1，产品非保本。销售渠道评级可能不同。",
+        "quote": ""
+      },
+      "minimum": {
+        "locator": "一、产品概述 · 起点金额",
+        "text": "该份额起购金额为0.01元。",
+        "quote": ""
+      },
+      "fees": {
+        "locator": "一、产品概述 · 托管费、销售手续费、固定管理费及强制赎回费",
+        "text": "销售、固定管理、托管三项常规年费率分别为0.30%、0.20%、0.03%，合计0.53%/年。特定流动性情形可能收取强制赎回费。",
+        "quote": ""
+      }
+    }
+  },
+  "YJ01251202A": {
+    "source": "https://www.beijingbobwealth.com.cn/upload/pdf/1778846245812-YJ01251202Abylcjhyjcxlcx7tcyq27hlccp-lccpsms-wzyx-2026-05-15-YJ01251202.pdf",
+    "version": "2026-05-15",
+    "version_label": "文件日期",
+    "channel": "微众银行",
+    "sha256": "e8d5560a3d9d829227047ef76b37e01301da6dd9277f701593375a20e134ecf5",
+    "redemption_cutoff": null,
+    "subscription_cutoff": null,
+    "confirmation_days": 1,
+    "cash_days_after_confirmation": null,
+    "passages": {
+      "holding": {
+        "locator": "第6页",
+        "text": "从申购确认日算起至少持有7个自然日；最低持有期结束日遇非开放日，赎回顺延。",
+        "quote": ""
+      },
+      "application": {
+        "locator": "第6、13页",
+        "text": "开放日9:00起至17:00前可提交符合持有条件的赎回申请，下一交易日确认。代销机构可另行规定受理时间。",
+        "quote": ""
+      },
+      "cash": {
+        "locator": "第14页",
+        "text": "确认日原则上划款到代销机构清算账户。原文为“具体到账时间以代销机构划付规则为准”，个人到账时限待核实。",
+        "quote": ""
+      },
+      "risk": {
+        "locator": "第5页",
+        "text": "管理人评级R2，产品非保本。销售渠道评级可能不同。",
+        "quote": ""
+      },
+      "minimum": {
+        "locator": "第5页",
+        "text": "该份额起购金额为1元。",
+        "quote": ""
+      },
+      "fees": {
+        "locator": "第7页",
+        "text": "销售、固定管理、托管三项常规年费率分别为0.30%、0.20%、0.03%，合计0.53%/年。按合同核对其他费用及优惠。",
+        "quote": ""
+      }
+    }
+  },
+  "5811225439": {
+    "source": "https://www.bocommwm.cn/BankCommSite/upload/infos/202509/05/3583668/20250905163601_交银理财稳享灵动慧利日开41号（7天持有期）理财产品（微众银行代销）.pdf",
+    "version": "2025-09-05",
+    "version_label": "文件日期",
+    "channel": "微众银行",
+    "sha256": "9938097e9fa8052ae1aba96288fd2e2c3f19da074b7bd13424db305d9b701791",
+    "closed_day_redemption": "next_open",
+    "redemption_cutoff": "15:00",
+    "subscription_cutoff": "17:00",
+    "confirmation_days": 1,
+    "cash_days_after_confirmation": 2,
+    "passages": {
+      "holding": {
+        "locator": "第17、20页",
+        "text": "从申购确认日算起，按自然日持有满7天后可申请赎回。",
+        "quote": ""
+      },
+      "application": {
+        "locator": "第20–21页",
+        "text": "沪深市场工作日17:00前申购、15:00前赎回均计当日申请；达到截止时间或遇休市，申请日顺延。有效申请在申请日后首个工作日确认。",
+        "quote": ""
+      },
+      "cash": {
+        "locator": "第21页",
+        "text": "合同约定“赎回资金将于赎回确认日后两个工作日内到账”。具体时间看代销机构提示，大额赎回等情况可能延期。",
+        "quote": ""
+      },
+      "risk": {
+        "locator": "第19页",
+        "text": "管理人评级R2，产品非保本。销售渠道评级可能不同。",
+        "quote": ""
+      },
+      "minimum": {
+        "locator": "第20页",
+        "text": "该份额起购金额为1元。",
+        "quote": ""
+      },
+      "fees": {
+        "locator": "第22页",
+        "text": "销售、固定管理、托管三项常规年费率分别为0.30%、0.20%、0.02%，合计0.52%/年。按合同核对其他费用及优惠。",
+        "quote": ""
+      }
+    }
+  },
+  "5811323020": {
+    "source": "https://www.bocommwm.com/BankCommSite/upload/infos/202608/20/3698979/20260820161810_20260820161755PRaLa1425.pdf",
+    "version": "2026-08-27",
+    "version_label": "生效日期",
+    "channel": "微众银行",
+    "sha256": "9baae592d09a2780d6294625714607465ac7a14850eea5adeb059b86063a8c23",
+    "closed_day_redemption": "next_open",
+    "redemption_cutoff": "15:00",
+    "subscription_cutoff": "16:00",
+    "confirmation_days": 1,
+    "cash_days_after_confirmation": 1,
+    "passages": {
+      "holding": {
+        "locator": "第22页",
+        "text": "开放期内可按普通赎回规则申请，未设置逐笔最低持有天数。",
+        "quote": "开放期内的每一个自然日"
+      },
+      "application": {
+        "locator": "第22–23页",
+        "text": "申购在工作日16:00前、赎回在15:00前计入当日，达到截止时间或休市则顺延。普通申赎均在下一工作日确认。",
+        "quote": "申购交易申请日下一工作日"
+      },
+      "cash": {
+        "locator": "第23页",
+        "text": "普通赎回确认后1个工作日内到账，具体以代销机构提示为准。",
+        "quote": "赎回确认日后1个工作日内到账"
+      },
+      "risk": {
+        "locator": "第21页",
+        "text": "管理人评级R1，产品非保本。销售渠道评级可能不同。",
+        "quote": ""
+      },
+      "minimum": {
+        "locator": "第22页",
+        "text": "该份额起购金额为0.01元。",
+        "quote": ""
+      },
+      "fees": {
+        "locator": "第24页",
+        "text": "销售、固定管理、托管三项常规年费率分别为0.40%、0.15%、0.02%，合计0.57%/年。不收取超额业绩报酬；特定流动性风险情形可收强制赎回费",
+        "quote": ""
+      }
+    }
+  },
+  "5811225192": {
+    "source": "https://www.bocommwm.com/BankCommSite/upload/infos/202608/19/3697978/20260819172428_20260819172427EZYnZ1143.pdf",
+    "version": "2026-08-26",
+    "version_label": "生效日期",
+    "channel": "微众银行",
+    "sha256": "8b7ce1da1ad09a00911ecb894d00ce32e4744215a0ba6b658e82f5010e5c9f9a",
+    "closed_day_redemption": "next_open",
+    "redemption_cutoff": "15:00",
+    "subscription_cutoff": "17:00",
+    "confirmation_days": 2,
+    "cash_days_after_confirmation": 2,
+    "passages": {
+      "holding": {
+        "locator": "第23页",
+        "text": "自申购确认日起按自然日计，持有满14天后可申请赎回。",
+        "quote": "14个自然日"
+      },
+      "application": {
+        "locator": "第23–24页",
+        "text": "工作日17:00前申购、15:00前赎回计入当日，达到截止时间或休市则顺延。申购及赎回均在申请日后第二个工作日确认。",
+        "quote": "后第二个工作日"
+      },
+      "cash": {
+        "locator": "第24页",
+        "text": "普通赎回在确认日后两个工作日内到账，具体以代销机构提示为准。",
+        "quote": "赎回确认日后两个工作日内到账"
+      },
+      "risk": {
+        "locator": "第22页",
+        "text": "管理人评级R2，产品非保本。销售渠道评级可能不同。",
+        "quote": ""
+      },
+      "minimum": {
+        "locator": "第23页",
+        "text": "该份额起购金额为1元。",
+        "quote": ""
+      },
+      "fees": {
+        "locator": "第25页",
+        "text": "销售、固定管理、托管三项常规年费率分别为0.30%、0.15%、0.02%，合计0.47%/年。超过2.10%/年部分按20%提取超额业绩报酬",
+        "quote": ""
+      }
+    }
+  },
+  "5811223114": {
+    "source": "https://www.bocommwm.com/BankCommSite/upload/infos/202608/19/3697985/20260819172428_20260819172427dStuA1156.pdf",
+    "version": "2026-08-26",
+    "version_label": "生效日期",
+    "channel": "微众银行",
+    "sha256": "6047c5a847b468cbc7e6bf0bd2c1f3634a7470bb40eda44b3336d4b903dce874",
+    "closed_day_redemption": "next_open",
+    "redemption_cutoff": "15:00",
+    "subscription_cutoff": "17:00",
+    "confirmation_days": 2,
+    "cash_days_after_confirmation": 2,
+    "passages": {
+      "holding": {
+        "locator": "第23页",
+        "text": "自申购确认日起按自然日计，持有满30天后可申请赎回。",
+        "quote": "30个自然日"
+      },
+      "application": {
+        "locator": "第23–24页",
+        "text": "工作日17:00前申购、15:00前赎回计入当日，达到截止时间或休市则顺延。申购及赎回均在申请日后第二个工作日确认。",
+        "quote": "后第二个工作日"
+      },
+      "cash": {
+        "locator": "第24页",
+        "text": "普通赎回在确认日后两个工作日内到账，具体以代销机构提示为准。",
+        "quote": "赎回确认日后两个工作日内到账"
+      },
+      "risk": {
+        "locator": "第22页",
+        "text": "管理人评级R2，产品非保本。销售渠道评级可能不同。",
+        "quote": ""
+      },
+      "minimum": {
+        "locator": "第23页",
+        "text": "该份额起购金额为1元。",
+        "quote": ""
+      },
+      "fees": {
+        "locator": "第25页",
+        "text": "销售、固定管理、托管三项常规年费率分别为0.05%、0.15%、0.02%，合计0.22%/年。不收取超额业绩报酬",
+        "quote": ""
+      }
+    }
+  },
+  "5811225237": {
+    "source": "https://www.bocommwm.com/BankCommSite/upload/infos/202608/12/3691777/20260812172144_20260812172131tSIWW1474.pdf",
+    "version": "2026-08-17",
+    "version_label": "生效日期",
+    "channel": "微众银行",
+    "sha256": "36a04b29ae8e9a373fef18a61715ee847ba864d2c3019cfd72c1da91071e31d9",
+    "closed_day_redemption": "next_open",
+    "redemption_cutoff": "15:00",
+    "subscription_cutoff": "17:00",
+    "confirmation_days": 2,
+    "cash_days_after_confirmation": 2,
+    "passages": {
+      "holding": {
+        "locator": "第23页",
+        "text": "自申购确认日起按自然日计，持有满90天后可申请赎回。",
+        "quote": "90个自然日"
+      },
+      "application": {
+        "locator": "第23–24页",
+        "text": "工作日17:00前申购、15:00前赎回计入当日，达到截止时间或休市则顺延。申购及赎回均在申请日后第二个工作日确认。",
+        "quote": "后第二个工作日"
+      },
+      "cash": {
+        "locator": "第24页",
+        "text": "普通赎回在确认日后两个工作日内到账，具体以代销机构提示为准。",
+        "quote": "赎回确认日后两个工作日内到账"
+      },
+      "risk": {
+        "locator": "第22页",
+        "text": "管理人评级R2，产品非保本。销售渠道评级可能不同。",
+        "quote": ""
+      },
+      "minimum": {
+        "locator": "第23页",
+        "text": "该份额起购金额为1元。",
+        "quote": ""
+      },
+      "fees": {
+        "locator": "第25页",
+        "text": "销售、固定管理、托管三项常规年费率分别为0.40%、0.15%、0.02%，合计0.57%/年。超过2.53%/年部分按40%提取超额业绩报酬",
+        "quote": ""
+      }
+    }
+  },
+  "5811223020": {
+    "source": "https://www.bocommwm.com/BankCommSite/upload/infos/202608/12/3691813/20260812172147_20260812172132dcSzE1554.pdf",
+    "version": "2026-08-17",
+    "version_label": "生效日期",
+    "channel": "微众银行",
+    "sha256": "2f21f633dc63e27105ac1a805466c08bf2a96661617d1ea28533cb546e771ab8",
+    "closed_day_redemption": "next_open",
+    "redemption_cutoff": "15:00",
+    "subscription_cutoff": "17:00",
+    "confirmation_days": 2,
+    "cash_days_after_confirmation": 2,
+    "passages": {
+      "holding": {
+        "locator": "第23页",
+        "text": "自申购确认日起按自然日计，持有满150天后可申请赎回。",
+        "quote": "150个自然日"
+      },
+      "application": {
+        "locator": "第23–24页",
+        "text": "工作日17:00前申购、15:00前赎回计入当日，达到截止时间或休市则顺延。申购及赎回均在申请日后第二个工作日确认。",
+        "quote": "后第二个工作日"
+      },
+      "cash": {
+        "locator": "第24页",
+        "text": "普通赎回在确认日后两个工作日内到账，具体以代销机构提示为准。",
+        "quote": "赎回确认日后两个工作日内到账"
+      },
+      "risk": {
+        "locator": "第22页",
+        "text": "管理人评级R2，产品非保本。销售渠道评级可能不同。",
+        "quote": ""
+      },
+      "minimum": {
+        "locator": "第23页",
+        "text": "该份额起购金额为1元。",
+        "quote": ""
+      },
+      "fees": {
+        "locator": "第25页",
+        "text": "销售、固定管理、托管三项常规年费率分别为0.30%、0.30%、0.02%，合计0.62%/年。超过1.10%/年部分按30%提取超额业绩报酬",
+        "quote": ""
+      }
+    }
+  },
+  "5811223109": {
+    "source": "https://www.bocommwm.com/BankCommSite/upload/infos/202608/12/3691806/20260812172146_20260812172133HbyUq1706.pdf",
+    "version": "2026-08-17",
+    "version_label": "生效日期",
+    "channel": "微众银行",
+    "sha256": "7d909bc43056ef51008b04987df3c02b0b5df9a74c3e96d39959852b603aaf9a",
+    "closed_day_redemption": "next_open",
+    "redemption_cutoff": "15:00",
+    "subscription_cutoff": "17:00",
+    "confirmation_days": 2,
+    "cash_days_after_confirmation": 2,
+    "passages": {
+      "holding": {
+        "locator": "第22页",
+        "text": "自申购确认日起按自然日计，持有满180天后可申请赎回。",
+        "quote": "180个自然日"
+      },
+      "application": {
+        "locator": "第22–23页",
+        "text": "工作日17:00前申购、15:00前赎回计入当日，达到截止时间或休市则顺延。申购及赎回均在申请日后第二个工作日确认。",
+        "quote": "后第二个工作日"
+      },
+      "cash": {
+        "locator": "第23页",
+        "text": "普通赎回在确认日后两个工作日内到账，具体以代销机构提示为准。",
+        "quote": "赎回确认日后两个工作日内到账"
+      },
+      "risk": {
+        "locator": "第21页",
+        "text": "管理人评级R2，产品非保本。销售渠道评级可能不同。",
+        "quote": ""
+      },
+      "minimum": {
+        "locator": "第22页",
+        "text": "该份额起购金额为1元。",
+        "quote": ""
+      },
+      "fees": {
+        "locator": "第24页",
+        "text": "销售、固定管理、托管三项常规年费率分别为0.25%、0.15%、0.02%，合计0.42%/年。不收取超额业绩报酬",
+        "quote": ""
+      }
+    }
+  },
+  "5811225212": {
+    "source": "https://www.bocommwm.com/BankCommSite/upload/infos/202608/12/3691780/20260812172144_20260812172131EGfce1472.pdf",
+    "version": "2026-08-17",
+    "version_label": "生效日期",
+    "channel": "微众银行",
+    "sha256": "ea811e4993aaa9213d96ca6c20192f34b30a71bddb3892c6868107ed1cf4856f",
+    "closed_day_redemption": "next_open",
+    "redemption_cutoff": "15:00",
+    "subscription_cutoff": "17:00",
+    "confirmation_days": 2,
+    "cash_days_after_confirmation": 2,
+    "passages": {
+      "holding": {
+        "locator": "第23页",
+        "text": "自申购确认日起按自然日计，持有满365天后可申请赎回。",
+        "quote": "365个自然日"
+      },
+      "application": {
+        "locator": "第23–24页",
+        "text": "工作日17:00前申购、15:00前赎回计入当日，达到截止时间或休市则顺延。申购及赎回均在申请日后第二个工作日确认。",
+        "quote": "后第二个工作日"
+      },
+      "cash": {
+        "locator": "第24页",
+        "text": "普通赎回在确认日后两个工作日内到账，具体以代销机构提示为准。",
+        "quote": "赎回确认日后两个工作日内到账"
+      },
+      "risk": {
+        "locator": "第22页",
+        "text": "管理人评级R2，产品非保本。销售渠道评级可能不同。",
+        "quote": ""
+      },
+      "minimum": {
+        "locator": "第23页",
+        "text": "该份额起购金额为1元。",
+        "quote": ""
+      },
+      "fees": {
+        "locator": "第25页",
+        "text": "销售、固定管理、托管三项常规年费率分别为0.30%、0.15%、0.02%，合计0.47%/年。超过业绩比较基准区间中枢部分按40%提取超额业绩报酬",
+        "quote": ""
+      }
+    }
+  }
+}

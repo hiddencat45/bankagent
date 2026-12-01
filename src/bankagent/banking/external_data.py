@@ -23,7 +23,7 @@ class Statement(BaseModel):
     booked_on: date
     amount_minor: int = Field(strict=True, ge=-10**12, le=10**12)
     currency: str = Field(pattern=r'^(CNY|USD|EUR|GBP)$')
-    category: str = Field(min_length=1, max_length=60)
+    category: str = Field(default='未分类', min_length=1, max_length=60)
     merchant: str = Field(max_length=100)
 
 
@@ -46,6 +46,60 @@ class StatementStore:
             amount_minor INTEGER, currency TEXT, category TEXT, merchant TEXT,
             PRIMARY KEY (owner, account, source, external_id))''')
         return conn
+
+    def travel_snapshot(self, owner, account, trip=None):
+        from bankagent.banking.travel import SavedStatement
+        report = trip.reconcile() if trip is not None else None
+        with self.lock:
+            conn = self._connection()
+            try:
+                with conn:
+                    conn.execute('CREATE TABLE IF NOT EXISTS travel_statements '
+                                 '(owner TEXT, account TEXT, content TEXT, PRIMARY KEY(owner,account))')
+                    if trip is not None:
+                        conn.execute('CREATE TABLE IF NOT EXISTS budget_imports '
+                                     '(owner TEXT, account TEXT, digest TEXT, PRIMARY KEY(owner, account, digest))')
+                        conn.execute('DELETE FROM budget_imports WHERE owner=? AND account=?',(owner, account))
+                        conn.execute('INSERT OR REPLACE INTO travel_statements VALUES (?,?,?)',
+                                     (owner, account, trip.model_dump_json()))
+                    else:
+                        row = conn.execute('SELECT content FROM travel_statements WHERE owner=? AND account=?',
+                                           (owner, account)).fetchone()
+                        if row:
+                            report = SavedStatement.model_validate_json(row[0]).reconcile()
+            finally:
+                if self.memory is None:
+                    conn.close()
+        return report
+
+    def append_statement(self, owner, account, request):
+        from bankagent.banking.statement_import import prepare_import
+        from bankagent.banking.travel import SavedStatement
+        scope = (owner, account)
+        digest = request.digest()
+        with self.lock:
+            conn = self._connection()
+            try:
+                with conn:
+                    conn.execute('BEGIN IMMEDIATE')
+                    conn.execute('CREATE TABLE IF NOT EXISTS travel_statements '
+                                 '(owner TEXT, account TEXT, content TEXT, PRIMARY KEY(owner,account))')
+                    conn.execute('CREATE TABLE IF NOT EXISTS budget_imports '
+                                 '(owner TEXT, account TEXT, digest TEXT, PRIMARY KEY(owner, account, digest))')
+                    record = conn.execute('SELECT content FROM travel_statements WHERE owner=? AND account=?',scope).fetchone()
+                    previous = SavedStatement.model_validate_json(record[0]) if record else None
+                    if previous and conn.execute('SELECT 1 FROM budget_imports WHERE owner=? AND account=? AND digest=?',
+                                                 (*scope, digest)).fetchone():
+                        return {'report':previous.reconcile(), 'added':0, 'skipped':len(request.statement.rows)}
+                    ledger, result = prepare_import(previous, request, digest)
+                    if ledger is not None:
+                        conn.execute('INSERT OR REPLACE INTO travel_statements VALUES (?,?,?)',
+                                     (*scope, ledger.model_dump_json()))
+                        conn.execute('INSERT INTO budget_imports VALUES (?,?,?)', (*scope,digest))
+                    return result
+            finally:
+                if self.memory is None:
+                    conn.close()
 
     def replace(self, owner, account, source, rows):
         if len({r.external_id for r in rows}) != len(rows):

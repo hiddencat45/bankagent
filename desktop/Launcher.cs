@@ -19,7 +19,7 @@ internal static class Launcher
         if (!File.Exists(python) || !File.Exists(app))
         {
             MessageBox.Show("请将 Youdu.exe 放在项目根目录，并先运行 scripts/setup-desktop.ps1。",
-                "有度 · 启动环境不完整", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                "来财 · 启动环境不完整", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
         try
@@ -40,7 +40,7 @@ internal static class Launcher
                 if (!Path.IsPathRooted(ledger) || !File.Exists(ledger))
                 {
                     MessageBox.Show("已绑定的账本不存在或路径无效。请检查 Youdu.ledger-path，恢复原文件后重试。\n不会改用其他账本或创建空账本。",
-                        "有度 · 账本不可用", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        "来财 · 账本不可用", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return 1;
                 }
                 start.EnvironmentVariables["BANKAGENT_DB_PATH"] = Path.GetFullPath(ledger);
@@ -51,7 +51,7 @@ internal static class Launcher
         catch
         {
             MessageBox.Show("无法启动本地应用。请检查项目路径和 Python 环境。",
-                "有度 · 启动失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                "来财 · 启动失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
     }

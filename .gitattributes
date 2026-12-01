@@ -22,3 +22,6 @@
 *.woff binary
 *.woff2 binary
 *.zip binary
+
+# Keep the exported course report byte-for-byte identical to the submitted file.
+docs/**/11*_report.html -text

@@ -9,6 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from bankagent.api.contracts import ApiError
 from bankagent.banking import external_data as feeds
+from bankagent.banking.travel import Trip
+from bankagent.banking.statement_import import StatementImport
 
 
 class StatementQuery(BaseModel):
@@ -79,6 +81,29 @@ def install_external(app, service, database_path):
                 raise ApiError('INVALID_REQUEST', '请核对账单日期区间。', 400) from None
             raise ApiError('DISCLOSURE_UNAVAILABLE', '未取得可核实的官方披露，请检查产品代码或稍后重试。', 502) from None
         raise ApiError('INVALID_REQUEST', '不支持的查询参数。', 400)
+
+    @router.post('/bank/external/budget-statement')
+    @router.post('/bank/external/travel', include_in_schema=False)
+    def import_trip(request: Request, trip: Trip):
+        current = owner(request)
+        try:
+            return store.travel_snapshot(current.user_id, current.account_id, trip)
+        except ValueError as exc:
+            raise ApiError('INVALID_REQUEST', str(exc), 400) from None
+
+    @router.post('/bank/external/budget-statement/import')
+    def append_statement(request: Request, batch: StatementImport):
+        current = owner(request)
+        try:
+            return store.append_statement(current.user_id, current.account_id, batch)
+        except ValueError as exc:
+            raise ApiError('INVALID_REQUEST', str(exc), 400) from None
+
+    @router.get('/bank/external/budget-statement')
+    @router.get('/bank/external/travel', include_in_schema=False)
+    def saved_trip(request: Request):
+        current = owner(request)
+        return store.travel_snapshot(current.user_id, current.account_id)
 
     @router.put('/bank/external/statements')
     def import_snapshot(request: Request, records: list[feeds.Statement],

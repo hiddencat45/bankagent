@@ -78,11 +78,14 @@ def status(*, thread_id: str, request_id: str, mode: str, step: str,
     }
 
 
-def message(*, thread_id: str, request_id: str, mode: str, text: str) -> dict[str, Any]:
+def message(*, thread_id: str, request_id: str, mode: str, text: str, date_replies=None) -> dict[str, Any]:
     """给用户看的一句话。不含内部推理或敏感字段。"""
     if not isinstance(text, str) or not text.strip():
         raise ValueError("message.text 不能为空")
-    return {**_base(thread_id=thread_id, request_id=request_id, mode=mode), "text": text}
+    data = {**_base(thread_id=thread_id, request_id=request_id, mode=mode), "text": text}
+    if date_replies:
+        data['date_replies'] = date_replies
+    return data
 
 
 def card(*, thread_id: str, request_id: str, mode: str, card_type: str,

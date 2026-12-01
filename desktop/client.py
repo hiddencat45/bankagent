@@ -62,6 +62,25 @@ class QueryClient:
             raise ValueError('理财数据不可读取，请先开户并选择账户。')
         return result['data']
 
+    def travel(self, snapshot=None):
+        if snapshot is None:
+            request = Request(self.url + '/bank/external/budget-statement', headers={'Authorization': 'Bearer ' + self.token})
+            with self.opener.open(request, timeout=10) as response:
+                return json.load(response)
+        try:
+            with self.post('/bank/external/budget-statement', snapshot) as response:
+                return json.load(response)
+        except HTTPError as exc:
+            error = json.load(exc)
+            raise ValueError(error.get('message', '请核对账单的日期、金额和流水编号。')) from None
+
+    def import_statement(self, snapshot, choices):
+        try:
+            with self.post('/bank/external/budget-statement/import', {'statement':snapshot, 'choices':choices}) as response:
+                return json.load(response)
+        except HTTPError as exc:
+            raise ValueError(json.load(exc).get('message', '请核对流水的日期、金额和编号。')) from None
+
     def accounts(self):
         with self.opener.open(Request(self.url + '/bank/accounts',
                 headers={'Authorization': 'Bearer ' + self.token}), timeout=20) as response:

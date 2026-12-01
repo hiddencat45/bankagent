@@ -4,6 +4,7 @@ from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QPushButto
     QTableWidget,QTableWidgetItem,QHeaderView,QAbstractItemView,QLineEdit,QComboBox,QPlainTextEdit,QSizePolicy,QFrame,QDialog)
 from desktop.client import money
 from bankagent.banking.wealth import STATES, NOTICE
+from bankagent.banking.wealth_contracts import lookup_terms
 from desktop.wealth_widgets import ProductCards,ProfileDialog,WEALTH_STYLE,text
 from desktop.wealth_disclosures import disclosure
 
@@ -52,7 +53,7 @@ class WealthPage(QWidget):
         self.summary=text('正在读取当前账户…','wealthCaption');layout.addWidget(self.summary)
         intro=QFrame();intro.setObjectName('wealthPanel');row=QHBoxLayout(intro);row.setContentsMargins(18,12,18,12)
         self.profile_hint=text('完善需求后，为你解释每款产品为什么匹配或不匹配。','wealthHint');row.addWidget(self.profile_hint,1)
-        self.start_interview=self.button('和有度聊聊需求',self.interview_requested.emit);row.addWidget(self.start_interview)
+        self.start_interview=self.button('和来财聊聊需求',self.interview_requested.emit);row.addWidget(self.start_interview)
         self.edit_profile=self.button('用表单修改',self.open_profile);row.addWidget(self.edit_profile);layout.addWidget(intro)
         self.tabs=QTabWidget(); layout.addWidget(self.tabs)
         catalog=QWidget(); c=QVBoxLayout(catalog); c.setAlignment(Qt.AlignmentFlag.AlignTop); c.setSpacing(12)
@@ -148,7 +149,7 @@ class WealthPage(QWidget):
             else:w.setCurrentIndex(0)
         self.summary.setText('尚未读取当前账户理财数据。'); self.feedback.setText('请先填写问卷，再比较产品。')
         for value in self.asset_values.values():value.setText('—')
-        self.profile_text.setText('尚未确认理财需求。');self.profile_hint.setText('和有度聊聊需求，再比较产品。')
+        self.profile_text.setText('尚未确认理财需求。');self.profile_hint.setText('和来财聊聊需求，再比较产品。')
 
     def set_data(self,data,actor):
         if actor!=self.actor:self.clear()
@@ -203,6 +204,19 @@ class WealthPage(QWidget):
         box.addWidget(text('过往业绩不代表未来表现，不是收益承诺；各产品统计区间不同。','wealthHint'))
         box.addWidget(text(f"管理人：{p['issuer']}  ·  R{p['issuer_risk']}  ·  非保本\n合同常规费用：{p['fee']}\n真实渠道在售、评级、实际到账与当前费率待核实。"))
         source=QLabel('<a href="'+escape(p['source'],quote=True)+'">查看官方产品说明书 ↗</a>');source.setOpenExternalLinks(True);box.addWidget(source)
+        from desktop.contract_reader import local_contract_button
+        box.addWidget(local_contract_button(p['code'],p['source']))
+        question=QLineEdit()
+        question.setPlaceholderText('查本份额条款，例如：周五赎回，周末能用钱吗？')
+        question.setAccessibleName('查询本份额条款')
+        search=QPushButton('查条款')
+        entry=QHBoxLayout();entry.addWidget(question);entry.addWidget(search);box.addLayout(entry)
+        answer=QPlainTextEdit()
+        answer.setReadOnly(True);answer.setAccessibleName('条款依据与页码');answer.setMaximumHeight(125)
+        def show_terms():
+            answer.setPlainText(lookup_terms(p, question.text().strip() or '赎回到账'))
+        question.returnPressed.connect(show_terms);search.clicked.connect(show_terms)
+        show_terms();box.addWidget(answer)
         box.addWidget(text(NOTICE,'wealthHint'));close=QPushButton('知道了');close.clicked.connect(dialog.accept);box.addWidget(close)
         dialog.exec();dialog.deleteLater()
 

@@ -700,6 +700,10 @@ def _configured() -> BankBackend:
     return _backend
 
 
+def wealth_screening_day(*, context: TrustedContext):
+    return _configured().wealth_screening_day(context=context)
+
+
 def get_balance(*, context: TrustedContext) -> BackendResult:
     return _configured().get_balance(context=context)
 

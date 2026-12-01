@@ -1,0 +1,3302 @@
+{
+  "5811222156": {
+    "product": {
+      "code": "5811222156",
+      "name": "交银理财稳享固收精选日开6号（14天持有期）理财产品",
+      "short_name": "交银固收精选日开6号(14天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 14,
+      "regular_fee_bps": 42,
+      "fee": "0.42%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2024-09/23/30b51ded45a3481f96e0ea21bd8f0947/2024092314165763864.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2024-09/23/30b51ded45a3481f96e0ea21bd8f0947/2024092314165763864.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2024-09/23/article_2024092310063527681.html",
+      "registration_code": "Z7000922000312",
+      "version": "2024-09-23",
+      "version_label": "文件公告日",
+      "channel": "南京银行",
+      "sha256": "bedbe6de13c4e69b5dd77b42a699c72efae9f12c0fffd5f5fb884fee5477a1d4",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第27页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有14个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.20%、0.20%、0.02%每年，合计0.42%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811224003": {
+    "product": {
+      "code": "5811224003",
+      "name": "交银理财稳享灵动慧利日开3号（14天持有期）理财产品",
+      "short_name": "交银慧利日开3号(14天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 14,
+      "regular_fee_bps": 42,
+      "fee": "0.42%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2025-12/19/b762fe1b4a2a4e66b7f3f6427258bd1b/2025121916232316108.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2025-12/19/b762fe1b4a2a4e66b7f3f6427258bd1b/2025121916232316108.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2025-12/19/article_2025121916233182879.html",
+      "registration_code": "Z7000924000069",
+      "version": "2025-12-24",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "20ab8e04fcc6eba4a0d3727aeed18815e9b6343633a5d742855330b3fd30a951",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第27页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有14个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21、28页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.25%、0.15%、0.02%每年，合计0.42%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811224098": {
+    "product": {
+      "code": "5811224098",
+      "name": "交银理财稳享灵动慧利日开3号（270天持有期）理财产品B",
+      "short_name": "交银慧利日开3号(270天)B·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 270,
+      "regular_fee_bps": 32,
+      "fee": "0.32%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2025-04/18/6245f4fbe5c2487f906d457d75db8b3b/2025041817151296483.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2025-04/18/6245f4fbe5c2487f906d457d75db8b3b/2025041817151296483.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2025-04/18/article_2025041817151564969.html",
+      "registration_code": "Z7000924000780",
+      "version": "2025-04-18",
+      "version_label": "文件公告日",
+      "channel": "南京银行",
+      "sha256": "d50a1e96adef0e4ec95bbcff634d668f4d5c22ac29248b254843f9c13e5d6280",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第27页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有270个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.20%、0.10%、0.02%每年，合计0.32%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811224138": {
+    "product": {
+      "code": "5811224138",
+      "name": "交银理财稳享固收精选ESG科创日开（30天持有期）理财产品",
+      "short_name": "交银固收精选ESG科创日开(30天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 30,
+      "regular_fee_bps": 42,
+      "fee": "0.42%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-08/20/a8c95b29bcc243e6bc900fd4cc3cccb0/2026082015314697228.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-08/20/a8c95b29bcc243e6bc900fd4cc3cccb0/2026082015314697228.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-08/20/article_2026082015315059348.html",
+      "registration_code": "Z7000924001252",
+      "version": "2026-08-31",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "6eac6a549a3f7e64e6bed5350b692ca0d087263f6be1e0760a812c51e19bdf3d",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有30个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23、31页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.25%、0.15%、0.02%每年，合计0.42%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811224149": {
+    "product": {
+      "code": "5811224149",
+      "name": "交银理财稳享灵动慧利日开10号（7天持有期）理财产品D",
+      "short_name": "交银慧利日开10号(7天)D·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 7,
+      "regular_fee_bps": 32,
+      "fee": "0.32%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2025-08/18/c743e1ad011d4ba49792a36eafc4881b/2025081909185643306.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2025-08/18/c743e1ad011d4ba49792a36eafc4881b/2025081909185643306.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2025-08/18/article_2025081814100579245.html",
+      "registration_code": "Z7000924001086",
+      "version": "2025-08-18",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "f4d7e3f3790da0d57adebaf8664b4739669aa56187591ace313e28088fe8fe9a",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第27页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有7个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.20%、0.10%、0.02%每年，合计0.32%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811224162": {
+    "product": {
+      "code": "5811224162",
+      "name": "交银理财稳享灵动慧利日开8号（14天持有期）理财产品C",
+      "short_name": "交银慧利日开8号(14天)C·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 14,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-08/27/0567a88dbd234d1a88c6ec0d8796aa8b/2026082714121473043.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-08/27/0567a88dbd234d1a88c6ec0d8796aa8b/2026082714121473043.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-08/27/article_2026082714130293953.html",
+      "registration_code": "Z7000924001008",
+      "version": "2026-09-04",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "8b77bab1de08c2aeedb981f270babf06512c486710758974f47c8d7e7d83bc16",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有14个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811224165": {
+    "product": {
+      "code": "5811224165",
+      "name": "交银理财稳享固收精选日开7号（30天持有期）理财产品B",
+      "short_name": "交银固收精选日开7号(30天)B·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 30,
+      "regular_fee_bps": 37,
+      "fee": "0.37%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-08/27/ffbdd490b8aa48a395869619533229b4/2026082714132452957.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-08/27/ffbdd490b8aa48a395869619533229b4/2026082714132452957.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-08/27/article_2026082714132945313.html",
+      "registration_code": "Z7000924001110",
+      "version": "2026-09-04",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "1bc0156c821bb825dac222a8e6d990a583d3f4535e2caf90edc3a7ac74402c4f",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有30个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.20%、0.15%、0.02%每年，合计0.37%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811224190": {
+    "product": {
+      "code": "5811224190",
+      "name": "交银理财稳享灵动慧利日开12号（30天持有期）理财产品E",
+      "short_name": "交银慧利日开12号(30天)E·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 30,
+      "regular_fee_bps": 37,
+      "fee": "0.37%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2025-10/10/5eb45e13eb324d3999666ff36de9bb1a/2025101011014640673.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2025-10/10/5eb45e13eb324d3999666ff36de9bb1a/2025101011014640673.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2025-10/10/article_2025101011015465162.html",
+      "registration_code": "Z7000924001036",
+      "version": "2025-11-21",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "0ef861ba4ee08f4120a6f84405a08720bfcce58df4b93ea87979f6c5c39bd8e2",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第27页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有30个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.20%、0.15%、0.02%每年，合计0.37%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811224258": {
+    "product": {
+      "code": "5811224258",
+      "name": "交银理财稳享灵动慧利日开10号（14天持有期）理财产品",
+      "short_name": "交银慧利日开10号(14天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 14,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-09/09/29609e3b90ac47928c43601431ac6786/2026090915400054647.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-09/09/29609e3b90ac47928c43601431ac6786/2026090915400054647.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-09/09/article_2026090915400686582.html",
+      "registration_code": "Z7000924001567",
+      "version": "2026-09-10",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "593b89bb20339461f27af9fb296a170bcd5f04d4114f81ed870047488b2ab103",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有14个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225038": {
+    "product": {
+      "code": "5811225038",
+      "name": "交银理财稳享固收精选日开59号（7天持有期）理财产品",
+      "short_name": "交银固收精选日开59号(7天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 7,
+      "regular_fee_bps": 52,
+      "fee": "0.52%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-09/30/138f7c9b81b549428270f5fdffcfecd0/2026093016025184378.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-09/30/138f7c9b81b549428270f5fdffcfecd0/2026093016025184378.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-09/30/article_2026093016025636480.html",
+      "registration_code": "Z7000925000044",
+      "version": "2026-09-30",
+      "version_label": "文件公告日",
+      "channel": "南京银行",
+      "sha256": "fcbce16f137deda433eee1aac602aa0ef4fe04535bf40782dac8754fc8edc2ec",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有7个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23、31页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.20%、0.02%每年，合计0.52%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225050": {
+    "product": {
+      "code": "5811225050",
+      "name": "交银理财稳享灵动慧利日开16号（180天持有期）理财产品C",
+      "short_name": "交银慧利日开16号(180天)C·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 180,
+      "regular_fee_bps": 42,
+      "fee": "0.42%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2025-01/20/159ad305aa9544c598e905e09d7b1e50/2025012011105516888.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2025-01/20/159ad305aa9544c598e905e09d7b1e50/2025012011105516888.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2025-01/20/article_2025012011105875809.html",
+      "registration_code": "Z7000924001537",
+      "version": "2025-01-20",
+      "version_label": "文件公告日",
+      "channel": "南京银行",
+      "sha256": "5f0dba8b9f5a79acd683a57bb374d5089b4674fa0b383d1e91304c08c1696576",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第28页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第21页",
+          "text": "每笔份额最低持有180个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第21、22页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第22页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第23页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.25%、0.15%、0.02%每年，合计0.42%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225133": {
+    "product": {
+      "code": "5811225133",
+      "name": "交银理财稳享灵动慧利日开2号（150天持有期）理财产品",
+      "short_name": "交银慧利日开2号(150天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 150,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-09/09/319969336a8c432484898172a61dff33/2026090915402774319.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-09/09/319969336a8c432484898172a61dff33/2026090915402774319.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-09/09/article_2026090915403285737.html",
+      "registration_code": "Z7000925000289",
+      "version": "2026-09-10",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "84edc7922f10dc94a959eef3991dba949da52fcd8a7bd1c821308ee1ee21a11e",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有150个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225173": {
+    "product": {
+      "code": "5811225173",
+      "name": "交银理财稳享灵动慧利日开2号（99天持有期）理财产品",
+      "short_name": "交银慧利日开2号(99天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 99,
+      "regular_fee_bps": 42,
+      "fee": "0.42%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2025-04/17/35a0bbd908bc4dde916cd048d100dbb8/2025041710374332326.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2025-04/17/35a0bbd908bc4dde916cd048d100dbb8/2025041710374332326.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2025-04/17/article_2025041710374799772.html",
+      "registration_code": "Z7000925000483",
+      "version": "2025-04-17",
+      "version_label": "文件公告日",
+      "channel": "南京银行",
+      "sha256": "075b8bd0438e4926a14ee9f371d998e90e4311f7ba21a5a1a631f457fc360e67",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第27页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有99个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21、28页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.20%、0.20%、0.02%每年，合计0.42%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225347": {
+    "product": {
+      "code": "5811225347",
+      "name": "交银理财稳享灵动慧利日开30号（30天持有期）理财产品",
+      "short_name": "交银慧利日开30号(30天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 30,
+      "regular_fee_bps": 52,
+      "fee": "0.52%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-08/10/470bb0e29c0f46328132e0205513cfb2/2026081010312191765.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-08/10/470bb0e29c0f46328132e0205513cfb2/2026081010312191765.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-08/10/article_2026081010312486755.html",
+      "registration_code": "Z7000925000835",
+      "version": "2026-08-11",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "ef04966a74aac96052013c8b384ffc5cec0933735299f30cee7fa686bd1d2a83",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有30个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.20%、0.02%每年，合计0.52%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225352": {
+    "product": {
+      "code": "5811225352",
+      "name": "交银理财稳享灵动慧利日开5号（30天持有期）理财产品",
+      "short_name": "交银慧利日开5号(30天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 30,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-06/09/df73740f0de2460d868c2ccd596de745/2026060909201126568.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-06/09/df73740f0de2460d868c2ccd596de745/2026060909201126568.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-06/09/article_2026060909201535045.html",
+      "registration_code": "Z7000925000735",
+      "version": "2026-06-10",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "2a95e09b85deaf1237a0195e3bf5258964490408a8a3d83f3907004375a0ecc5",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第28页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有30个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225369": {
+    "product": {
+      "code": "5811225369",
+      "name": "交银理财稳享灵动慧利日开48号（7天持有期）理财产品",
+      "short_name": "交银慧利日开48号(7天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 7,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-05/09/bca63b824e33481fae7d254d7a445285/2026050909420837605.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-05/09/bca63b824e33481fae7d254d7a445285/2026050909420837605.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-05/09/article_2026050909421571957.html",
+      "registration_code": "Z7000925000979",
+      "version": "2026-05-11",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "51035c12da6a3e88eb3d87d716803fd7211118c799de4966c54e95c70bc3ae33",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第28页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有7个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225417": {
+    "product": {
+      "code": "5811225417",
+      "name": "交银理财稳享固收精选日开14号（14天持有期）理财产品",
+      "short_name": "交银固收精选日开14号(14天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 14,
+      "regular_fee_bps": 42,
+      "fee": "0.42%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-02/04/2cae239adddb4fb4a4cb229065cb4e73/2026020409175654713.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-02/04/2cae239adddb4fb4a4cb229065cb4e73/2026020409175654713.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-02/04/article_2026020409180212471.html",
+      "registration_code": "Z7000925001103",
+      "version": "2026-02-04",
+      "version_label": "文件公告日",
+      "channel": "南京银行",
+      "sha256": "542c7efa650ee3567ad83c612ee8e0408b9f57508d5eade97f210ff3a474a0fa",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第27页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有14个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21、28页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.10%、0.02%每年，合计0.42%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225431": {
+    "product": {
+      "code": "5811225431",
+      "name": "交银理财稳享灵动慧利日开36号（30天持有期）理财产品",
+      "short_name": "交银慧利日开36号(30天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 30,
+      "regular_fee_bps": 37,
+      "fee": "0.37%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-03/19/df3705caa005456cae59e06e2a430601/2026031910264047192.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-03/19/df3705caa005456cae59e06e2a430601/2026031910264047192.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-03/19/article_2026031910264374763.html",
+      "registration_code": "Z7000925001143",
+      "version": "2026-03-20",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "c048eaeb773bd5ea07818bb40625d0bf4081af4b2cc1086df7f6d82a37edafae",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第27页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有30个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21、28页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.20%、0.15%、0.02%每年，合计0.37%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225447": {
+    "product": {
+      "code": "5811225447",
+      "name": "交银理财稳享固收精选日开18号（180天持有期）理财产品",
+      "short_name": "交银固收精选日开18号(180天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 180,
+      "regular_fee_bps": 52,
+      "fee": "0.52%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-06/30/ef22754c7c6f41d9a896452e834507a7/2026063008561975440.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-06/30/ef22754c7c6f41d9a896452e834507a7/2026063008561975440.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-06/30/article_2026063008562411264.html",
+      "registration_code": "Z7000925001045",
+      "version": "2026-07-01",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "8e2e44b32313f378beb44fc83ae02ce4ccf7e5170d394ee9aff9155e15a50da8",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第28页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有180个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21、28页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.20%、0.02%每年，合计0.52%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225454": {
+    "product": {
+      "code": "5811225454",
+      "name": "交银理财稳享慧选日开12号（180天持有期）理财产品",
+      "short_name": "交银慧选日开12号(180天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 180,
+      "regular_fee_bps": 62,
+      "fee": "0.62%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-08/14/fc55eb67a2e542099ca47d00edea4d99/2026081409093240760.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-08/14/fc55eb67a2e542099ca47d00edea4d99/2026081409093240760.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-08/14/article_2026081409093710031.html",
+      "registration_code": "Z7000925000910",
+      "version": "2026-08-17",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "6dcecaef8178875475a9c422abcb8f089190f7b148ad5baacd636219b0d7b46f",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第31页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有180个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.40%、0.20%、0.02%每年，合计0.62%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225514": {
+    "product": {
+      "code": "5811225514",
+      "name": "交银理财稳享灵动慧利日开61号（90天持有期）理财产品",
+      "short_name": "交银慧利日开61号(90天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 90,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-07/16/abdc21db1bc3456fa75e78880d9a87b2/2026071616405614005.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-07/16/abdc21db1bc3456fa75e78880d9a87b2/2026071616405614005.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-07/16/article_2026071616410350542.html",
+      "registration_code": "Z7000925001367",
+      "version": "2026-07-29",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "5827797fddf629b6b11f4b9afbad8f8586be93e894037b1e300fdcd50bcf9c7d",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第27页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有90个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225526": {
+    "product": {
+      "code": "5811225526",
+      "name": "交银理财稳享灵动慧利日开62号（7天持有期）理财产品",
+      "short_name": "交银慧利日开62号(7天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 7,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-02/28/91b7e98742f14ee9815f366c34ef5659/2026022816565383070.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-02/28/91b7e98742f14ee9815f366c34ef5659/2026022816565383070.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-02/28/article_2026022816565875437.html",
+      "registration_code": "Z7000925001422",
+      "version": "2026-02-28",
+      "version_label": "文件公告日",
+      "channel": "南京银行",
+      "sha256": "dacc7cf37bb438883f15f7cde5b517e37a78fd136d46ecd506f92866e87bcbd4",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第27页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有7个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21、28页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225545": {
+    "product": {
+      "code": "5811225545",
+      "name": "交银理财稳享灵动慧利日开66号（7天持有期）理财产品",
+      "short_name": "交银慧利日开66号(7天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 7,
+      "regular_fee_bps": 42,
+      "fee": "0.42%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-07/17/bfa489b73d594dcdb0b0273bce6475ed/2026071709003788693.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-07/17/bfa489b73d594dcdb0b0273bce6475ed/2026071709003788693.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-07/17/article_2026071709004193318.html",
+      "registration_code": "Z7000925001442",
+      "version": "2026-07-20",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "074b0ebb7541d87373bb479d2b028f0e8b4ea7f08cc87fee6025c689d8ae2293",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第28页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有7个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.10%、0.02%每年，合计0.42%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225568": {
+    "product": {
+      "code": "5811225568",
+      "name": "交银理财稳享灵动慧利日日开7号理财产品",
+      "short_name": "交银慧利日日开7号·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 0,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-08/20/46fcce3fbf7e48a38ce47fb3bc671adf/2026082015320780024.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-08/20/46fcce3fbf7e48a38ce47fb3bc671adf/2026082015320780024.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-08/20/article_2026082015322441165.html",
+      "registration_code": "Z7000925001567",
+      "version": "2026-08-27",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "7d90fce8181133b86f406aae8ea9e5ce47b82c832af5b7049c7e53b0f8ac5078",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "产品开放期内每日接受普通申赎申请。已确认持有的份额可按开放时间申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23、30页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225600": {
+    "product": {
+      "code": "5811225600",
+      "name": "交银理财稳享灵动慧利日开75号（90天持有期）理财产品",
+      "short_name": "交银慧利日开75号(90天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 90,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-08/10/d2536aea77e1444aa76a8443ac117fb5/2026081010314436533.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-08/10/d2536aea77e1444aa76a8443ac117fb5/2026081010314436533.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-08/10/article_2026081010314917811.html",
+      "registration_code": "Z7000925001678",
+      "version": "2026-08-11",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "4a91bf981cd71a0eb1e56bbf4c5f73b32f0361dd583641f18479a7adf5562f55",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有90个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225637": {
+    "product": {
+      "code": "5811225637",
+      "name": "交银理财稳享灵动慧利日开23号（14天持有期）理财产品C",
+      "short_name": "交银慧利日开23号(14天)C·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 14,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-04/07/7bdd21987b0649d99ea1df9a35f07723/2026040714112130823.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-04/07/7bdd21987b0649d99ea1df9a35f07723/2026040714112130823.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-04/07/article_2026040714112630933.html",
+      "registration_code": "Z7000925001580",
+      "version": "2026-04-13",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "21fbae005a15c907b1ca6a90ac942d25a91c054caa92a22bf0bd4aaa488ae391",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第28页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有14个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225638": {
+    "product": {
+      "code": "5811225638",
+      "name": "交银理财稳享灵动慧利日开33号（30天持有期）理财产品",
+      "short_name": "交银慧利日开33号(30天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 30,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-06/30/dbd05fa69fd54083bf969a4108b602d0/2026063016090270119.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-06/30/dbd05fa69fd54083bf969a4108b602d0/2026063016090270119.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-06/30/article_2026063016090977447.html",
+      "registration_code": "Z7000925001551",
+      "version": "2026-07-10",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "3a0075e11274e23084370b853589d0791f6986f83337306c5b92f910f9291f2e",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第27页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有30个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21、28页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225651": {
+    "product": {
+      "code": "5811225651",
+      "name": "交银理财稳享灵动慧利日开67号（7天持有期）理财产品D",
+      "short_name": "交银慧利日开67号(7天)D·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 7,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-07/13/ff575fb62a3e433dbc1bcb94aa7afde7/2026071317072025575.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-07/13/ff575fb62a3e433dbc1bcb94aa7afde7/2026071317072025575.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-07/13/article_2026071317072416185.html",
+      "registration_code": "Z7000925001493",
+      "version": "2026-07-16",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "92503d04d42e006e8571e9c59364ab316a6c74794fa50c63cd7d9701a02dd59f",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第28页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有7个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811225672": {
+    "product": {
+      "code": "5811225672",
+      "name": "交银理财稳享灵动慧利日开69号（7天持有期）理财产品",
+      "short_name": "交银慧利日开69号(7天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 7,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-06/26/4b754057665946f8875dc572301a579a/2026062609451086414.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-06/26/4b754057665946f8875dc572301a579a/2026062609451086414.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-06/26/article_2026062609451736582.html",
+      "registration_code": "Z7000925001521",
+      "version": "2026-06-29",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "f6efda392dd49168f02300147ffb08413a3492fa9568feb3408ef8d4ff2b1f3e",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第27页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有7个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226018": {
+    "product": {
+      "code": "5811226018",
+      "name": "交银理财稳享灵动慧利日开42号（14天持有期）理财产品",
+      "short_name": "交银慧利日开42号(14天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 14,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-08/06/10f97bec5dc741a7971c87a166f4d9fa/2026080614295457002.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-08/06/10f97bec5dc741a7971c87a166f4d9fa/2026080614295457002.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-08/06/article_2026080614295711358.html",
+      "registration_code": "Z7000925001692",
+      "version": "2026-08-07",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "0e17beefec77d2a3bd5c47edc238b57d01cf59ec602dbe3996e7e2d165e051c6",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有14个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226023": {
+    "product": {
+      "code": "5811226023",
+      "name": "交银理财稳享灵动慧利日开14号（30天持有期）理财产品",
+      "short_name": "交银慧利日开14号(30天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 30,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-07/13/76aba07b15ae4b01a66e9b874ac27654/2026071317074348282.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-07/13/76aba07b15ae4b01a66e9b874ac27654/2026071317074348282.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-07/13/article_2026071317074762587.html",
+      "registration_code": "Z7000925001805",
+      "version": "2026-07-21",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "0e717975d485374dae202e48df91b0f6d1ba879ac6fd4131a95864e92403d99a",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第27页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有30个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226052": {
+    "product": {
+      "code": "5811226052",
+      "name": "交银理财稳享固收精选日日开5号理财产品",
+      "short_name": "交银固收精选日日开5号·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 0,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-06/24/060ea87b800448f7a76c2cdfbbf0b53f/2026062409484490968.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-06/24/060ea87b800448f7a76c2cdfbbf0b53f/2026062409484490968.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-06/24/article_2026062409484888318.html",
+      "registration_code": "Z7000926000102",
+      "version": "2026-06-25",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "4955ce9c449db63ecec76f1a5ce0a543f3f994baeacb5c8038eed252a33b18be",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第27页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "产品开放期内每日接受普通申赎申请。已确认持有的份额可按开放时间申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226163": {
+    "product": {
+      "code": "5811226163",
+      "name": "交银理财稳享灵动慧利日开30号（7天持有期）理财产品",
+      "short_name": "交银慧利日开30号(7天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 7,
+      "regular_fee_bps": 42,
+      "fee": "0.42%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-08/28/70978bf0547c488ab02e900cad9d3d48/2026082809311775410.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-08/28/70978bf0547c488ab02e900cad9d3d48/2026082809311775410.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-08/28/article_2026082809312065291.html",
+      "registration_code": "Z7000926000395",
+      "version": "2026-08-31",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "4ec528ca8688ceb71e9806d7832f5c39ed03bd3cbcf96f788cc3c03061213daf",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有7个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23、31页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.10%、0.02%每年，合计0.42%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226207": {
+    "product": {
+      "code": "5811226207",
+      "name": "交银理财稳享灵动慧利日开22号（30天持有期）理财产品B",
+      "short_name": "交银慧利日开22号(30天)B·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 30,
+      "regular_fee_bps": 52,
+      "fee": "0.52%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-03/19/4ac9e51525844c5f8ce0b74d6d0c8f38/2026031910515635926.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-03/19/4ac9e51525844c5f8ce0b74d6d0c8f38/2026031910515635926.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-03/19/article_2026031910520833965.html",
+      "registration_code": "Z7000925000628",
+      "version": "2026-03-19",
+      "version_label": "文件公告日",
+      "channel": "南京银行",
+      "sha256": "3585165045787e5429cac1e4119563729e010132aaf45cd612b0306291fd6846",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第28页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有30个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.20%、0.02%每年，合计0.52%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226208": {
+    "product": {
+      "code": "5811226208",
+      "name": "交银理财稳享固收精选日开67号（14天持有期）理财产品B",
+      "short_name": "交银固收精选日开67号(14天)B·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 14,
+      "regular_fee_bps": 52,
+      "fee": "0.52%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-03/19/c29ab440aba84f93ac845aeb1333039a/2026031917245480759.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-03/19/c29ab440aba84f93ac845aeb1333039a/2026031917245480759.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-03/19/article_2026031910525177357.html",
+      "registration_code": "Z7000925000625",
+      "version": "2026-03-19",
+      "version_label": "文件公告日",
+      "channel": "南京银行",
+      "sha256": "1e1bdbe1b83f3aaa303dd8460aa994937da46140542e6c3ea7a85f000d65b85d",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第28页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有14个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.20%、0.02%每年，合计0.52%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226285": {
+    "product": {
+      "code": "5811226285",
+      "name": "交银理财稳享灵动慧利日开70号（14天持有期）理财产品",
+      "short_name": "交银慧利日开70号(14天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 14,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-10/14/cfbc9d749940486bb9bc1fe8db4cf47d/2026101414174090208.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-10/14/cfbc9d749940486bb9bc1fe8db4cf47d/2026101414174090208.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-10/14/article_2026101414174391080.html",
+      "registration_code": "Z7000926000746",
+      "version": "2026-10-15",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "845c655edf857a75718dab608ca5b866ee88182b1ee66ace52b134426113fbfc",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有14个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226293": {
+    "product": {
+      "code": "5811226293",
+      "name": "交银理财稳享灵动慧利日开68号（30天持有期）理财产品",
+      "short_name": "交银慧利日开68号(30天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 30,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-09/24/7875b5ffc5304692b520ddbb469ba60a/2026092416561825830.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-09/24/7875b5ffc5304692b520ddbb469ba60a/2026092416561825830.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-09/24/article_2026092416562441463.html",
+      "registration_code": "Z7000926000543",
+      "version": "2026-09-29",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "c1aeca82c79f2bef0852d9f2c1800b3d1e1542b166142fa10b14b82c575a6428",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有30个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23、31页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226322": {
+    "product": {
+      "code": "5811226322",
+      "name": "交银理财稳享灵动慧利日开46号（7天持有期）理财产品",
+      "short_name": "交银慧利日开46号(7天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 7,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-09/24/b6158d7810f64163acca5f46f2349512/2026092416271022055.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-09/24/b6158d7810f64163acca5f46f2349512/2026092416271022055.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-09/24/article_2026092416271680812.html",
+      "registration_code": "Z7000926000519",
+      "version": "2026-09-29",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "f876571a0d2bfce8b3318abba72d1a0d61db183d2611a313d9bbf54cbfbbe294",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有7个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226335": {
+    "product": {
+      "code": "5811226335",
+      "name": "交银理财稳享灵动慧利日开115号（7天持有期）理财产品",
+      "short_name": "交银慧利日开115号(7天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 7,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-08/13/5ff6e061f01e43608d3999b4c8ce233c/2026081310414025471.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-08/13/5ff6e061f01e43608d3999b4c8ce233c/2026081310414025471.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-08/13/article_2026081310415447635.html",
+      "registration_code": "Z7000926000550",
+      "version": "2026-08-18",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "98d883a742c1df626986878dfea4d0baf08dd13ebae466ebcbd792bbac7db0d6",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有7个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226362": {
+    "product": {
+      "code": "5811226362",
+      "name": "交银理财稳享灵动慧利日开107号（90天持有期）理财产品",
+      "short_name": "交银慧利日开107号(90天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 90,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-10/14/3c37c9aa7ed047bb9fd5f41d6b05442a/2026101414180570362.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-10/14/3c37c9aa7ed047bb9fd5f41d6b05442a/2026101414180570362.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-10/14/article_2026101414180818915.html",
+      "registration_code": "Z7000926000767",
+      "version": "2026-10-15",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "ae7460ff448ff413ff16defac9ce7a1560074a02084887b7be73d4beee13969b",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有90个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226371": {
+    "product": {
+      "code": "5811226371",
+      "name": "交银理财稳享灵动慧利日开80号（30天持有期）理财产品",
+      "short_name": "交银慧利日开80号(30天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 30,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-05/27/82f5ebd18a234ad0a8db03098c8dd560/2026052709224095113.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-05/27/82f5ebd18a234ad0a8db03098c8dd560/2026052709224095113.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-05/27/article_2026052709245675542.html",
+      "registration_code": "Z7000926001024",
+      "version": "2026-05-28",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "a3cee60ffd05ae24f9e0a60135b9eb7aa83eb7e44bb76d1704d10af3b7e93790",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第28页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有30个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226387": {
+    "product": {
+      "code": "5811226387",
+      "name": "交银理财稳享灵动慧利日开118号（7天持有期）理财产品D",
+      "short_name": "交银慧利日开118号(7天)D·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 7,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-05/26/94df47ed65f945d0baa36418069e4904/2026052614202820452.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-05/26/94df47ed65f945d0baa36418069e4904/2026052614202820452.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-05/26/article_2026052614203775032.html",
+      "registration_code": "Z7000926000963",
+      "version": "2026-05-29",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "bebafc320990ec6e07aa4e47630a904b4052ee6e78e04ec7b5854a3a180f614f",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第28页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有7个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226426": {
+    "product": {
+      "code": "5811226426",
+      "name": "交银理财稳享灵动慧利日开123号（7天持有期）理财产品",
+      "short_name": "交银慧利日开123号(7天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 7,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-09/30/61d64242840c47e2864f00f0e88541a6/2026093016034429146.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-09/30/61d64242840c47e2864f00f0e88541a6/2026093016034429146.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-09/30/article_2026093016034874112.html",
+      "registration_code": "Z7000926001039",
+      "version": "2026-10-08",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "cd53140c8ab434b673f13960fa7d85dfc64163232a9819f76328437a5f014a58",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有7个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226513": {
+    "product": {
+      "code": "5811226513",
+      "name": "交银理财稳享灵动慧利日开86号（30天持有期）理财产品C",
+      "short_name": "交银慧利日开86号(30天)C·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 30,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-07/09/c925464dadd4445f9e5739944770c85f/2026070911081438261.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-07/09/c925464dadd4445f9e5739944770c85f/2026070911081438261.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-07/09/article_2026070911082026688.html",
+      "registration_code": "Z7000926001280",
+      "version": "2026-07-16",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "e705800c3e1136696c5ba8922d11cd6e10d29de9e8f422898ee2cc67a847653b",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第5页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第28页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第20页",
+          "text": "每笔份额最低持有30个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第20、21页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第21页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第22页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226517": {
+    "product": {
+      "code": "5811226517",
+      "name": "交银理财稳享鑫荣日日开68号理财产品",
+      "short_name": "交银鑫荣日日开68号·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 0,
+      "regular_fee_bps": 44,
+      "fee": "0.44%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-11/19/6aa0e6729b0647c18d8ddc8b2cda18b1/2026111910244319381.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-11/19/6aa0e6729b0647c18d8ddc8b2cda18b1/2026111910244319381.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-11/19/article_2026111910244651128.html",
+      "registration_code": "Z7000926001297",
+      "version": "2026-11-20",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "b5b7ada4358d50c3ebd6110e887c12463da7a4580607b416cc99a618d35c3d0a",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "产品开放期内每日接受普通申赎申请。已确认持有的份额可按开放时间申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.12%、0.02%每年，合计0.44%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226540": {
+    "product": {
+      "code": "5811226540",
+      "name": "交银理财稳享灵动慧利日开127号（7天持有期）理财产品",
+      "short_name": "交银慧利日开127号(7天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 7,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-11/02/b67f90373f2e463bbca639afbfcf7d87/2026110210230871932.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-11/02/b67f90373f2e463bbca639afbfcf7d87/2026110210230871932.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-11/02/article_2026110210231121089.html",
+      "registration_code": "Z7000926001299",
+      "version": "2026-11-02",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "bfd7c1383b81275c62e71cc4d3c9df0b57856bd883ccc8c8cab290bdae5f0393",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有7个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23、31页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226543": {
+    "product": {
+      "code": "5811226543",
+      "name": "交银理财稳享固收精选日日开15号理财产品",
+      "short_name": "交银固收精选日日开15号·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 0,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-08/19/123e13baa74047e6b141cad69b44cd35/2026081909431251140.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-08/19/123e13baa74047e6b141cad69b44cd35/2026081909431251140.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-08/19/article_2026081909431713322.html",
+      "registration_code": "Z7000926001136",
+      "version": "2026-08-20",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "dc4792a0644dca3e6a053df12ea419a97f95f87d805c9e038f0b3ebd3141b5bf",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "产品开放期内每日接受普通申赎申请。已确认持有的份额可按开放时间申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226556": {
+    "product": {
+      "code": "5811226556",
+      "name": "交银理财稳享灵动慧利日开89号（90天持有期）理财产品",
+      "short_name": "交银慧利日开89号(90天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 90,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-08/21/24f50412ae11416ca77ec1982ddc9e34/2026082109315164292.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-08/21/24f50412ae11416ca77ec1982ddc9e34/2026082109315164292.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-08/21/article_2026082109324119614.html",
+      "registration_code": "Z7000926001457",
+      "version": "2026-08-24",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "fb671b1f24d7c7187deefa5eb3f107b3f14e15148d0439f75be31a742b4c77c7",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有90个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23、31页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226571": {
+    "product": {
+      "code": "5811226571",
+      "name": "交银理财稳享灵动慧利日开43号（14天持有期）理财产品",
+      "short_name": "交银慧利日开43号(14天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 14,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-08/17/7ba673a1dbaa4de18e153af2f045dd27/2026081714242595380.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-08/17/7ba673a1dbaa4de18e153af2f045dd27/2026081714242595380.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-08/17/article_2026081714242959714.html",
+      "registration_code": "Z7000926001498",
+      "version": "2026-08-18",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "3152e8849e674502c7141f9d2c6e8d4684d14e8d64f20ee7daabee4ea9b731cf",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有14个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226751": {
+    "product": {
+      "code": "5811226751",
+      "name": "交银理财稳享灵动慧利日开51号（7天持有期）理财产品D",
+      "short_name": "交银慧利日开51号(7天)D·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 7,
+      "regular_fee_bps": 42,
+      "fee": "0.42%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-10/19/f9e8679b14f947f799ef3c20b1e5a8ca/2026101910412980062.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-10/19/f9e8679b14f947f799ef3c20b1e5a8ca/2026101910412980062.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-10/19/article_2026101910413359157.html",
+      "registration_code": "Z7000926002124",
+      "version": "2026-10-27",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "6b5d52713441e220ecd8642671c4e02515777e215c67dfe00844aece42b5f97e",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有7个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.10%、0.02%每年，合计0.42%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226769": {
+    "product": {
+      "code": "5811226769",
+      "name": "交银理财稳享灵动慧利日开139号（7天持有期）理财产品D",
+      "short_name": "交银慧利日开139号(7天)D·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 7,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-10/16/a11ede29cb9e424abe84a202e55f5568/2026101614161285280.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-10/16/a11ede29cb9e424abe84a202e55f5568/2026101614161285280.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-10/16/article_2026101614161620216.html",
+      "registration_code": "Z7000926001970",
+      "version": "2026-10-21",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "02de6b254cf4a7f22357cae489b55199318308935d120ead400ab02594c32f11",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有7个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226779": {
+    "product": {
+      "code": "5811226779",
+      "name": "交银理财稳享灵动慧利日开99号（30天持有期）理财产品",
+      "short_name": "交银慧利日开99号(30天)·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 30,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-10/19/c389e94803674944bc6997903a4a132c/2026101916094018149.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-10/19/c389e94803674944bc6997903a4a132c/2026101916094018149.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-10/19/article_2026101916094490741.html",
+      "registration_code": "Z7000926001974",
+      "version": "2026-10-27",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "8844c38537a1bdb89b218b026edde8c27a53b6851f8ead59564a0991e1ae6b9e",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 2,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有30个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第2个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226796": {
+    "product": {
+      "code": "5811226796",
+      "name": "交银理财稳享灵动慧利日日开13号理财产品C",
+      "short_name": "交银慧利日日开13号C·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 0,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-10/23/afd413f8b16f49d28c472742ac5eb4df/2026102310564489662.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-10/23/afd413f8b16f49d28c472742ac5eb4df/2026102310564489662.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-10/23/article_2026102310564721797.html",
+      "registration_code": "Z7000926002138",
+      "version": "2026-10-28",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "44e4485ad2d5d9c6fe86d42baf0249b0e62ffad7046e0e4e3419902965749b34",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "产品开放期内每日接受普通申赎申请。已确认持有的份额可按开放时间申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23、30页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226841": {
+    "product": {
+      "code": "5811226841",
+      "name": "交银理财稳享灵动慧利日日开29号理财产品B",
+      "short_name": "交银慧利日日开29号B·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 0,
+      "regular_fee_bps": 37,
+      "fee": "0.37%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-11/16/d7a102537ddb452bb79428e24943fa94/2026111610325284883.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-11/16/d7a102537ddb452bb79428e24943fa94/2026111610325284883.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-11/16/article_2026111610325791871.html",
+      "registration_code": "Z7000926002321",
+      "version": "2026-11-19",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "0143fe2b9bbefa5920e0e88e8d9e1452c5d646169a518c31b5fb0c213e7783b1",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "产品开放期内每日接受普通申赎申请。已确认持有的份额可按开放时间申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23、30页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.20%、0.15%、0.02%每年，合计0.37%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  },
+  "5811226856": {
+    "product": {
+      "code": "5811226856",
+      "name": "交银理财稳享灵动慧利日开112号（7天持有期）理财产品C",
+      "short_name": "交银慧利日开112号(7天)C·南京",
+      "issuer": "交银理财",
+      "issuer_risk": 2,
+      "minimum_minor": 100,
+      "hold_days": 7,
+      "regular_fee_bps": 47,
+      "fee": "0.47%/年（合同销售、固定管理、托管费率合计，其他费用依合同）",
+      "source": "https://www.njcb.com.cn/njcb/2026-11/16/a7e6173f615b4fcdb6875409d93070d6/2026111610322912073.pdf"
+    },
+    "contract": {
+      "source": "https://www.njcb.com.cn/njcb/2026-11/16/a7e6173f615b4fcdb6875409d93070d6/2026111610322912073.pdf",
+      "notice_url": "https://www.njcb.com.cn/njcb/2026-11/16/article_2026111610323398973.html",
+      "registration_code": "Z7000926002398",
+      "version": "2026-11-19",
+      "version_label": "合同生效日",
+      "channel": "南京银行",
+      "sha256": "4dbd4cffab7a2126181c35bb9904b092e45375602d483ee79915b36039ab59b4",
+      "closed_day_redemption": "next_open",
+      "redemption_cutoff": "16:00",
+      "subscription_cutoff": "16:00",
+      "confirmation_days": 1,
+      "cash_days_after_confirmation": 2,
+      "passages": {
+        "risk": {
+          "locator": "第6页",
+          "text": "管理人评级R2，产品非保本。代销评级以渠道披露为准。",
+          "quote": ""
+        },
+        "minimum": {
+          "locator": "第30页",
+          "text": "个人投资者该份额的申购起点是1元。",
+          "quote": ""
+        },
+        "holding": {
+          "locator": "第22页",
+          "text": "每笔份额最低持有7个自然日，满足最低持有期后可在开放期内申请赎回。",
+          "quote": ""
+        },
+        "application": {
+          "locator": "第22、23页",
+          "text": "交易日16:00前申购、16:00前赎回计当日申请，达到截止时刻或非工作日提交顺延到下一工作日。申购与普通赎回均在有效申请日后第1个工作日确认。",
+          "quote": ""
+        },
+        "cash": {
+          "locator": "第23页",
+          "text": "正常普通赎回在赎回确认日后2个工作日内到账，实际入账以代销机构提示为准。",
+          "quote": ""
+        },
+        "fees": {
+          "locator": "第24页",
+          "text": "合同销售手续费、固定管理费、托管费分别为0.30%、0.15%、0.02%每年，合计0.47%/年。其他费用、实际优惠依相应条款和公告。",
+          "quote": ""
+        }
+      }
+    }
+  }
+}

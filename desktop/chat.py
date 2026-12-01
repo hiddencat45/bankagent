@@ -1,10 +1,14 @@
 """Native chat bubbles and receipt cards; no business execution or model parsing."""
 
+import re
+from html import escape
+
 from PySide6.QtCore import Qt, Signal, QTimer
 from PySide6.QtGui import QPixmap, QPainter, QColor
 from PySide6.QtWidgets import (QScrollArea, QWidget, QVBoxLayout, QHBoxLayout,
                               QLabel, QPushButton, QSizePolicy, QLayout, QProgressBar)
 from desktop.client import money
+from desktop.contract_reader import local_contract_button
 from desktop.icons import icon as native_icon
 from desktop.wealth_chat import STYLE as WEALTH_CHAT_STYLE, render as render_wealth
 
@@ -17,7 +21,7 @@ class ChatView(QScrollArea):
         super().__init__()
         self.setWidgetResizable(True)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setAccessibleName('与有度的对话')
+        self.setAccessibleName('与来财的对话')
         self.setMinimumHeight(140)
         self.content = QWidget()
         self.setWidget(self.content)
@@ -77,7 +81,7 @@ class ChatView(QScrollArea):
         body.setContentsMargins(12, 10, 12, 10)
         body.setSpacing(7)
         body.setAlignment(Qt.AlignmentFlag.AlignTop)
-        speaker = self.label((display_name or '你') if role == 'user' else '有度', 'speaker')
+        speaker = self.label((display_name or '你') if role == 'user' else '来财', 'speaker')
         if role == 'user':
             speaker.setAlignment(Qt.AlignmentFlag.AlignRight)
         body.addWidget(speaker)
@@ -131,23 +135,60 @@ class ChatView(QScrollArea):
         super().resizeEvent(event)
         self.fit_bubbles()
 
-    def add_message(self, role, value, error=False, display_name=None):
+    def add_message(self, role, value, error=False, display_name=None, date_replies=(), thread=None):
         if not value:
             return
         for button in self.findChildren(QPushButton,'wealthQuickReply'):button.setEnabled(False)
         body = self.bubble(role, 'errorBubble' if error else
                            'userBubble' if role == 'user' else 'assistantBubble', display_name)
-        body.addWidget(self.label(value))
+        visible, _, source = value.rpartition('\n')
+        if role == 'assistant' and '\n条款依据 · ' in visible and source.startswith('https://'):
+            from bankagent.banking.wealth_contracts import CONTRACTS
+            allowed = {doc['source'] for doc in CONTRACTS.values()}
+            if source in allowed:
+                before, separator, peer = visible.rpartition('\n对照原文　')
+                links = [('C', source, '打开这款产品的官方条款')]
+                if separator and peer in allowed:
+                    visible = before
+                    links.append(('P', peer, '打开对照产品的官方条款'))
+                body.addWidget(self.label(visible))
+                for prefix, url, label in links:
+                    page = re.search(r'^\[' + prefix + r'\d+\] 第(\d+)(?:、\d+)*页', visible, re.MULTILINE)
+                    target = url + '#page=' + page[1] if page and url.lower().endswith('.pdf') else url
+                    link = QLabel('<a href="' + escape(target, quote=True) + '">' + label + ' ↗</a>')
+                    link.setOpenExternalLinks(True)
+                    body.addWidget(link)
+                    codes = [code for code, doc in CONTRACTS.items() if doc['source']==url]
+                    if len(codes)==1:
+                        locator = '第'+page[1]+'页' if page else ''
+                        section = '条款依据' if prefix=='C' else '对照条款'
+                        version = re.search('^'+section+r' · [^\n]*?(\d{4}-\d{2}-\d{2})\s*$',visible,re.MULTILINE)
+                        body.addWidget(local_contract_button(codes[0],url,locator,
+                                       '查看本地合同' if prefix=='C' else '查看对照产品本地合同',
+                                       version=version[1] if version else None))
+            else:
+                body.addWidget(self.label(value))
+        else:
+            body.addWidget(self.label(value))
         if role=='assistant' and not error:
             from bankagent.agent.wealth_interview import quick_replies
-            for reply in quick_replies(value):
+            for reply in date_replies or quick_replies(value):
                 button=QPushButton(reply);button.setObjectName('wealthQuickReply')
-                button.clicked.connect(lambda checked=False,text=reply:self.reply_requested.emit(text))
+                if date_replies:
+                    button.setProperty('recommendationThread', thread)
+                    button.clicked.connect(lambda checked=False,text=reply:self.wealth_opened.emit(
+                        'adjust', {'choice':text, 'thread':thread}))
+                else:
+                    button.clicked.connect(lambda checked=False,text=reply:self.reply_requested.emit(text))
                 body.addWidget(button)
-        self.transcript.append(('你：' if role == 'user' else '有度：') + value)
+        self.transcript.append(('你：' if role == 'user' else '来财：') + value)
 
-    def add_receipt(self, receipt, summary):
-        wealth = render_wealth(self, receipt)
+    def add_receipt(self, receipt, summary, thread=None):
+        if thread and receipt['operation'] == 'RECOMMEND_WEALTH' and receipt['status'] == 'COMPLETED':
+            for button in self.findChildren(QPushButton):
+                if button.property('recommendationThread') == thread:
+                    button.setEnabled(False)
+        wealth = render_wealth(self, receipt, thread)
         if wealth is not None:
             self.transcript.append(summary)
             return wealth
@@ -203,10 +244,11 @@ class ChatView(QScrollArea):
                         '已读取模拟业务结果，具体金额、筛选理由和订单状态见下方服务端回执。'
                         '理财申请已提交不等于成交或到账；未核实真实渠道的在售和到账信息。')):
                     continue
-                self.add_message('assistant', value, error=event == 'error')
+                self.add_message('assistant', value, error=event == 'error',
+                                 date_replies=data.get('date_replies', ()), thread=data.get('thread_id'))
         for event, data in events:
             if event == 'card' and data.get('type') == 'result':
-                self.add_receipt(data['payload'], summarize(data['payload']))
+                self.add_receipt(data['payload'], summarize(data['payload']), data.get('thread_id'))
 
     def clear(self):
         for row, _ in self.rows:
