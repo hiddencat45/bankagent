@@ -12,9 +12,10 @@ class Delivery(QObject):
 
 
 class BankWindow(QMainWindow):
-    def __init__(self, url):
+    def __init__(self, url, startup_customer=None, client=None):
         super().__init__()
-        self.client = QueryClient(url)
+        self.client = client or QueryClient(url)
+        self.client.startup_customer = startup_customer
         self.thread = None
         self.busy = False
         self.blocked = False
@@ -28,19 +29,19 @@ class BankWindow(QMainWindow):
         self.closed = threading.Event()
         self.delivery = Delivery(self)
         self.delivery.completed.connect(self.receive)
-        self.setWindowTitle('有度 · 银行 AI 助理')
+        self.setWindowTitle('来财 · 个人理财助手')
         self.resize(1080, 760)
         self.setMinimumSize(760, 560)
         root = QWidget()
         self.setCentralWidget(root)
         layout = QVBoxLayout(root)
         layout.setContentsMargins(28, 24, 28, 24)
-        heading = QLabel('有度  /  银行 AI 助理')
+        heading = QLabel('来财  /  个人理财助手')
         heading.setObjectName('heading')
         layout.addWidget(heading)
         self.status = QLabel('正在连接本地模拟银行…')
         layout.addWidget(self.status)
-        layout.addWidget(QLabel('模拟开户、借记卡、消费与转账 · 所有写操作先确认 · 理财推荐尚未开放'))
+        layout.addWidget(QLabel('模拟开户、借记卡、消费、转账与理财 · 所有写操作先确认'))
         self.current_customer = QLabel('当前演示客户：正在读取…')
         self.current_customer.setTextFormat(Qt.TextFormat.PlainText)
         layout.addWidget(self.current_customer)
@@ -82,7 +83,7 @@ class BankWindow(QMainWindow):
         layout.addLayout(accounts)
         business = QHBoxLayout()
         self.business_buttons = []
-        for label in ('开户', '办理借记卡', '激活', '刷卡消费', '转账', '冻结', '解冻', '查询限额', '设置限额'):
+        for label in ('开户', '办理借记卡', '激活', '模拟入金', '刷卡消费', '转账', '冻结', '解冻', '查询限额', '设置限额'):
             button = QPushButton(label)
             button.clicked.connect(lambda checked=False, action=label: self.business_form(action))
             business.addWidget(button)
@@ -232,12 +233,12 @@ class BankWindow(QMainWindow):
             return
         defaults = defaults or {}
         operations = {'创建演示客户': 'CREATE_DEMO_CUSTOMER', '开户': 'OPEN_ACCOUNT', '办理借记卡': 'ISSUE_DEBIT_CARD',
-            '激活': 'ACTIVATE_DEBIT_CARD', '刷卡消费': 'PAY_BY_CARD', '转账': 'TRANSFER',
+            '激活': 'ACTIVATE_DEBIT_CARD', '模拟入金': 'SIMULATE_CARD_DEPOSIT', '刷卡消费': 'PAY_BY_CARD', '转账': 'TRANSFER',
             '冻结': 'FREEZE_CARD', '解冻': 'UNFREEZE_CARD',
             '查询限额': 'QUERY_CARD_LIMITS', '设置限额': 'SET_CARD_LIMITS'}
         name, ok = QInputDialog.getText(self, action, '账户名称：' if action == '开户' else
                                        '虚构客户名称（勿填写真实身份资料）：' if action == '创建演示客户' else
-                                       '收款联系人或本人账户名称：' if action == '转账' else '卡片名称：',
+                                       '收款模拟卡号（16位）：' if action == '转账' else '卡片名称：',
                                        text=next((defaults[k] for k in ('display_name', 'customer_name', 'recipient_name', 'card_name') if k in defaults), ''))
         if not ok:
             return
@@ -248,7 +249,7 @@ class BankWindow(QMainWindow):
         key = 'display_name' if action in {'开户', '办理借记卡'} else 'recipient_name' if action == '转账' else 'card_name'
         fields = {key: name}
         if action == '创建演示客户':
-            account, ok = QInputDialog.getText(self, action, '首次开户名称（确认后记入1,000元演示资金）：', text=defaults.get('account_name', ''))
+            account, ok = QInputDialog.getText(self, action, '首次开户名称（初始余额0元）：', text=defaults.get('account_name', ''))
             if not ok:
                 return
             if not account.strip() or len(account) > 80 or any(c in account for c in '\n\r'):
@@ -268,7 +269,7 @@ class BankWindow(QMainWindow):
                     return
                 amounts.append(value)
             fields.update(single_limit=amounts[0], daily_limit=amounts[1])
-        elif action in {'刷卡消费', '转账'}:
+        elif action in {'刷卡消费', '转账', '模拟入金'}:
             if action == '刷卡消费':
                 merchant, ok = QInputDialog.getText(self, action, '演示商户名称：', text=defaults.get('merchant', ''))
                 if not ok:
@@ -311,7 +312,7 @@ class BankWindow(QMainWindow):
         thread = self.thread
         self.run('query', lambda: self.client.query(text, thread))
 
-    def decide(self, decision, otp=None):
+    def decide(self, decision, otp=None, totp=None):
         if self.busy or self.pending is None or decision not in {'approve', 'reject'}:
             return
         if self.decision is not None and decision != self.decision:
@@ -321,25 +322,32 @@ class BankWindow(QMainWindow):
         self.decision = decision
         self.status.setText('正在提交原确认操作，请稍候…')
         pending = dict(self.pending)
-        self.run('decision', lambda: self.client.resume(pending, decision, otp) if otp is not None else self.client.resume(pending, decision))
+        self.run('decision', lambda: self.client.resume(pending, decision, otp, totp=totp) if totp is not None
+                 else self.client.resume(pending, decision, otp) if otp is not None else self.client.resume(pending, decision))
 
     def show_verification(self, info):
         dialog = QDialog(self)
         dialog.setWindowTitle('独立模拟认证 · 非真实银行认证')
         layout = QVBoxLayout(dialog)
-        label = QLabel(self.pending['summary'] + '\n\n当日已转出：¥ ' + money(info['daily_transfer_total_minor'])
-            + '\n含本笔累计超过 ¥ ' + money(info['threshold_minor']) + '，需要追加认证。\n'
+        layout.setContentsMargins(28,28,28,24); layout.setSpacing(16)
+        heading=QLabel('追加安全验证'); heading.setObjectName('dialogHeading'); layout.addWidget(heading)
+        reason = ('\n\n模拟申购不论金额均需要追加认证。\n' if self.pending.get('operation') == 'SUBSCRIBE_WEALTH'
+            else '\n\n当日已转出：¥ ' + money(info['daily_transfer_total_minor'])
+            + '\n含本笔累计超过 ¥ ' + money(info['threshold_minor']) + '，需要追加认证。\n')
+        label = QLabel(self.pending['summary'] + reason
             + info['notice'] + '\n本机模拟验证码：' + info['demo_code']
             + '\n有效期至：' + info['expires_at'] + '\n请输入上方模拟码，勿在聊天中提交。')
         label.setTextFormat(Qt.TextFormat.PlainText)
         label.setWordWrap(True)
+        label.setObjectName('dialogSummary')
         layout.addWidget(label)
         entry = QLineEdit()
         entry.setMaxLength(6)
         entry.setAccessibleName('模拟验证码')
         layout.addWidget(entry)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        buttons.button(QDialogButtonBox.StandardButton.Ok).setText('认证并确认原转账')
+        buttons.button(QDialogButtonBox.StandardButton.Ok).setText('认证并确认原操作')
+        buttons.button(QDialogButtonBox.StandardButton.Ok).setObjectName('primary')
         buttons.accepted.connect(dialog.accept)
         buttons.rejected.connect(dialog.reject)
         layout.addWidget(buttons)
@@ -388,7 +396,7 @@ class BankWindow(QMainWindow):
             self.mode = '真实模型' if result == 'model' else '离线规则'
             self.history.clear()
             self.input.clear()
-            self.history.appendPlainText('有度：已建立新会话，可以开始查询。')
+            self.history.appendPlainText('来财：已建立新会话，可以开始查询。')
             self.status.setText('已连接 · ' + self.mode)
             QTimer.singleShot(0, self.load_accounts)
         elif kind == 'accounts':
@@ -428,9 +436,9 @@ class BankWindow(QMainWindow):
             self.current_customer.setText('当前演示客户：未确认')
             self.current_account.setText('当前账户：未确认')
             self.blocked = True
-            self.status.setText('客户切换未确认，请重新连接默认演示客户；不会自动重试切换。')
+            self.status.setText('客户切换未确认，请重新连接启动客户；不会自动重试切换。')
         elif kind in {'error', 'decision_error'}:
-            self.history.appendPlainText('有度：' + result)
+            self.history.appendPlainText('来财：' + result)
             self.status.setText('请求失败')
             self.blocked = True
             self.uncertain = kind == 'decision_error'
@@ -443,9 +451,9 @@ class BankWindow(QMainWindow):
                 self.thread = result[0][1]['thread_id']
                 for event, data in result:
                     if event == 'message':
-                        self.history.appendPlainText('有度：' + data['text'])
+                        self.history.appendPlainText('来财：' + data['text'])
                     elif event == 'error':
-                        self.history.appendPlainText('有度：' + data['message'])
+                        self.history.appendPlainText('来财：' + data['message'])
                 for detail in details:
                     if detail:
                         self.history.appendPlainText(detail + '\n')
@@ -453,7 +461,8 @@ class BankWindow(QMainWindow):
                 self.uncertain = False
                 if pending is not None:
                     self.pending, self.decision = pending, None
-                    extra = ('\n当日累计转出（含本笔）超过1,000元。请点“前往模拟认证”，核对后继续原转账；也可取消。' if pending['risk_level'] == 'RED' else
+                    extra = ('\n模拟申购无论金额均需追加认证。请点“前往模拟认证”，核对后继续原申请；也可取消。' if pending.get('operation') == 'SUBSCRIBE_WEALTH' else
+                             '\n当日累计转出（含本笔）超过1,000元。请点“前往模拟认证”，核对后继续原转账；也可取消。' if pending['risk_level'] == 'RED' else
                              '\n确认后才会执行；对话业务可直接提出修改、取消或先查询，旧确认将失效。')
                     self.confirm_text.setText(pending['summary'] + extra)
                 elif kind != 'decision' or final not in {'FAILED', 'PENDING'}:
@@ -478,7 +487,7 @@ class BankWindow(QMainWindow):
                         if not self.closed.is_set() and self.client.token == token
                         and self.last_form == (action, fields) else None)
             except (KeyError, TypeError, ValueError):
-                self.history.appendPlainText('有度：服务返回的数据不完整，已停止展示。请新建对话重试。')
+                self.history.appendPlainText('来财：服务返回的数据不完整，已停止展示。请新建对话重试。')
                 self.blocked = True
                 self.uncertain = kind == 'decision'
         self.controls()

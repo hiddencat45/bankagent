@@ -61,7 +61,14 @@ def serve(ready_file):
 
     try:
         os.environ['BANKAGENT_DEMO_ALLOW_LAN'] = '0'
-        application = create_app()
+        if os.environ.get('BANKAGENT_COURSE_REPLAY') == '1':
+            from datetime import datetime
+            from bankagent.agent.agent_security import SG_TZ
+            from bankagent.api.server import create_app as create_course_app
+            application = create_course_app(demo=True, database_path=os.environ['BANKAGENT_DB_PATH'],
+                                            clock=lambda: datetime(2026, 11, 30, 12, tzinfo=SG_TZ))
+        else:
+            application = create_app()
     except ProviderConfigError:
         report('MODEL_CONFIG')
         return
@@ -145,14 +152,22 @@ def main():
     parser.add_argument('--serve', metavar='READY_FILE')
     parser.add_argument('--preview', action='store_true', help='Compatibility alias for the default native workspace')
     parser.add_argument('--legacy', action='store_true', help='Use the previous native layout')
+    parser.add_argument('--demo', action='store_true', help='Explicit developer demo identities; no password login')
+    parser.add_argument('--course-demo', action='store_true', help='Offline course example dated 2026-11-30, with a separate ledger')
     args = parser.parse_args()
     if args.serve:
         serve(args.serve)
         return
-    service = LocalService()
+    env = desktop_environment()
+    if args.course_demo:
+        args.demo = True
+        env['BANKAGENT_COURSE_REPLAY'] = '1'
+        env['BANKAGENT_DB_PATH'] = str(Path(env.get('LOCALAPPDATA') or Path.home()) / 'LaicaiCourse' / 'course.sqlite3')
+    env['BANKAGENT_LOCAL_LOGIN'] = '0' if args.demo else '1'
+    service = LocalService(env=env)
     try:
         from PySide6.QtWidgets import QApplication
-        sys.path.insert(0, str(ROOT))
+        sys.path[:0] = [str(ROOT), str(ROOT / 'src')]
         from desktop.window import BankWindow
 
         if sys.platform == 'win32':
@@ -162,13 +177,19 @@ def main():
         from PySide6.QtGui import QIcon
         app.setWindowIcon(QIcon(str(ROOT / 'desktop' / 'assets' / 'youdu-app.ico')))
         url = service.start()
-        if not args.legacy:
+        if not args.demo:
+            from desktop.login import LoginWindow
+            window = LoginWindow(url, str(service.database_path))
+        elif not args.legacy:
             from desktop.preview import PreviewWindow
-            window = PreviewWindow(url)
+            window = PreviewWindow(url, startup_customer='zhang-wei')
         else:
-            window = BankWindow(url)
-        window.statusBar().showMessage('当前账本：' + str(service.database_path))
-        window.statusBar().setToolTip('当前账本：' + str(service.database_path))
+            window = BankWindow(url, startup_customer='zhang-wei')
+        if args.demo:
+            window.statusBar().showMessage('当前账本：' + str(service.database_path))
+            window.statusBar().setToolTip('当前账本：' + str(service.database_path))
+        if args.course_demo:
+            window.statusBar().showMessage('课程演示 · 模拟北京时间 2026-11-30 12:00 · 普通赎回按渠道合同测算')
         window.show()
         app.exec()
     except Exception as exc:
@@ -177,7 +198,7 @@ def main():
         ctypes.windll.user32.MessageBoxW(
             0, str(exc) if isinstance(exc, StartupError) else
             str(StartupError('DEPENDENCY' if isinstance(exc, ImportError) else 'SERVICE')),
-            '有度 · 启动失败', 0x10)
+            '来财 · 启动失败', 0x10)
     finally:
         service.close()
 

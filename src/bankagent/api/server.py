@@ -13,6 +13,7 @@ from starlette.background import BackgroundTask
 from starlette.concurrency import iterate_in_threadpool
 
 from bankagent.agent.agent_graph import BankAgentRuntime, SG_TZ, build_graph
+from bankagent.agent.wealth_dates import date_replies
 from bankagent.agent.agent_security import ChallengeError, ChallengeStore, compute_operation_hash
 from bankagent.banking.bank_backend import configure_backend, get_balance, reset_demo_data
 from bankagent.banking.bank_types import TrustedContext
@@ -95,7 +96,14 @@ class Service:
                 if state.get('operation_hash') != expected:
                     raise ApiError('CHALLENGE_STATE_MISMATCH', '操作参数已变化，请重新发起。', 409)
                 authenticated = False
-                if record['risk_level'] == 'RED' and req.resume.decision == 'approve' and record['decision'] == 'PENDING':
+                local_payment = (hasattr(self, 'credentials') and record['operation'] in {'TRANSFER', 'BATCH_TRANSFER', 'SUBSCRIBE_WEALTH'})
+                if local_payment and req.resume.decision == 'approve' and record['decision'] == 'PENDING':
+                    self.credentials.verify_payment(session.user_id, req.resume.otp)
+                    if record['risk_level'] == 'RED':
+                        self.mfa.verify(session.user_id, req.resume.totp, cid, expected,
+                                        (record['expires_at'] - self.clock()).total_seconds())
+                    authenticated = True
+                if not local_payment and record['risk_level'] == 'RED' and req.resume.decision == 'approve' and record['decision'] == 'PENDING':
                     try:
                         if self.demo_verification_enabled:
                             entry = self.demo_verifications.get(cid)
@@ -237,7 +245,7 @@ class Service:
                 yield frame('error', code=code, message_text=state.get('response') or '业务服务暂时不可用，请稍后重试。')
             else:
                 if state.get('response'):
-                    yield frame('message', text=state['response'])
+                    yield frame('message', text=state['response'], date_replies=date_replies(state))
             if status != 'FAILED' or state.get('query_results'):
                 for result in state.get("query_results") or ([result] if result else []):
                     if result['operation'] == 'GET_BALANCE' and result['data']:
@@ -253,12 +261,19 @@ class Service:
 
 
 def create_app(*, demo=False, clock=None, authenticate=None, candidate_model=None,
-               registry=None, allow_lan=False, phraser=None, query_model=None, database_path=None):
+               registry=None, allow_lan=False, phraser=None, query_model=None, database_path=None, local_login=False):
+    if local_login and (demo or not database_path or allow_lan):
+        raise ValueError('Local login requires a persistent local non-demo service')
     service = Service(clock=clock, authenticate=authenticate,
                       candidate_model=candidate_model, registry=registry, phraser=phraser, query_model=query_model,
                       database_path=database_path, allow_demo_customers=demo and not allow_lan)
     app = FastAPI(title='有度 · 本地银行 Demo')
     app.state.service = service
+    from bankagent.api.external_data import install_external
+    install_external(app, service, database_path)
+    if local_login:
+        from bankagent.api.login import install_login
+        install_login(app, service, database_path)
 
     @app.exception_handler(ApiError)
     async def api_error(request, exc):
@@ -370,6 +385,14 @@ def create_app(*, demo=False, clock=None, authenticate=None, candidate_model=Non
         from bankagent.banking.bank_backend import desktop_objects as read_objects
         current = service.sessions.resolve(request.headers.get('authorization'))
         return read_objects(context=TrustedContext(current.user_id, current.account_id, 'desktop-objects'))
+
+    @app.get('/bank/wealth')
+    def wealth_workspace(request: Request):
+        from bankagent.banking.bank_backend import _configured
+        current = service.sessions.resolve(request.headers.get('authorization'))
+        if request.query_params:
+            raise ApiError('INVALID_REQUEST', '理财账户由登录会话确定。', 400)
+        return _configured().query_wealth(context=TrustedContext(current.user_id, current.account_id, 'wealth-view'))
 
     @app.get('/bank/transfer-batches')
     def transfer_batches(request: Request):
@@ -547,6 +570,7 @@ def create_demo_app():
     # 标记成模型不可用，而识别其实是好的——这会把人带偏。
     phraser_model = build_model_from_env()
     model = build_model_from_env()
-    return create_app(demo=True, candidate_model=model, query_model=model,
+    local_login = os.environ.get('BANKAGENT_LOCAL_LOGIN') == '1'
+    return create_app(demo=not local_login, local_login=local_login, candidate_model=model, query_model=model,
                       phraser=ResponsePhraser(phraser_model) if phraser_model is not None else None,
                       allow_lan=allow_lan, database_path=os.environ.get('BANKAGENT_DB_PATH') or None)

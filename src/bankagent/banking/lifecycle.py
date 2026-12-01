@@ -5,9 +5,10 @@ import json
 from uuid import uuid4
 
 from bankagent.banking.bank_types import TrustedContext, WriteContext
+from bankagent.banking.wealth import WRITES as WEALTH_WRITES
 
-DEMO_OPENING_BALANCE_MINOR = 100000
-OPERATIONS = frozenset({'CREATE_DEMO_CUSTOMER', 'OPEN_ACCOUNT', 'ISSUE_DEBIT_CARD', 'ACTIVATE_DEBIT_CARD', 'PAY_BY_CARD', 'SET_CARD_LIMITS'})
+DEMO_OPENING_BALANCE_MINOR = 0
+OPERATIONS = frozenset({'CREATE_DEMO_CUSTOMER', 'OPEN_ACCOUNT', 'ISSUE_DEBIT_CARD', 'ACTIVATE_DEBIT_CARD', 'PAY_BY_CARD', 'SET_CARD_LIMITS', 'SIMULATE_CARD_DEPOSIT'})
 DEFAULT_SINGLE_LIMIT_MINOR = 500000
 DEFAULT_DAILY_LIMIT_MINOR = 1000000
 
@@ -22,16 +23,12 @@ def text(value):
 
 
 def _open_account_record(data, user_id, display_name, now):
-    account_id, transaction_id = 'account-' + uuid4().hex, 'txn-' + uuid4().hex
+    account_id = 'account-' + uuid4().hex
     data['accounts'][account_id] = {'user_id': user_id,
         'display_name': display_name, 'balance_minor': DEMO_OPENING_BALANCE_MINOR, 'currency': 'CNY'}
-    data['transactions'].append({'transaction_id': transaction_id, 'account_id': account_id,
-        'occurred_at': now.isoformat(), 'kind': 'INCOME',
-        'amount_minor': DEMO_OPENING_BALANCE_MINOR, 'category': '演示入账',
-        'merchant': '模拟银行演示资金', 'subscription_id': None})
     return {'customer_id': user_id, 'account_id': account_id,
         'display_name': display_name, 'balance_minor': DEMO_OPENING_BALANCE_MINOR,
-        'currency': 'CNY', 'funding_source': 'DEMO_CREDIT', 'transaction_id': transaction_id}
+        'currency': 'CNY', 'funding_source': 'NONE', 'transaction_id': None}
 
 
 class LifecycleMixin:
@@ -95,9 +92,9 @@ class LifecycleMixin:
 
     def _lifecycle_write(self, context, operation, params, apply):
         with self._transaction():
-            if operation not in OPERATIONS:
+            if operation not in OPERATIONS | WEALTH_WRITES:
                 return result(operation, error='OPERATION_NOT_ALLOWED')
-            if not self._owned(context):
+            if not self._owned(context) and not (operation == 'OPEN_ACCOUNT' and self._unopened_customer(context)):
                 return result(operation, error='ACCOUNT_NOT_ACCESSIBLE')
             if not isinstance(context, WriteContext) or not context.authorization_ref:
                 return result(operation, error='AUTHORIZATION_REQUIRED')
@@ -118,6 +115,7 @@ class LifecycleMixin:
             expiry = record.get('expires_at')
             if (any(record.get(k) != v for k, v in expected.items())
                     or not record.get('challenge_id') or record.get('risk_level') not in {'YELLOW', 'RED'}
+                    or (operation == 'SUBSCRIBE_WEALTH' and record.get('risk_level') != 'RED')
                     or not isinstance(expiry, datetime) or expiry.utcoffset() is None or expiry <= self._now()):
                 return result(operation, error='AUTHORIZATION_INVALID')
             base = TrustedContext(context.user_id, context.account_id, context.request_id)
@@ -151,7 +149,8 @@ class LifecycleMixin:
             card_id = 'card-' + uuid4().hex
             if any(c['account_id'] == context.account_id for c in data['cards'].values()):
                 return result(operation, error='ACCOUNT_ALREADY_HAS_CARD')
-            data['cards'][card_id] = {'account_id': context.account_id,
+            from bankagent.banking.card_numbers import new_number
+            data['cards'][card_id] = {'account_id': context.account_id, 'card_number': new_number(data['cards']),
                 'display_name': display_name, 'status': 'PENDING_ACTIVATION'}
             return result(operation, {'card_id': card_id, 'account_id': context.account_id,
                 'display_name': display_name, 'status': 'PENDING_ACTIVATION'})
@@ -204,3 +203,24 @@ class LifecycleMixin:
                 'amount_minor': amount_minor, 'currency': 'CNY', 'merchant': merchant,
                 'remaining_balance_minor': account['balance_minor']})
         return self._lifecycle_write(context, operation, params, apply)
+
+    def simulate_card_deposit(self, *, context: WriteContext, card_id: str, amount_minor: int):
+        operation = 'SIMULATE_CARD_DEPOSIT'
+        if not text(card_id) or type(amount_minor) is not int or not 0 < amount_minor <= 1000000:
+            return result(operation, error='INVALID_DEPOSIT')
+        def apply(data):
+            card = data['cards'].get(card_id)
+            if not card or card['account_id'] != context.account_id:
+                return result(operation, error='CARD_NOT_ACCESSIBLE')
+            if card['status'] != 'ACTIVE':
+                return result(operation, error='CARD_NOT_ACTIVE')
+            account = data['accounts'][context.account_id]
+            account['balance_minor'] += amount_minor
+            transaction = 'txn-' + uuid4().hex
+            data['transactions'].append({'transaction_id': transaction, 'account_id': context.account_id,
+                'occurred_at': self._now().isoformat(), 'kind': 'INCOME', 'amount_minor': amount_minor,
+                'category': '模拟入金', 'merchant': '本机测试资金（非真实存款）',
+                'subscription_id': None, 'card_id': card_id})
+            return result(operation, {'transaction_id': transaction, 'display_name': card['display_name'],
+                'amount_minor': amount_minor, 'currency': 'CNY', 'remaining_balance_minor': account['balance_minor']})
+        return self._lifecycle_write(context, operation, dict(card_id=card_id, amount_minor=amount_minor), apply)

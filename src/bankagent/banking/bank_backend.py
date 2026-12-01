@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 from threading import RLock
 from uuid import uuid4
 from bankagent.banking.lifecycle import LifecycleMixin
+from bankagent.banking.wealth import WealthMixin
 
 from bankagent.banking.bank_types import (
     BILLS_MAX_RANGE_DAYS, MAX_BILL_TRANSACTIONS, SUPPORTED_CURRENCY,
@@ -25,7 +26,7 @@ def _result(operation: str, data=None, error=None) -> BackendResult:
             "data": data, "error_code": error}
 
 
-class BankBackend(LifecycleMixin):
+class BankBackend(LifecycleMixin, WealthMixin):
     """单个模拟实例；工厂数据是后端私有副本，所有读写使用共享互斥锁。"""
 
     def __init__(self, *, data_factory, lookup_authorization=None,
@@ -36,6 +37,8 @@ class BankBackend(LifecycleMixin):
         self._hash = operation_hash
         self._clock = clock or (lambda: datetime.now(timezone(timedelta(hours=8))))
         self._data = deepcopy(data_factory())
+        from bankagent.banking.card_numbers import fill_missing
+        fill_missing(self._data.get('cards', {}))
         self._completed = {}
         self._store = None
         self._allow_demo_customers = allow_demo_customers
@@ -74,14 +77,25 @@ class BankBackend(LifecycleMixin):
 
     def query_accounts(self, *, context: TrustedContext) -> BackendResult:
         with self._transaction():
-            if not self._owned(context):
+            if not self._owned(context) and not self._unopened_customer(context):
                 return _result('QUERY_ACCOUNTS', error='ACCOUNT_NOT_ACCESSIBLE')
+            def transfer_card(account):
+                cards = [c for c in self._data['cards'].values() if c['account_id'] == account]
+                if len(cards) != 1:
+                    return None
+                card = cards[0]
+                return {'display_name': card['display_name'], 'last4': card['card_number'][-4:], 'status': card['status']}
             return _result('QUERY_ACCOUNTS', {'accounts': [
                 {'account_ref': key, 'display_name': row.get('display_name', '默认演示账户'),
+                 'transfer_card': transfer_card(key),
                  'balance_minor': row['balance_minor'], 'currency': row['currency']}
                 for key, row in self._data['accounts'].items() if row['user_id'] == context.user_id],
                 'card_account_migration': [dict(row) for row in self._data.get('card_account_migration', [])
                     if self._data['accounts'][row['account_id']]['user_id'] == context.user_id]})
+
+    def _unopened_customer(self, context):
+        return (isinstance(context, TrustedContext) and context.account_id == 'unopened'
+                and self._data.get('customers', {}).get(context.user_id, {}).get('identity_type') == 'LOCAL')
 
     def _now(self):
         value = self._clock()
@@ -90,8 +104,11 @@ class BankBackend(LifecycleMixin):
         return value.astimezone(timezone(timedelta(hours=8)))
 
     def _daily_total(self, account_id, today, *, data=None):
-        return sum(t["amount_minor"] for t in (self._data if data is None else data)["transactions"]
-                   if t["account_id"] == account_id and t["kind"] == "TRANSFER_OUT"
+        data = self._data if data is None else data
+        user = data['accounts'][account_id]['user_id']
+        accounts = {key for key, row in data['accounts'].items() if row['user_id'] == user}
+        return sum(t["amount_minor"] for t in data["transactions"]
+                   if t["account_id"] in accounts and t["kind"] == "TRANSFER_OUT"
                    and datetime.fromisoformat(t["occurred_at"]).date() == today)
 
     def get_balance(self, *, context: TrustedContext) -> BackendResult:
@@ -114,7 +131,9 @@ class BankBackend(LifecycleMixin):
             recipients += [{'display_name': row.get('display_name', '默认演示账户'), 'kind': '本人账户'}
                            for key, row in self._data['accounts'].items()
                            if row['user_id'] == context.user_id and key != context.account_id]
-            cards = [{'display_name': row['display_name'], 'status': row['status']}
+            if self._data.get('customers', {}).get(context.user_id, {}).get('identity_type') == 'LOCAL':
+                recipients = []  # Formal card-to-card flow must not suggest unusable bare-account shortcuts.
+            cards = [{'display_name': row['display_name'], 'status': row['status'], 'card_number': row.get('card_number')}
                      for row in self._data['cards'].values() if row['account_id'] == context.account_id]
             return _result('DESKTOP_OBJECTS', {'recipients': recipients, 'cards': cards})
 
@@ -124,6 +143,21 @@ class BankBackend(LifecycleMixin):
                 raise PermissionError("ACCOUNT_NOT_ACCESSIBLE")
             if not isinstance(name, str) or not name.strip():
                 return []
+            from bankagent.banking.card_numbers import normalize
+            number = normalize(name)
+            if number:
+                matches = [(key, row) for key, row in self._data['cards'].items() if row.get('card_number') == number]
+                if len(matches) != 1: return []
+                key, card = matches[0]
+                target = card['account_id']
+                account = self._data['accounts'].get(target)
+                if not account or target == context.account_id: return []
+                customer = self._data.get('customers', {}).get(account['user_id'], {})
+                label = customer.get('display_name') or {'user-001':'默认演示客户','user-002':'张伟','user-003':'李娜'}.get(account['user_id'])
+                if not label: return []
+                return [{'contact_id': f'card:{key}:{target}:{number}', 'display_name': label + ' · 尾号' + number[-4:]}]
+            if self._data.get('customers', {}).get(context.user_id, {}).get('identity_type') == 'LOCAL':
+                return []  # Formal mode requires a concrete destination card, never a bare account/name.
             contacts = [{"contact_id": key, "display_name": row["display_name"]}
                     for key, row in sorted(self._data["contacts"].items())
                     if row["user_id"] == context.user_id and row["display_name"] == name.strip()]
@@ -134,6 +168,20 @@ class BankBackend(LifecycleMixin):
             return contacts + own
 
     def _transfer_contact(self, context, contact_id):
+        if contact_id.startswith('card:'):
+            parts = contact_id.split(':')
+            if len(parts) != 4: return None
+            _, key, account, number = parts
+            matches = [(cid, card) for cid, card in self._data['cards'].items() if card.get('card_number') == number]
+            if len(matches) != 1 or matches[0][0] != key or matches[0][1]['account_id'] != account: return None
+            target = self._data['accounts'].get(account)
+            if not target or account == context.account_id: return None
+            name = self._data.get('customers', {}).get(target['user_id'], {}).get('display_name') or {'user-001':'默认演示客户','user-002':'张伟','user-003':'李娜'}.get(target['user_id'])
+            if not name: return None
+            return {'display_name': name + ' · 尾号' + number[-4:], 'user_id': context.user_id,
+                    'recipient_account_id': account}
+        if self._data.get('customers', {}).get(context.user_id, {}).get('identity_type') == 'LOCAL':
+            return None
         if contact_id.startswith('own:'):
             target = contact_id[4:]
             row = self._data['accounts'].get(target)
@@ -176,14 +224,16 @@ class BankBackend(LifecycleMixin):
                 if len(window[1]) == 2:
                     anomalies.append({"type": "POSSIBLE_DUPLICATE", "evidence": window[1]})
             fields = ("transaction_id", "occurred_at", "kind", "amount_minor", "category", "merchant")
-            links = ('transfer_id', 'related_transaction_id', 'batch_id')
+            links = ('transfer_id', 'related_transaction_id', 'batch_id', 'order_id')
             def counterparty(t):
                 target = t.get('counterparty_account_id')
                 if not target:
                     return {}
                 contact = next((c for c in self._data.get('contacts', {}).values()
                     if c['user_id'] == context.user_id and c.get('recipient_account_id') == target), None)
-                name = contact['display_name'] if contact else self._data['accounts'].get(target, {}).get('display_name', '对方账户')
+                account = self._data['accounts'].get(target, {})
+                customer = self._data.get('customers', {}).get(account.get('user_id'), {})
+                name = contact['display_name'] if contact else customer.get('display_name', account.get('display_name', '对方账户'))
                 return {'counterparty_name': name}
             data = {"start": start.isoformat(), "end": end.isoformat(),
                     "currency": SUPPORTED_CURRENCY, "total_minor": sum(categories.values()),
@@ -253,6 +303,13 @@ class BankBackend(LifecycleMixin):
         if any(card['account_id'] == account_id and card['status'] == 'FROZEN'
                for card in data.get('cards', {}).values()):
             return 'SOURCE_CARD_FROZEN'
+        account = data['accounts'].get(account_id, {})
+        if data.get('customers', {}).get(account.get('user_id'), {}).get('identity_type') == 'LOCAL':
+            cards = [c for c in data.get('cards', {}).values() if c['account_id'] == account_id]
+            if len(cards) != 1:
+                return 'SOURCE_CARD_REQUIRED'
+            if cards[0]['status'] != 'ACTIVE':
+                return 'SOURCE_CARD_NOT_ACTIVE'
         return None
 
     def transfer_block_reason(self, *, context):
@@ -643,6 +700,10 @@ def _configured() -> BankBackend:
     return _backend
 
 
+def wealth_screening_day(*, context: TrustedContext):
+    return _configured().wealth_screening_day(context=context)
+
+
 def get_balance(*, context: TrustedContext) -> BackendResult:
     return _configured().get_balance(context=context)
 
@@ -763,6 +824,10 @@ def open_account(*, context: WriteContext, display_name: str) -> BackendResult:
 
 def create_demo_customer(*, context: WriteContext, customer_name: str, account_name: str) -> BackendResult:
     return _configured().create_demo_customer(context=context, customer_name=customer_name, account_name=account_name)
+
+
+def simulate_card_deposit(*, context: WriteContext, card_id: str, amount_minor: int) -> BackendResult:
+    return _configured().simulate_card_deposit(context=context, card_id=card_id, amount_minor=amount_minor)
 
 
 def demo_customer_choices():

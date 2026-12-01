@@ -36,6 +36,12 @@ API_KEY = "sk-secret-test-do-not-leak"
 BASE = "https://api.example.test/v1"
 
 
+@pytest.fixture(autouse=True)
+def isolated_provider_network(monkeypatch):
+    # Configuration and mock-transport tests also run on Windows hosts with a system proxy.
+    monkeypatch.setenv('NO_PROXY', '*')
+
+
 def _model(handler, **overrides):
     config = dict(base_url=BASE, api_key=API_KEY, model="test-model")
     config.update(overrides)

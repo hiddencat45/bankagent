@@ -35,6 +35,9 @@ from langgraph.types import interrupt
 from bankagent.agent.agent_phrasing import ResponsePhraser
 from bankagent.agent.query_loop import QueryAgent, QueryLoopError
 from bankagent.agent.agent_understanding import _history_for_model
+from bankagent.agent import wealth_qa, wealth_request
+from bankagent.banking.wealth import apply_preference
+from bankagent.banking.bank_backend import wealth_screening_day
 from bankagent.agent.agent_security import ChallengeStore, compute_operation_hash
 from bankagent.agent.agent_understanding import CandidateInterpreter, CandidateModel, UnderstandingError
 from bankagent.banking.bank_types import (
@@ -78,7 +81,7 @@ _HISTORY_LIMIT = 10
 _PUBLIC_ERROR_TEXT: dict[str, str] = {
     "MISSING_TRUSTED_CONTEXT": "缺少可信登录身份或请求编号，请重新登录后再试。",
     "INVALID_REQUEST": "请求内容不完整，请重新描述您要办理的业务。",
-    "UNSUPPORTED_INTENT": "暂未识别此需求。可办理模拟开户、借记卡、刷卡消费、转账及余额和账单查询。",
+    "UNSUPPORTED_INTENT": "暂未识别此需求。可办理模拟开户、借记卡、刷卡消费、转账、理财及余额和账单查询。",
     "OPERATION_NOT_ALLOWED": "该操作不在允许范围内，已停止办理。",
     "POLICY_DENIED": "这笔操作不符合当前安全策略，已停止办理。",
     "RISK_EVALUATION_FAILED": "暂时无法完成风险评估，为安全起见未执行，请稍后重试。",
@@ -225,6 +228,11 @@ def _followup_slots(message: str, pending: dict[str, Any]) -> dict[str, str]:
         return {}
     missing = pending["missing_fields"]
     found = {}
+    if 'contact_id' in missing or 'recipient_name' in missing:
+        from bankagent.banking.card_numbers import normalize
+        card = normalize(re.sub(r'^卡号(?:是|为)?\s*', '', message.strip()))
+        if card:
+            return {'recipient_name': card}
     amount = re.fullmatch(r"(?:金额(?:改为|是|为)?\s*)?([+\-0-9][^\s元块。！？!?；;]*)\s*(?:元|块钱|块)?[。！!]?", message.strip())
     if amount and ("amount" in missing or message.startswith("金额")):
         found["amount"] = amount.group(1)
@@ -303,6 +311,44 @@ def build_graph(runtime: BankAgentRuntime | None = None, *, checkpointer=None):
         message = state["message"]
         thread = _thread_id(config)
         pending = rt.pending_task(state["user_id"], state["account_id"], thread)
+        reference = state.get('wealth_reference') or {}
+        if not pending:
+            owner = [state['user_id'], state['account_id']]
+            context = TrustedContext(*owner, state['request_id'])
+            def read_recommendation():
+                return registry.execute('wealth', 'RECOMMEND_WEALTH', {}, context)
+            scoped = wealth_request.handle(message, reference, owner, read_recommendation,
+                                          lambda: wealth_screening_day(context=context))
+            if scoped is not None:
+                return scoped
+        request_choice = wealth_qa.requested_preference(message)
+        waiting = (reference.get('preference_id') and
+                   reference.get('owner') == [state['user_id'], state['account_id']])
+        if reference.get('rows') and reference.get('owner') == [state['user_id'], state['account_id']]:
+            change = re.fullmatch(r'(?:这次)?(?:换成|改成|改选)(?:按)?(.+)', message.strip())
+            if change:
+                request_choice = wealth_qa.preference_reply(change[1])
+        choice = request_choice or (wealth_qa.preference_reply(message) if waiting else None)
+        if not pending and choice:
+            context = TrustedContext(state['user_id'], state['account_id'], state['request_id'])
+            result = registry.execute('wealth', 'RECOMMEND_WEALTH', {}, context)
+            data = result.get('data') or {}
+            same_question = data.get('preference_question') and waiting and (
+                wealth_qa.question_identity(data) == reference['preference_id'])
+            if data.get('profile_valid') and (request_choice or same_question):
+                result = apply_preference(result, choice)
+            return {'scenario':'wealth', 'intent':'WEALTH_RECOMMEND', 'operation':'RECOMMEND_WEALTH',
+                    'result': result, 'status':result['status']}
+        if not pending and waiting and wealth_qa.discussing_preference(message):
+            return {'intent':'WEALTH_EXPLANATION', 'status':'NEEDS_CLARIFICATION',
+                    'response':'费用比较三项常规年费率。流动性看资金至少要放多久、普通赎回要等几个工作日。\n'
+                               +reference['prompt']+' 可以回复「费用优先」「流动性优先」或「综合比较」。'}
+        if not pending and reference.get('owner') == [state['user_id'], state['account_id']]:
+            followup = wealth_qa.followup(message, reference, rt.query_agent.model if rt.query_agent else None)
+            if followup is not None:
+                updated, answer = followup
+                return {'intent':'WEALTH_EXPLANATION', 'wealth_reference':updated, 'response':answer,
+                        'status':'NEEDS_CLARIFICATION' if updated.get('question') else 'COMPLETED'}
         if rt.query_agent is not None:
             context = TrustedContext(state["user_id"], state["account_id"], state["request_id"])
             try:
@@ -753,7 +799,7 @@ def build_graph(runtime: BankAgentRuntime | None = None, *, checkpointer=None):
             except (ScenarioError, KeyError):
                 text = "操作未完成，请稍后重试。"
             # 模板先给出事实正确的原文，再由措辞层改写；改写不过校验就原样返回。
-            return {"response": text if state.get('input_source') == 'form' else rt.phraser.phrase(result, text)}
+            return {"response": text if state.get('input_source') == 'form' or scenario_name == 'wealth' else rt.phraser.phrase(result, text)}
 
         if status == "REJECTED":
             return {"response": "该请求未获准办理。"}
@@ -773,7 +819,23 @@ def build_graph(runtime: BankAgentRuntime | None = None, *, checkpointer=None):
     builder.add_node("interrupt_for_authentication", interrupt_for_authentication)
     builder.add_node("execute_operation", execute_operation)
     builder.add_node("reject_operation", reject_operation)
-    builder.add_node("compose_response", compose_response)
+    def finish_response(state: BankAgentState):
+        update = compose_response(state)
+        reference = wealth_qa.receipt_context(state)
+        if reference is not None:
+            if state.get('intent') == 'WEALTH_REQUEST' and state.get('wealth_reference', {}).get('spending_request'):
+                reference['spending_request'] = state['wealth_reference']['spending_request']
+            update['wealth_reference'] = reference
+            if reference.get('preference_id') and state['status'] == 'COMPLETED':
+                update.update(status='NEEDS_CLARIFICATION', response=reference['prompt'])
+        elif state.get('wealth_reference') and state.get('intent') != 'WEALTH_EXPLANATION':
+            # A new topic clears the pronoun, but the card can still be reopened in its thread.
+            update['wealth_reference'] = {k:v for k,v in state['wealth_reference'].items()
+                                          if k not in ('focus', 'question', 'preference_id', 'prompt', 'spending_request',
+                                                       'no_match', 'before_adjustment', 'date_preview', 'catalog_timing')}
+        return update
+
+    builder.add_node("compose_response", finish_response)
     builder.add_node("continue_task", continue_task)
 
     builder.add_edge(START, "load_context")

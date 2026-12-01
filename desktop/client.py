@@ -19,8 +19,9 @@ class VerificationRejected(Exception):
 
 
 class QueryClient:
-    def __init__(self, url):
+    def __init__(self, url, startup_customer=None):
         self.url = url
+        self.startup_customer = startup_customer
         self.token = None
         self.opener = build_opener(ProxyHandler({}))
 
@@ -38,6 +39,13 @@ class QueryClient:
                 or not session['token'].strip() or session.get('mode') not in {'model', 'offline'}):
             raise ValueError('invalid session')
         self.token = session['token']
+        if self.startup_customer:
+            try:
+                return self.switch_customer(self.startup_customer)
+            except Exception:
+                # Never fall back to the bootstrap customer's usable session.
+                self.token = None
+                raise
         return session['mode']
 
     def query(self, message, thread=None):
@@ -45,6 +53,33 @@ class QueryClient:
 
     def form(self, action, fields):
         return self._chat({'action': action, 'fields': fields}, path='/bank/form')
+
+    def wealth(self):
+        with self.opener.open(Request(self.url + '/bank/wealth',
+                headers={'Authorization': 'Bearer ' + self.token}), timeout=20) as response:
+            result = json.load(response)
+        if result.get('status') != 'COMPLETED':
+            raise ValueError('理财数据不可读取，请先开户并选择账户。')
+        return result['data']
+
+    def travel(self, snapshot=None):
+        if snapshot is None:
+            request = Request(self.url + '/bank/external/budget-statement', headers={'Authorization': 'Bearer ' + self.token})
+            with self.opener.open(request, timeout=10) as response:
+                return json.load(response)
+        try:
+            with self.post('/bank/external/budget-statement', snapshot) as response:
+                return json.load(response)
+        except HTTPError as exc:
+            error = json.load(exc)
+            raise ValueError(error.get('message', '请核对账单的日期、金额和流水编号。')) from None
+
+    def import_statement(self, snapshot, choices):
+        try:
+            with self.post('/bank/external/budget-statement/import', {'statement':snapshot, 'choices':choices}) as response:
+                return json.load(response)
+        except HTTPError as exc:
+            raise ValueError(json.load(exc).get('message', '请核对流水的日期、金额和编号。')) from None
 
     def accounts(self):
         with self.opener.open(Request(self.url + '/bank/accounts',
@@ -148,18 +183,20 @@ class QueryClient:
                 raise VerificationRejected(json.load(exc).get('message', '认证不可用，请取消本次操作。')) from None
             raise
 
-    def resume(self, pending, decision, otp=None):
+    def resume(self, pending, decision, otp=None, totp=None):
         if decision not in {'approve', 'reject'}:
             raise ValueError('invalid decision')
         payload = {'challenge_id': pending['challenge_id'], 'decision': decision}
         if otp is not None:
             payload['otp'] = otp
+        if totp is not None:
+            payload['totp'] = totp
         try:
             frames = self._chat({'thread_id': pending['thread_id'], 'resume': payload}, pending['thread_id'])
         except HTTPError as exc:
-            if exc.code == 409:
+            if exc.code in {401, 409}:
                 problem = json.load(exc)
-                if problem.get('code', '').startswith('DEMO_AUTH_'):
+                if problem.get('code', '').startswith(('DEMO_AUTH_', 'MFA_')) or problem.get('code') in {'INVALID_CREDENTIALS','CREDENTIALS_LOCKED','PAYMENT_PASSWORD_REQUIRED'}:
                     raise VerificationRejected(problem['message']) from None
             raise
         if frames[0][1]['request_id'] != pending['request_id']:
@@ -221,6 +258,10 @@ def money(minor):
 
 
 def query_result(payload):
+    from bankagent.banking.wealth import OPERATIONS
+    if payload.get('operation') in OPERATIONS:
+        from bankagent.agent.scenarios.wealth import render
+        return render(payload)
     if payload.get('operation') == 'QUERY_TRANSFER_BATCHES' and payload.get('status') == 'COMPLETED':
         return '\n\n'.join(query_result(r) for r in payload['data']['receipts']) or '当前账户没有批量转账回执。'
     if payload.get('operation') == 'BATCH_TRANSFER' and payload.get('data'):
@@ -267,7 +308,8 @@ def query_result(payload):
             raise ValueError('invalid currency')
         lines = [f"消费合计：¥ {money(data['total_minor'])}",
                  f"查询期间：{data['start']} 至 {data['end']}（不含结束日）"]
-        kinds = {'INCOME': '收入', 'EXPENSE': '消费', 'TRANSFER_OUT': '转出', 'TRANSFER_IN': '转入'}
+        kinds = {'INCOME': '收入', 'EXPENSE': '消费', 'TRANSFER_OUT': '转出', 'TRANSFER_IN': '转入',
+                 'WEALTH_RESERVE': '申购冻结', 'WEALTH_RELEASE': '理财解冻', 'WEALTH_CREDIT': '赎回到账'}
         for row in data['transactions']:
             lines.append(f"{row['occurred_at']}  {kinds[row['kind']]}  {row.get('merchant') or row['category']}  ¥ {money(row['amount_minor'])}")
             if row.get('transfer_id') and row.get('related_transaction_id'):
@@ -310,7 +352,18 @@ def transfer_confirmation(frames):
     if any(card[key] != signal.get(key) for key in ('challenge_id', 'operation_hash')):
         raise ValueError('confirmation mismatch')
     fields = ('items', 'total_minor', 'atomic', 'operation') if batch else ('amount_minor',)
+    risk_context = card.get('risk_context')
+    if risk_context is not None:
+        keys = ('daily_transfer_total_minor', 'current_amount_minor', 'projected_total_minor', 'threshold_minor')
+        if (not isinstance(risk_context, dict) or risk_context.get('scope') != 'CUSTOMER_DAILY'
+                or any(type(risk_context.get(k)) is not int or risk_context[k] < 0 for k in keys)
+                or risk_context['current_amount_minor'] != card['total_minor' if batch else 'amount_minor']
+                or risk_context['projected_total_minor'] != risk_context['daily_transfer_total_minor'] + risk_context['current_amount_minor']):
+            raise ValueError('invalid risk explanation')
     return {**{key: card[key] for key in (*required, *fields, 'currency', 'risk_level')},
+            **({'risk_context': risk_context} if risk_context is not None else {}),
+            **({'payer_card': card['payer_card']} if isinstance(card.get('payer_card'), str) else {}),
+            **({'recipient_input': card['recipient_input']} if not batch and isinstance(card.get('recipient_input'), str) else {}),
             'thread_id': frames[0][1]['thread_id'], 'request_id': frames[0][1]['request_id']}
 
 
@@ -318,16 +371,20 @@ def business_confirmation(frames):
     transfer = transfer_confirmation(frames)
     if transfer is not None and transfer.get('operation') == 'BATCH_TRANSFER':
         summary = '\n'.join(f"{i}. {row['recipient']}：¥ {money(row['amount_minor'])}" for i, row in enumerate(transfer['items'], 1))
+        if transfer['items'][0].get('payer_card'):
+            summary = '付款卡：' + transfer['items'][0]['payer_card'] + '\n' + summary
         return {**transfer, 'summary': summary + f"\n合计：¥ {money(transfer['total_minor'])}\n整批全有或全无：任一笔失败，整批不扣款。"}
     if transfer is not None:
-        return {**transfer, 'summary': f"收款人：{transfer['recipient']}\n金额：¥ {money(transfer['amount_minor'])}"}
+        return {**transfer, 'summary': ('付款卡：' + transfer['payer_card'] + '\n' if transfer.get('payer_card') else '') + f"收款人：{transfer['recipient']}\n金额：¥ {money(transfer['amount_minor'])}"}
     if frames[-1][1]['status'] not in {'AWAITING_CONFIRMATION', 'AWAITING_AUTHENTICATION'}:
         return None
     card = next(d['payload'] for e, d in frames if e == 'card' and d['type'] == 'confirm')
     signal = next(d for e, d in frames if e == 'interrupt')
     labels = {'CREATE_DEMO_CUSTOMER': '创建演示客户并首次开户',
+              'SAVE_WEALTH_PROFILE':'保存模拟问卷', 'SUBSCRIBE_WEALTH':'模拟申购', 'REDEEM_WEALTH':'模拟赎回',
+              'CANCEL_WEALTH_ORDER':'撤销模拟订单', 'ADVANCE_WEALTH_DEMO':'理财演示控制',
               'OPEN_ACCOUNT': '开立模拟账户', 'ISSUE_DEBIT_CARD': '办理借记卡',
-              'ACTIVATE_DEBIT_CARD': '激活借记卡', 'PAY_BY_CARD': '模拟消费',
+              'ACTIVATE_DEBIT_CARD': '激活借记卡', 'PAY_BY_CARD': '模拟消费', 'SIMULATE_CARD_DEPOSIT': '模拟入金（非真实存款）',
               'FREEZE_CARD': '冻结卡片', 'UNFREEZE_CARD': '解冻卡片', 'SET_CARD_LIMITS': '设置消费限额'}
     operation = card.get('operation')
     if operation not in labels:
@@ -335,20 +392,31 @@ def business_confirmation(frames):
     for key in ('display_name', 'challenge_id', 'operation_hash', 'expires_at'):
         if not isinstance(card.get(key), str) or not card[key].strip():
             raise ValueError('invalid business confirmation')
-    if (card.get('risk_level') != 'YELLOW' or signal.get('kind') != 'CONFIRMATION'
-            or frames[-1][1]['status'] != 'AWAITING_CONFIRMATION'
+    strong = operation == 'SUBSCRIBE_WEALTH'
+    if (card.get('risk_level') != ('RED' if strong else 'YELLOW')
+            or signal.get('kind') != ('STRONG_AUTH' if strong else 'CONFIRMATION')
+            or frames[-1][1]['status'] != ('AWAITING_AUTHENTICATION' if strong else 'AWAITING_CONFIRMATION')
             or any(card[k] != signal.get(k) for k in ('challenge_id', 'operation_hash'))
             or datetime.fromisoformat(card['expires_at']).utcoffset() is None):
         raise ValueError('invalid confirmation binding')
     summary = f"业务：{labels[operation]}\n名称：{card['display_name']}"
+    from bankagent.banking.wealth import WRITES
+    if operation in WRITES:
+        if not isinstance(card.get('wealth_summary'), str) or not card['wealth_summary'].strip():
+            raise ValueError('invalid wealth confirmation')
+        summary = card['wealth_summary'] + '\n' + card['notice']
     if operation in {'OPEN_ACCOUNT', 'CREATE_DEMO_CUSTOMER'}:
-        if card.get('opening_credit_minor') != 100000 or card.get('currency') != 'CNY':
+        if type(card.get('opening_credit_minor')) is not int or card['opening_credit_minor'] != 0 or card.get('currency') != 'CNY':
             raise ValueError('invalid opening credit')
-        summary += '\n将记入 ¥ 1,000.00 演示资金（非真实存款）。'
+        summary += '\n初始余额 ¥ 0.00，不自动入账；办卡激活后可另行确认模拟入金。'
         if operation == 'CREATE_DEMO_CUSTOMER':
             if not isinstance(card.get('account_name'), str) or not card['account_name'].strip():
                 raise ValueError('invalid first account')
             summary += '\n首次开户名称：' + card['account_name'] + '\n仅创建虚构演示身份，不进行实名注册。'
+    elif operation == 'SIMULATE_CARD_DEPOSIT':
+        if type(card.get('amount_minor')) is not int or not 0 < card['amount_minor'] <= 1000000 or card.get('currency') != 'CNY':
+            raise ValueError('invalid deposit amount')
+        summary += '\n将增加模拟资金：¥ ' + money(card['amount_minor']) + '\n仅本人已激活卡可入金，不是真实存款。'
     elif operation == 'PAY_BY_CARD':
         if (not isinstance(card.get('merchant'), str) or not card['merchant'].strip()
                 or card.get('currency') != 'CNY' or type(card.get('amount_minor')) is not int
@@ -369,4 +437,4 @@ def business_confirmation(frames):
         if operation == 'FREEZE_CARD':
             summary += '\n冻结后该卡不能消费，其关联账户不能转出资金；模拟认证不能解除冻结。'
     return {**{k: card[k] for k in ('challenge_id', 'operation_hash', 'expires_at', 'risk_level')},
-            'summary': summary, 'thread_id': frames[0][1]['thread_id'], 'request_id': frames[0][1]['request_id']}
+            'operation': operation, 'summary': summary, 'thread_id': frames[0][1]['thread_id'], 'request_id': frames[0][1]['request_id']}

@@ -49,10 +49,12 @@ INTENTS: dict[str, IntentSpec] = {
 }
 
 CLARIFY_LABELS = {
-    "recipient_name": "收款人",
+    "recipient_name": "收款卡号（或已明确绑定的联系人）",
     "amount": "金额",
-    "contact_id": "通讯录中的有效收款人",
+    "contact_id": "有效的本地收款卡号；请核对卡号，不能向当前付款账户转账",
 }
+
+TOOL_DESCRIPTIONS = {'TRANSFER': '向本地模拟借记卡转账，recipient_name填写用户提供的完整收款卡号（字符串，保留前导零）。姓名不能唯一确定收款卡时追问卡号，保留已提供金额；不得编造卡号或内部引用。确认和交易密码由服务端处理。'}
 
 # 金额允许的最大小数位。超过即拒绝，不做四舍五入——资金计算不能悄悄改数。
 _MAX_DECIMAL_PLACES = 2
@@ -182,6 +184,18 @@ def risk(operation: str, params: dict, context: TrustedContext) -> RiskLevel:
     return "RED" if projected > YELLOW_DAILY_LIMIT_MINOR else "YELLOW"
 
 
+def risk_context(context, amount_minor):
+    """Read-only confirmation snapshot; execution still rechecks the live ledger."""
+    from bankagent.banking.bank_backend import get_balance
+    balance = get_balance(context=context)
+    if balance['status'] != 'COMPLETED':
+        raise ValueError('Cannot explain risk without customer ledger')
+    daily = balance['data']['daily_transfer_total_minor']
+    return {'daily_transfer_total_minor': daily, 'current_amount_minor': amount_minor,
+            'projected_total_minor': daily + amount_minor, 'threshold_minor': YELLOW_DAILY_LIMIT_MINOR,
+            'scope': 'CUSTOMER_DAILY'}
+
+
 def confirmation(*, operation: str, params: dict, candidate_params: dict,
                  context: TrustedContext) -> dict:
     """确认卡展示字段：收款人姓名、金额、币种。
@@ -206,10 +220,18 @@ def confirmation(*, operation: str, params: dict, candidate_params: dict,
     if recipient is None:
         raise ValueError("收款人绑定已失效，无法生成确认卡")
 
+    from bankagent.banking.card_numbers import normalize
+    number = normalize(name)
+    from bankagent.banking.bank_backend import desktop_objects
+    cards = desktop_objects(context=context)['data']['cards']
+    payer = cards[0]['display_name'] + ' · 尾号' + cards[0]['card_number'][-4:] if len(cards) == 1 else None
     return {
         "recipient": recipient,
+        **({'payer_card': payer} if payer else {}),
+        **({'recipient_input': number} if number else {}),
         "amount_minor": params.get("amount_minor"),
         "currency": params.get("currency"),
+        "risk_context": risk_context(context, params['amount_minor']),
     }
 
 
@@ -285,6 +307,8 @@ def render(result: BackendResult) -> str:
         if explained is not None:
             return explained
         return {
+            "SOURCE_CARD_REQUIRED": "当前账户没有唯一付款卡，请先办理借记卡或切换付款卡。",
+            "SOURCE_CARD_NOT_ACTIVE": "付款卡尚未激活，不能转账。请先激活。",
             "SOURCE_CARD_FROZEN": "付款账户的银行卡已冻结，不能转出资金。请先解冻；模拟认证不能解除冻结，本次未扣款。",
             "AUTHORIZATION_REQUIRED": "这笔转账还没有完成确认，请先确认后再提交。",
             "AUTHORIZATION_INVALID": "确认已失效或不匹配，请重新发起转账。",
