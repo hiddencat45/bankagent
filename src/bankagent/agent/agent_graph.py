@@ -108,6 +108,7 @@ class BankAgentRuntime:
         registry: ScenarioRegistry | None = None,
         challenges: ChallengeStore | None = None,
         clock: Callable[[], datetime] | None = None,
+        analysis_clock: Callable[[], datetime] | None = None,
         candidate_model: CandidateModel | None = None,
         phraser: ResponsePhraser | None = None,
         query_model=None,
@@ -118,11 +119,12 @@ class BankAgentRuntime:
         # 措辞改写与意图识别分开注入：只接了识别模型时，回复仍是模板。
         self.phraser = phraser if phraser is not None else ResponsePhraser(None)
         self.clock = clock if clock is not None else (lambda: datetime.now(SG_TZ))
+        self.analysis_clock = analysis_clock or self.clock
         self.challenges = challenges if challenges is not None else ChallengeStore(clock=self.clock)
         # 澄清续轮的期限元数据，按 (user_id, thread_id) 记，**不进 State**
         # （契约 §1.5：澄清期限保存在服务端待补任务元数据中）。
         self._clarify_tasks: dict[tuple[str, str], dict[str, Any]] = {}
-        self.query_agent = QueryAgent(query_model, self.clock, registry=self.registry) if query_model is not None else None
+        self.query_agent = QueryAgent(query_model, self.clock, registry=self.registry, analysis_clock=self.analysis_clock) if query_model is not None else None
 
     # -- 澄清期限 ---------------------------------------------------------
 
@@ -312,13 +314,15 @@ def build_graph(runtime: BankAgentRuntime | None = None, *, checkpointer=None):
         context = TrustedContext(state['user_id'], state['account_id'], state['request_id'])
         remainder = wealth_request.after_decline(state['message'])
         if remainder is not None:
+            from bankagent.agent.wealth_plans import inactive
+            kept_plans = inactive(state.get('wealth_reference') or {})
             if rt.query_agent:
                 rt.query_agent.leave_wealth_interview(context, thread)
             if not remainder:
-                return {'wealth_reference': {}, 'status':'COMPLETED', 'response':'好的，已停止理财推荐。'}
+                return {'wealth_reference': kept_plans, 'status':'COMPLETED', 'response':'好的，已停止理财推荐。'}
             # Keep all other clauses, including any hesitation about a separate action.
-            fresh = {**state, 'message':remainder, 'wealth_reference':{}}
-            return {'wealth_reference': {}, **route_message(fresh, thread)}
+            fresh = {**state, 'message':remainder, 'wealth_reference':kept_plans}
+            return {'wealth_reference': kept_plans, **route_message(fresh, thread)}
         if rt.query_agent and wealth_request.account_query(state['message']):
             rt.query_agent.leave_wealth_interview(context, thread)
         return route_message(state, thread)
@@ -333,13 +337,17 @@ def build_graph(runtime: BankAgentRuntime | None = None, *, checkpointer=None):
         reference = state.get('wealth_reference') or {}
         owner = [state['user_id'], state['account_id']]
         context = TrustedContext(*owner, state['request_id'])
-        if not pending and not (rt.query_agent and rt.query_agent.interviewing(context, thread)):
+        if not pending and not reference.get('tool_draft') and not (rt.query_agent and rt.query_agent.interviewing(context, thread)):
             def read_recommendation():
-                return registry.execute('wealth', 'RECOMMEND_WEALTH', {}, context)
+                from bankagent.agent.wealth_tools import comparison_receipt
+                return comparison_receipt(registry.execute('wealth', 'RECOMMEND_WEALTH', {}, context), rt.analysis_clock().date())
             scoped = wealth_request.handle(message, reference, owner, read_recommendation,
-                                          lambda: wealth_screening_day(context=context),
-                                          lambda: rt.clock().astimezone(SG_TZ).time())
+                                          lambda: rt.analysis_clock().date(),
+                                          lambda: rt.analysis_clock().astimezone(SG_TZ).time())
             if scoped is not None:
+                if rt.query_agent:
+                    scoped = rt.query_agent.wealth_tools.guard_statement_change(
+                        scoped, reference, message, context, thread, rt.query_agent.statement_tools)
                 return scoped
         request_choice = wealth_qa.requested_preference(message)
         waiting = (reference.get('preference_id') and
@@ -363,7 +371,7 @@ def build_graph(runtime: BankAgentRuntime | None = None, *, checkpointer=None):
             return {'intent':'WEALTH_EXPLANATION', 'status':'NEEDS_CLARIFICATION',
                     'response':'费用比较三项常规年费率。流动性看资金至少要放多久、普通赎回要等几个工作日。\n'
                                +reference['prompt']+' 可以回复「费用优先」「流动性优先」或「综合比较」。'}
-        if not pending and reference.get('owner') == [state['user_id'], state['account_id']]:
+        if not pending and not reference.get('tool_draft') and reference.get('owner') == [state['user_id'], state['account_id']]:
             followup = wealth_qa.followup(message, reference, rt.query_agent.model if rt.query_agent else None)
             if followup is not None:
                 updated, answer = followup
@@ -373,7 +381,7 @@ def build_graph(runtime: BankAgentRuntime | None = None, *, checkpointer=None):
             context = TrustedContext(state["user_id"], state["account_id"], state["request_id"])
             try:
                 outcome = rt.query_agent.run(context=context, thread=thread, message=message,
-                    history=_history_for_model(state.get("history")), pending=pending)
+                    history=_history_for_model(state.get("history")), pending=pending, wealth_reference=reference)
             except QueryLoopError as exc:
                 return {**_failed("", exc.code), "response": {
                     "QUERY_LIMIT_REACHED": "查询达到时间或步骤上限，请缩小范围后重试。",

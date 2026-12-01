@@ -77,6 +77,10 @@ class StatementPage(QWidget):
             group.addWidget(value)
             stats.addLayout(group)
         layout.addLayout(stats)
+        self.plan_button = QPushButton('用这段现金流辅助准备理财计划')
+        self.plan_button.setToolTip('只带入当前账单范围作为参考，比较金额仍由你确认。')
+        self.plan_button.clicked.connect(lambda:self.ask_about(for_plan=True))
+        layout.addWidget(self.plan_button, 0, Qt.AlignmentFlag.AlignLeft)
         content = QHBoxLayout()
         self.chart = QWidget()
         self.chart.setMaximumWidth(250)
@@ -214,6 +218,7 @@ class StatementPage(QWidget):
             widget.setEnabled(self.allowed)
         has_data = bool(self.data and self.overview and self.overview['count'])
         self.ask.setEnabled(self.allowed and has_data)
+        self.plan_button.setEnabled(self.allowed and has_data)
         self.correct.setEnabled(self.allowed and self.table.currentRow() >= 0)
         self.delete.setEnabled(self.allowed and self.batches.count() > 0)
         self.previous.setEnabled(self.allowed and has_data and self.offset > 0)
@@ -235,7 +240,7 @@ class StatementPage(QWidget):
     def turn(self, delta):
         self.requested.emit({**self.filters,'offset':max(0,self.offset+delta*self.filters.get('limit',50))})
 
-    def ask_about(self):
+    def ask_about(self, checked=False, *, for_plan=False):
         if not self.data:
             return
         conditions = []
@@ -247,7 +252,9 @@ class StatementPage(QWidget):
                 conditions.append(prefix+'：'+('、'.join(value) if isinstance(value,list) else value))
         if self.filters.get('amount_gt_minor') is not None:
             conditions.append('单笔金额大于'+money(self.filters['amount_gt_minor'])+'元')
-        self.ask_requested.emit('请分析已导入账单，'+('；'.join(conditions) if conditions else '全部记录')+'，并解释明细依据。')
+        ending = ('。然后按这段范围提供现金流参考，辅助准备一笔理财计划；先让我确认比较金额，不要把净流入当作可投资额。'
+                  if for_plan else '，并解释明细依据。')
+        self.ask_requested.emit('请分析已导入账单，'+('；'.join(conditions) if conditions else '全部记录')+ending)
 
     def correct_selected(self):
         if not self.allowed or not self.data or self.table.currentRow() < 0:

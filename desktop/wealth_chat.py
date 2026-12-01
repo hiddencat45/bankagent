@@ -27,7 +27,8 @@ QPushButton#wealthChatLink[preferenceChoice="true"]:disabled {color:#78887e;back
 
 
 def render(chat, receipt, thread=None):
-    if receipt['operation'] not in OPERATIONS or receipt['status'] != 'COMPLETED':
+    domain = receipt['operation'] in {'WEALTH_PLAN', 'WEALTH_TERMS'}
+    if not domain and (receipt['operation'] not in OPERATIONS or receipt['status'] != 'COMPLETED'):
         return None
     body = chat.bubble('assistant', 'wealthChat')
     body.setContentsMargins(20, 16, 20, 18)
@@ -44,6 +45,24 @@ def render(chat, receipt, thread=None):
         button.clicked.connect(lambda: chat.wealth_opened.emit(destination, payload or {}))
         target.addWidget(button, 0, Qt.AlignmentFlag.AlignLeft)
         return button
+
+    if context := data.get('plan_context'):
+        from desktop.wealth_plan import condition_text
+        selected = context.get('trial') if context['mode'] == 'trial' else context['current']
+        text('资金计划 '+context['plan_id']+(' · 临时试算，当前方案未改变' if context['mode']=='trial' else ' · 当前方案'), 'wealthChatTitle')
+        text(condition_text(selected))
+        text('计算基准日 '+str(selected.get('computed_on'))+' · 用户确认的比较金额；未创建订单', 'wealthChatCaption')
+        action('查看完整资金计划 →', 'products')
+    if domain:
+        text('条款依据' if operation == 'WEALTH_TERMS' else '资金计划核对', 'wealthChatName')
+        if operation == 'WEALTH_TERMS':
+            text(data['channel']+' · '+data['product_code']+' · '+data['version'], 'wealthChatCaption')
+            for passage in data.get('passages', {}).values():
+                text(passage['locator']+'　'+passage['text'])
+            body.addWidget(local_contract_button(data['product_code'],data['source'],'',version=data['version']))
+        elif not data.get('plan_context'):
+            text(data.get('explanation','请核对比较条件。'))
+        return body
 
     if operation in {'QUERY_WEALTH', 'RECOMMEND_WEALTH'}:
         if data.get('reserve_note'):
@@ -117,7 +136,8 @@ def render(chat, receipt, thread=None):
             review=sum(r.get('match_status')=='review' for r in matches.values())
             text(f'{count} 款产品通过初筛，请刷新获取推荐' if legacy else f'为你优先推荐 {recommended} 款产品' if recommended else '还需要补充条件，暂不能确认匹配' if review else '目前没有符合你需求的产品', 'wealthChatTitle')
             text(f"从 {len(data['products'])} 款产品中比较 · {count} 款通过初筛 · {review} 款待补充或核实 · {len(matches)-count-review} 款不匹配", 'wealthChatCaption')
-            if data.get('needs_deadline'):text('用钱日期 '+data['needs_deadline']+' · 以当前模拟日期计算剩余时间','wealthChatCaption')
+            if data.get('needs_deadline'):
+                text('用钱日期 '+data['needs_deadline']+' · '+('个人分析基准日 '+data['day'] if data.get('plan_context') else '以当前模拟日期计算剩余时间'),'wealthChatCaption')
             text('以下是按你的需求选出的优先项；列出推荐理由和取舍，其他合格产品可展开比较。' if recommended else '可以查看排除理由，或更新实际需求；不必为了购买而改变答案。')
             excluded=QWidget();excluded_box=QVBoxLayout(excluded);excluded_box.setContentsMargins(0,0,0,0);excluded_box.setSpacing(8)
             alternatives=QWidget();alternatives_box=QVBoxLayout(alternatives);alternatives_box.setContentsMargins(0,0,0,0);alternatives_box.setSpacing(8)

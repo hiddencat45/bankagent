@@ -8,6 +8,7 @@ from datetime import timedelta
 from bankagent.banking import bank_backend
 from bankagent.agent.scenarios import bills, REGISTRY
 from bankagent.agent import wealth_interview
+from bankagent.agent.wealth_tools import WealthTools, TOOLS as WEALTH_TOOLS, context_view
 
 
 def _tool(name, description, properties, required=()):
@@ -41,13 +42,17 @@ TOOLS = [
     }, ("question",)),
 ]
 SYSTEM = """你是模拟银行助手。先选择工具，不凭空回答个人余额、金额、交易或执行状态。
+个人账单与资金计划的当前日期使用analysis_date；business_date仅用于模拟账户业务，不用模拟日期推算个人用钱计划。
+具体产品资料使用wealth_product_terms，按一笔资金安排选择或试算使用wealth_plan；无需先保存银行问卷。
+wealth_context包含当前/试算/上一方案与待确认金额。只提取本轮明确的条件，不重复已有回答；假设使用trial，明确采用才能adopt。
+账单只提供现金流参考，不代表可投资金额。用户主动想联系账单与理财时先查正确范围，再以use_statement_reference=true调用wealth_plan。
 个人微信/支付宝导入账单使用statement_overview、statement_query和statement_details；先核对数据覆盖，不能用模拟银行流水冒充个人账单。
 statement_context是此前导入账单的查询范围。追问inherit=true只传变化字段；去掉酒店可exclude_categories=[住宿]，保留已有范围。
 地点只能来自账单城市/地址或商户商品的明确地点。住宿分类不证明城市，needs_clarification时请用户补充行程日期。
 使用新数据版本重新查询，不用历史回答中的旧金额作为最新事实。工具错误是失败observation，可以澄清或更正参数，不能说查询成功。
 只有用户主动要求个性化推荐、填写理财需求或继续已开始的访谈时，才启动需求问答。用户只提金额、用钱日期或生活预算时先了解要办什么。直接办理查账、余额和产品资料查询。
-理财需求访谈用update_wealth_needs，每次仅提取用户明确说出的答案（可以多项），由服务端保留草稿并给出下一问。开场可传空answers。
-首次推荐先query_wealth了解已有需求；缺失、过期或用户要求填写/修改/完善需求时用update_wealth_needs；已有问卷自动复用，只问缺项。
+用户明确要求保存账户需求问卷时用update_wealth_needs，每次仅提取用户明确说出的答案（可以多项），由服务端保留草稿并给出下一问。开场可传空answers。
+单笔资金推荐用wealth_plan，服务端复用有效回答并补问缺项；不要为了比较产品强制保存账户问卷。用户明确要求填写或保存账户问卷时才用update_wealth_needs。
 不要直接用prepare_save_wealth_profile猜满问卷。用户修改金额、日期、偏好时更新对应字段，重新核对完整摘要；问卷确认不等于申购授权。
 不要把“无经验”直接当成低风险等级；“稳一点”需澄清亏损态度。每次一两个问题，不重复追问已有答案，不引导用户改变答案来通过筛选。
 用户取消用cancel_task，换话题按新请求办理。未保存的需求不代表已确认问卷，不可用旧推荐冒充新需求结果。
@@ -81,15 +86,18 @@ class QueryLoopError(Exception):
 
 
 class QueryAgent:
-    def __init__(self, model, clock, *, max_rounds=5, max_calls=12, time_limit=45, registry=None):
+    def __init__(self, model, clock, *, max_rounds=5, max_calls=12, time_limit=45, registry=None, analysis_clock=None):
         self.external_read = None
         self.statement_tools = None
+        self.analysis_clock = analysis_clock or clock
+        self.wealth_tools = WealthTools(self.analysis_clock)
         self.model, self.clock = model, clock
         self.max_rounds, self.max_calls, self.time_limit = max_rounds, max_calls, time_limit
         self._contexts = {}
         self._tasks = {}
         self.preparations, self.reads = {}, {}
         self.tools = [deepcopy(t) for t in TOOLS if t['function']['name'] != 'handoff_banking']
+        self.tools += deepcopy(WEALTH_TOOLS)
         self.tools += [_tool("query_transactions", "查询当前账户真实流水，包含转账和关联流水编号。", {
             "period": {"type": "string"}}, ("period",)),
             _tool("cancel_task", "取消尚未执行的任务；不能撤销已完成交易。", {})]
@@ -158,13 +166,19 @@ class QueryAgent:
             task['messages'].append({'role': 'tool', 'tool_call_id': task.pop('pending_call'),
                 'content': detail or '此候选没有执行，旧确认（如有）已失效。以最新消息为准，继续或修改需重新准备；缺项或对象无法解析须补问。'})
 
-    def run(self, *, context, thread, message, history, pending=None, execution=None):
+    def run(self, *, context, thread, message, history, pending=None, execution=None, wealth_reference=None):
         current = self.current(context, thread)
+        wealth_ref = deepcopy(wealth_reference or {})
+        if wealth_ref.get('owner') != [context.user_id, context.account_id]:
+            wealth_ref = {}
+        wealth_outcome = None
         # No identity, credentials, approval records or risk totals enter the model.
         messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": json.dumps({
             "message": message, "history": history, "current_query": current,
             "statement_context": self.statement_tools.current(context, thread) if self.statement_tools else None,
+            "wealth_context": context_view(wealth_ref),
             "business_date": self.clock().date().isoformat(),
+            "analysis_date": self.analysis_clock().date().isoformat(),
             "pending_banking": {k: pending[k] for k in ("scenario", "intent", "missing_fields")} if pending else None,
         }, ensure_ascii=False)}]
         key = self._key(context, thread)
@@ -237,8 +251,11 @@ class QueryAgent:
                     text = summary(results[-1]['data'])
                     if results[-1]['data'].get('needs_clarification'):
                         final_status = 'NEEDS_CLARIFICATION'
+                if wealth_outcome and results[-1] is wealth_outcome.get('result'):
+                    return {**wealth_outcome, 'wealth_reference': wealth_ref, 'query_results': results}
                 return {"status": final_status, "result": results[-1], "query_results": results,
-                        "operation": results[-1]["operation"], "response": text.strip()}
+                        "operation": results[-1]["operation"], "response": text.strip(),
+                        **({'wealth_reference': wealth_ref} if wealth_outcome else {})}
             if not isinstance(calls, list) or calls_used + len(calls) > self.max_calls:
                 raise QueryLoopError("QUERY_LIMIT_REACHED")
             prepared = []
@@ -344,6 +361,18 @@ class QueryAgent:
                 calls_used += 1
                 task["calls_used"] = calls_used
                 next_filters = current
+                if name in {'wealth_product_terms', 'wealth_plan'}:
+                    outcome = self.wealth_tools.run(name, args, context, thread, wealth_ref, message, self.statement_tools)
+                    from bankagent.agent.wealth_plans import with_public_plan
+                    wealth_outcome = with_public_plan(outcome)
+                    wealth_ref = wealth_outcome.get('wealth_reference', wealth_ref)
+                    result = wealth_outcome['result']
+                    results.append(result)
+                    messages.append({'role': 'tool', 'tool_call_id': call_id, 'content': json.dumps(result, ensure_ascii=False)})
+                    if outcome['status'] != 'COMPLETED':
+                        self._tasks.pop(key, None)
+                        return {**wealth_outcome, 'query_results': results}
+                    continue
                 if self.statement_tools and name.startswith('statement_'):
                     result = self.statement_tools.run(name, args, context, thread)
                     results.append(result)

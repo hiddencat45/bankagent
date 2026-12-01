@@ -175,6 +175,8 @@ class PreviewWindow(BankWindow):
         self.wealth_page = WealthPage()
         self.wealth_page.requested.connect(self.prepare_wealth_form)
         self.wealth_page.interview_requested.connect(self.start_wealth_interview)
+        self.wealth_page.plan_requested.connect(lambda:self.ask_about_product('帮我准备一笔资金计划。'))
+        self.wealth_page.product_question_requested.connect(self.ask_about_product)
         self.wealth_page.refresh_requested.connect(self.load_accounts)
         self.wealth_page.geometry_changed.connect(lambda: QTimer.singleShot(0, self.fit_page))
         self.wealth_page.tabs.currentChanged.connect(lambda: QTimer.singleShot(0, lambda: self.main_scroll.verticalScrollBar().setValue(0)))
@@ -406,10 +408,18 @@ class PreviewWindow(BankWindow):
         self.input.setText(message)
         self.input.setFocus()
 
+    def ask_about_product(self, prefix):
+        if self.busy or self.pending or self.uncertain:return
+        draft = self.input.text()
+        self.toggle_assistant(True)
+        self.input.setText(prefix + draft)
+        self.input.setFocus()
+
     def new_chat(self):
         if self.busy or self.pending or self.uncertain:
             return
         super().new_chat()
+        self.wealth_page.plan_panel.clear()
         if hasattr(self, 'conversation'):
             self.conversation.clear(); self.input.clear(); self.assistant_box.sync()
 
@@ -1051,6 +1061,9 @@ class PreviewWindow(BankWindow):
             for event, data in result:
                 if event == 'card' and data.get('type') == 'result':
                     receipt = data['payload']
+                    plan = (receipt.get('data') or {}).get('plan_context')
+                    if plan:
+                        self.wealth_page.plan_panel.set_context(plan)
                     if receipt['operation'] in {'TRANSFER', 'BATCH_TRANSFER', 'PAY_BY_CARD'}:
                         write_statuses.append(receipt['status'])
                     detail = self.summarize(receipt)
@@ -1091,6 +1104,8 @@ class PreviewWindow(BankWindow):
 
     @staticmethod
     def summarize(receipt):
+        if receipt['operation'] in {'WEALTH_PLAN', 'WEALTH_TERMS'}:
+            return (receipt.get('data') or {}).get('explanation', '请核对当前理财计划。')
         from bankagent.banking.wealth import OPERATIONS
         if receipt['operation'] in OPERATIONS:
             from bankagent.agent.scenarios.wealth import render
