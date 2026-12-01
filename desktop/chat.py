@@ -32,6 +32,7 @@ class ChatView(QScrollArea):
         self.stack.addStretch()
         self.rows = []
         self.transcript = []
+        self.statement_version = 0
         self.placeholder = QLabel('可问余额、查询交易，或描述要办理的业务。\n写操作仍需明确确认。')
         self.placeholder.setWordWrap(True)
         self.stack.insertWidget(0, self.placeholder)
@@ -184,6 +185,12 @@ class ChatView(QScrollArea):
         self.transcript.append(('你：' if role == 'user' else '来财：') + value)
 
     def add_receipt(self, receipt, summary, thread=None):
+        from desktop.statements import render as render_statement
+        statement = render_statement(self, receipt)
+        if statement is not None:
+            self.mark_statement_version((receipt.get('data') or {}).get('dataset_version', self.statement_version))
+            self.transcript.append(summary)
+            return statement
         if thread and receipt['operation'] == 'RECOMMEND_WEALTH' and receipt['status'] == 'COMPLETED':
             for button in self.findChildren(QPushButton):
                 if button.property('recommendationThread') == thread:
@@ -250,6 +257,14 @@ class ChatView(QScrollArea):
             if event == 'card' and data.get('type') == 'result':
                 self.add_receipt(data['payload'], summarize(data['payload']), data.get('thread_id'))
 
+    def mark_statement_version(self, version):
+        self.statement_version = max(self.statement_version, version)
+        for _, bubble in self.rows:
+            old = bubble.property('statementVersion')
+            note = bubble.findChild(QLabel, 'statementDatasetState')
+            if note is not None:
+                note.setText('账单依据已变化；这是历史分析，请重新查询。' if old < self.statement_version else '')
+
     def clear(self):
         for row, _ in self.rows:
             self.stack.removeWidget(row)
@@ -257,6 +272,7 @@ class ChatView(QScrollArea):
             row.deleteLater()
         self.rows.clear()
         self.transcript.clear()
+        self.statement_version = 0
         self.follow_tail = True
         self.placeholder.show()
 

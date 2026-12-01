@@ -326,6 +326,10 @@ def build_graph(runtime: BankAgentRuntime | None = None, *, checkpointer=None):
     def route_message(state, thread):
         message = state["message"]
         pending = rt.pending_task(state["user_id"], state["account_id"], thread)
+        if rt.query_agent is None and not pending and getattr(rt, 'statement_tools', None):
+            scoped = rt.statement_tools.offline(message, TrustedContext(state['user_id'], state['account_id'], state['request_id']), thread)
+            if scoped is not None:
+                return scoped
         reference = state.get('wealth_reference') or {}
         owner = [state['user_id'], state['account_id']]
         context = TrustedContext(*owner, state['request_id'])

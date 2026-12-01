@@ -62,6 +62,13 @@ class QueryClient:
             raise ValueError('理财数据不可读取，请先开户并选择账户。')
         return result['data']
 
+    def statement_request(self, path, payload):
+        try:
+            with self.post('/bank/statements'+path, payload) as response:
+                return json.load(response)
+        except HTTPError as exc:
+            raise ValueError(json.load(exc).get('message', '账单操作未完成，请重新查询。')) from None
+
     def travel(self, snapshot=None):
         if snapshot is None:
             request = Request(self.url + '/bank/external/budget-statement', headers={'Authorization': 'Bearer ' + self.token})

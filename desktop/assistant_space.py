@@ -7,12 +7,31 @@ from desktop.icons import icon
 
 class MessageInput(QPlainTextEdit):
     returnPressed = Signal()
+    filesDropped = Signal(list)
 
     def __init__(self):
         super().__init__()
         self.setAccessibleName('业务请求')
         self.setPlaceholderText('帮我看看这个月的钱花在哪里了……')
         self.setFixedHeight(92)
+
+    def dragEnterEvent(self, event):
+        if event.mimeData().hasUrls() and all(url.isLocalFile() for url in event.mimeData().urls()):
+            event.acceptProposedAction()
+        else:
+            super().dragEnterEvent(event)
+
+    def dragMoveEvent(self, event):
+        self.dragEnterEvent(event)
+
+    def dropEvent(self, event):
+        if event.mimeData().hasUrls():
+            paths = [url.toLocalFile() for url in event.mimeData().urls() if url.isLocalFile()]
+            if paths:
+                self.filesDropped.emit(paths)
+                event.acceptProposedAction()
+                return
+        super().dropEvent(event)
 
     def text(self):
         return self.toPlainText()
@@ -73,6 +92,10 @@ class AssistantSpace(QFrame):
         self.diagnostics = QPushButton('操作详情'); self.diagnostics.setObjectName('quietAction'); self.diagnostics.setCheckable(True)
         self.diagnostics.toggled.connect(owner.history.setVisible)
         footer = QHBoxLayout(); hint = QLabel('Enter 换行 · Ctrl+Enter 发送'); hint.setObjectName('muted')
+        self.import_statements = QPushButton('导入账单')
+        self.import_statements.setObjectName('quietAction')
+        self.import_statements.setToolTip('拖入微信/支付宝 CSV、XLSX 或标准 JSON，核对后导入')
+        footer.addWidget(self.import_statements)
         footer.addWidget(hint); footer.addStretch(); footer.addWidget(self.diagnostics); footer.addWidget(owner.submit); compose.addLayout(footer)
         self.column.addWidget(composer)
         self.feedback = QLabel(); self.feedback.setObjectName('muted'); self.feedback.setWordWrap(True)
@@ -106,3 +129,4 @@ class AssistantSpace(QFrame):
         self.feedback.setVisible(bool(self.feedback.text()))
         for button in self.shortcut_buttons:
             button.setEnabled(owner.input.isEnabled())
+        self.import_statements.setEnabled(owner.input.isEnabled() and owner.pending is None)
