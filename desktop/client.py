@@ -74,9 +74,9 @@ class QueryClient:
             error = json.load(exc)
             raise ValueError(error.get('message', '请核对账单的日期、金额和流水编号。')) from None
 
-    def import_statement(self, snapshot, choices):
+    def import_statement(self, snapshot, choices, corrections=None):
         try:
-            with self.post('/bank/external/budget-statement/import', {'statement':snapshot, 'choices':choices}) as response:
+            with self.post('/bank/external/budget-statement/import', {'statement':snapshot, 'choices':choices, 'corrections':corrections or {}}) as response:
                 return json.load(response)
         except HTTPError as exc:
             raise ValueError(json.load(exc).get('message', '请核对流水的日期、金额和编号。')) from None

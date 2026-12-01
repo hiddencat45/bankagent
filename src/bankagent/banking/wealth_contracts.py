@@ -145,6 +145,17 @@ def _available_days(start, days, end=None, masked=()):
         start += _DAY
 
 
+def _unverified_availability(start, end, days, masked):
+    # Calendar dates and weekdays are known even when exchange opening days are not.
+    while start <= end:
+        label = start.isoformat()
+        possible = (_WEEKDAYS[start.weekday()] in days or label in days) if days else start.weekday() < 5
+        if possible and label not in masked:
+            return True
+        start += _DAY
+    return False
+
+
 def _subscription(start, contract):
     application = _market_day(start)
     return application, _advance_market_days(application, contract['confirmation_days'])
@@ -319,9 +330,15 @@ def _restricted_deadline(product, contract, day, deadline, purchase_time, option
     outcome = 'excluded'
     for days, clock, masked in options:
         try:
-            available = list(_available_days(day, days, deadline - _DAY, masked))
+            end = deadline - _DAY
+            calendar_end = date(2026, 12, 31)
+            available = list(_available_days(day, days, min(end, calendar_end), masked))
             status, reason, latest = _last_opportunity(contract, available, clock, deadline, application, subscribed,
                                                        unlocked, confirmed_unlock, purchase_time)
+            if _unverified_availability(max(unlocked, calendar_end + _DAY), end, days, masked):
+                if status == 'excluded':
+                    status, reason = 'review', ''
+                reason += '跨年后是否还有可用的赎回机会，需核实后续交易日历。'
         except ValueError:
             status, reason, latest = 'review', _CALENDAR_NOTE, None
         details.append(f'{redemption_days_label(days)} {clock:%H:%M} · {reason}')

@@ -318,7 +318,8 @@ def build_graph(runtime: BankAgentRuntime | None = None, *, checkpointer=None):
             def read_recommendation():
                 return registry.execute('wealth', 'RECOMMEND_WEALTH', {}, context)
             scoped = wealth_request.handle(message, reference, owner, read_recommendation,
-                                          lambda: wealth_screening_day(context=context))
+                                          lambda: wealth_screening_day(context=context),
+                                          lambda: rt.clock().astimezone(SG_TZ).time())
             if scoped is not None:
                 return scoped
         request_choice = wealth_qa.requested_preference(message)
@@ -830,9 +831,13 @@ def build_graph(runtime: BankAgentRuntime | None = None, *, checkpointer=None):
                 update.update(status='NEEDS_CLARIFICATION', response=reference['prompt'])
         elif state.get('wealth_reference') and state.get('intent') != 'WEALTH_EXPLANATION':
             # A new topic clears the pronoun, but the card can still be reopened in its thread.
-            update['wealth_reference'] = {k:v for k,v in state['wealth_reference'].items()
-                                          if k not in ('focus', 'question', 'preference_id', 'prompt', 'spending_request',
-                                                       'no_match', 'before_adjustment', 'date_preview', 'catalog_timing')}
+            prior = state['wealth_reference']
+            kept = {k:v for k,v in prior.items() if k not in ('focus', 'question', 'preference_id', 'prompt',
+                                                               'before_adjustment', 'date_preview', 'catalog_timing')}
+            if (prior.get('spending_request', {}).get('asking')
+                    or state.get('risk_level') in ('YELLOW', 'RED') or state.get('operation') == 'SAVE_WEALTH_PROFILE'):
+                kept = {}
+            update['wealth_reference'] = kept
         return update
 
     builder.add_node("compose_response", finish_response)

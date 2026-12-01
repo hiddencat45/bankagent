@@ -1,5 +1,5 @@
 """Account-scoped external statements and public disclosure queries."""
-from datetime import date, timedelta
+from datetime import date, timedelta, timezone
 from typing import Annotated, Literal
 from urllib.error import URLError
 
@@ -82,12 +82,20 @@ def install_external(app, service, database_path):
             raise ApiError('DISCLOSURE_UNAVAILABLE', '未取得可核实的官方披露，请检查产品代码或稍后重试。', 502) from None
         raise ApiError('INVALID_REQUEST', '不支持的查询参数。', 400)
 
+    def budget_report(report):
+        if report is None:
+            return None
+        today = service.clock().astimezone(timezone(timedelta(hours=8))).date().isoformat()
+        future = [row for row in report['entries'] if row['date'] > today]
+        return {**report, 'as_of':today, 'future_count':len(future),
+                'available_change_minor':report['change_minor'] - sum(row['amount_minor'] for row in future)}
+
     @router.post('/bank/external/budget-statement')
     @router.post('/bank/external/travel', include_in_schema=False)
     def import_trip(request: Request, trip: Trip):
         current = owner(request)
         try:
-            return store.travel_snapshot(current.user_id, current.account_id, trip)
+            return budget_report(store.travel_snapshot(current.user_id, current.account_id, trip))
         except ValueError as exc:
             raise ApiError('INVALID_REQUEST', str(exc), 400) from None
 
@@ -95,7 +103,10 @@ def install_external(app, service, database_path):
     def append_statement(request: Request, batch: StatementImport):
         current = owner(request)
         try:
-            return store.append_statement(current.user_id, current.account_id, batch)
+            result = store.append_statement(current.user_id, current.account_id, batch)
+            if 'report' in result:
+                result['report'] = budget_report(result['report'])
+            return result
         except ValueError as exc:
             raise ApiError('INVALID_REQUEST', str(exc), 400) from None
 
@@ -103,7 +114,7 @@ def install_external(app, service, database_path):
     @router.get('/bank/external/travel', include_in_schema=False)
     def saved_trip(request: Request):
         current = owner(request)
-        return store.travel_snapshot(current.user_id, current.account_id)
+        return budget_report(store.travel_snapshot(current.user_id, current.account_id))
 
     @router.put('/bank/external/statements')
     def import_snapshot(request: Request, records: list[feeds.Statement],

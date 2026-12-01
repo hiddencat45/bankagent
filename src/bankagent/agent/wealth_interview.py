@@ -99,6 +99,7 @@ def next_step(d,day):
 
 def quick_replies(question):
     """Optional reply text only; clicking never confirms or saves a profile."""
+    question = question.splitlines()[-1] if question else ''
     return {
         '这笔钱是否已经扣除了日常开销、近期还款和应急备用金？': ['已经扣除并预留','还没预留','暂时不确定'],
         '这笔钱包含借款吗？目前是否有还款压力？': ['没有借款，也没有还款压力','有还款压力','包含借款'],

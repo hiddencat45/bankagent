@@ -3,6 +3,7 @@ import hashlib
 import json
 import logging
 import re
+from decimal import Decimal
 
 from bankagent.banking.wealth import PRODUCT_BY_CODE
 from bankagent.banking.wealth_contracts import TOPICS, contract_for, retrieve_passages
@@ -12,6 +13,7 @@ _RANK = re.compile(r'第([一二三四五六七八九十\d]+)(?:款|只|名|个|
 _NEW_TASK = re.compile(r'重新推荐|给我推荐|推荐一下|改成|改为|修改预算|帮我买|我要买|模拟申购|模拟赎回|帮我赎回|转账|查账|查余额|取消')
 _NUMBER = re.compile(r'\d+(?:[.,:/–-]\d+)*%?')
 _PREFERENCE = {
+    '风险优先': r'风险(?:优先|越低越好|更低)?',
     '费用优先': r'(?:费用|费率|成本)(?:优先|越低越好|(?:尽量|尽可能|更)?低(?:一点|一些|点|些)?)?|省(?:点|一些)?费用|少(?:花|付)点费用',
     '流动性优先': r'流动性(?:优先|更好)?|取用(?:方便|灵活)|方便取用|用钱灵活|能早点取(?:出)?|持有期短(?:一点|一些|点)?',
     '综合比较': r'都(?:行|可以|重要)|没(?:有)?(?:特别)?偏好|不确定|说不准|综合比较|两种都看(?:看)?|并排(?:看|比较)',
@@ -49,7 +51,7 @@ def requested_preference(message):
             if re.fullmatch(verb + r'(?:理财(?:产品)?|产品)?', first.strip()):
                 return preference_reply(second.strip())
     embedded = re.fullmatch(verb +
-                            r'(?:更?看重|按)?(费用优先|费率低一点|费用低|流动性优先|取用灵活)的?理财(?:产品)?', message.strip(' 。！'))
+                            r'(?:更?看重|按)?(费用优先|费率低一点|费用低|流动性优先|取用灵活|风险优先|风险越低越好)的?理财(?:产品)?', message.strip(' 。！'))
     if embedded:
         return preference_reply(embedded[1])
     return None
@@ -205,6 +207,9 @@ def explain(reference, code, question, model):
             uncertain_cash |= 'cash' in passages and doc['cash_days_after_confirmation'] is None
     points = (_model_points(model, query, product['short_name'], facts)
               if row['match_status'] == 'matched' and not uncertain_cash else [])
+    if all(word in question for word in ('周五', '周末', '赎回')) and contract.get('confirmation_days', 0) > 0:
+        refs = '、'.join(f'C{i}' for i,topic in enumerate(passages, 1) if topic in ('application','cash'))
+        points = [f'按普通赎回规则，周五提交后还要等后续交易日确认，当周周末不能按已到账安排支出。 [{refs}]']
     cited_ids = {'D1'}
     if _WHY.search(query):
         cited_ids.add('D2')
@@ -223,6 +228,61 @@ def explain(reference, code, question, model):
                       *sources, contract['source']])
 
 
+def product_mentions(message, reference, codes):
+    """Resolve only explicit identities and ranks from the displayed receipt."""
+    rows = reference.get('rows', {})
+    ranks = {row['recommendation_rank']:code for code,row in rows.items() if row.get('recommendation_rank')}
+    names = []
+    for code in codes:
+        names.extend((name,code) for name in (code, PRODUCT_BY_CODE[code]['name'], PRODUCT_BY_CODE[code]['short_name']))
+    residual = message.upper()
+    mentioned = re.findall(r'(?<![A-Z0-9])[A-Z]{0,2}\d{8,}[A-Z]?(?![A-Z0-9])', residual)
+    if any(code not in codes for code in mentioned):
+        return [], '本次推荐回执中没有这个份额代码，请核对产品名称或代码。'
+    chosen = {}
+    for name,code in sorted(names, key=lambda item:-len(item[0])):
+        if name.upper() in residual:
+            chosen[code] = min(chosen.get(code, len(message)), message.upper().index(name.upper()))
+            residual = residual.replace(name.upper(), '这款')
+    for match in _RANK.finditer(message):
+        token = match[1] or '一'
+        rank = int(token) if token.isdecimal() else '〇一二三四五六七八九十'.find(token)
+        if ranks.get(rank) not in codes:
+            return [], '本次结果中没有该推荐名次，请选择回执里展示的产品。'
+        code = ranks[rank]
+        chosen[code] = min(chosen.get(code, len(message)), match.start())
+    residual = _RANK.sub('这款', residual)
+    # Detect named subjects before a clause topic, including products outside the catalog.
+    for clause in re.split(r'[，,。；;？?]', residual):
+        correction = re.match(r'^(?:我说的是|我问的是|我指的是|指的是)(.*)', clause)
+        if correction and '这款' not in correction[1]:
+            return [], '请提供本次回执里的产品简称或份额代码，以便核对条款。'
+        clause = re.sub(r'^(?:我说的是|我问的是|我指的是|请问|我想知道|我想问|关于|那就|请解释|那|这次)*', '', clause)
+        subject = re.match(r'(.+?)(?:的(?:风险|费用|费率|持有期|赎回|条款|收益|到账)|(?:费率|手续费|风险|持有期)(?:多少|是|有|低|高|贵|便宜|怎么样|如何)|最早几号)', clause)
+        if subject and not re.fullmatch(r'(?:我|我们|这笔钱|这款|那款|该产品|这个产品|这只|它|两款|这两款|它们|产品|分别|和|与|相比|比较|推荐|理财|的|三项|常规|年|普通)+', subject[1]):
+            return [], '请核对产品名称或份额代码。本次回执无法确认你提到的产品，无法引用对应条款。'
+    return sorted(chosen, key=chosen.get), None
+
+
+def compare_contracts(reference, codes, question):
+    products = [PRODUCT_BY_CODE[code] for code in codes]
+    documents = [contract_for({**p, 'source':reference['rows'][p['code']]['source']}) for p in products]
+    if any(not doc or doc['sha256'] != reference['rows'][p['code']]['document_hash']
+           for p,doc in zip(products, documents)):
+        return '部分份额缺少本次回执对应版本的合同，暂时无法核实差异。'
+    terms = [retrieve_passages(p, question, ('fees','holding','cash')) for p in products]
+    lines = ['对比本次回执中的' + '与'.join(f"{p['short_name']}（{p['code']}）" for p in products) + '。']
+    if 'fees' in terms[0] and all(p.get('regular_fee_bps') is not None for p in products):
+        a,b = [Decimal(str(p['regular_fee_bps'])) / 100 for p in products]
+        lines.append(f'按三项常规年费率合计，两款分别为 {a:.2f}% 和 {b:.2f}%，相差 {abs(a-b):.2f} 个百分点。其他收费见各自条款。')
+    for i,(p,doc,hits) in enumerate(zip(products, documents, terms)):
+        heading, prefix = ('条款依据','C') if i == 0 else ('对照条款','P')
+        lines.append(f"{heading} · {p['short_name']}（{p['code']}） · {doc['version_label']} {doc['version']}")
+        for j,passage in enumerate(hits.values(), 1):
+            lines.append(f"[{prefix}{j}] {passage['locator']}　{passage['text']}")
+    return '\n'.join([*lines, '对照原文　'+documents[1]['source'], documents[0]['source']])
+
+
 def followup(message, reference, model):
     """Return None for a new task. Ordinals refer to displayed ranks, never catalog order."""
     if not reference or not reference['rows'] or _NEW_TASK.search(message):
@@ -230,8 +290,7 @@ def followup(message, reference, model):
     rows = {code: row for code, row in reference['rows'].items() if code in PRODUCT_BY_CODE}
     if not rows:
         return None
-    named = [code for code in rows if any(s.upper() in message.upper() for s in
-             (code, PRODUCT_BY_CODE[code]['name'], PRODUCT_BY_CODE[code]['short_name']))]
+    named, identity_error = product_mentions(message, reference, rows)
     ordinal = _RANK.search(message)
     choices = sorted((r['recommendation_rank'], c) for c,r in rows.items() if r['recommendation_rank'])
     why = _WHY.search(message)
@@ -239,9 +298,10 @@ def followup(message, reference, model):
     waiting = reference.get('question')
     if waiting and message.strip() in ('1', '2', '一', '二'):
         ordinal = _RANK.search('第' + message.strip())
-    mentioned_codes = re.findall(r'[A-Z]{1,2}\d{8,12}[A-Z]?|\d{9,12}[A-Z]?', message.upper())
-    if any(code not in rows for code in mentioned_codes) and (why or topics or waiting):
-        return reference, '本次推荐回执中没有这个份额代码，请选择回执里的产品。'
+    if identity_error and (why or topics or waiting):
+        return {k:v for k,v in reference.items() if k not in ('focus','question')}, identity_error
+    if len(named) == 2 and (why or topics):
+        return {k:v for k,v in reference.items() if k not in ('focus','question')}, compare_contracts(reference, named, message)
     # Scope generic "为什么" to the recommendation and leave unrelated tasks to the main Agent.
     about_pick = why and (named or ordinal or any(w in message for w in ('推荐','这款','这只','选它','选它们','它','入选','备选','排名','排在')))
     short_topic = len(message) <= 18 and message.rstrip('？?').endswith(('呢','吗','多少'))

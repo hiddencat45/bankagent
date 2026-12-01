@@ -22,16 +22,19 @@ _SPLIT = re.compile(r'[，,。；;！!\n]+')
 _EARLY_CASH = re.compile(r'(?:但|不过)?(?:我)?(?:中间|期间|到期前|中途|临时|提前)?(?:可能|也许|打算|需要|想)?'
                          r'(?:会|要)?(?:最多|不超过|至多)?(?:提前|临时)?(?:用到?|取用|留出|预留)(?:最多|不超过|至多)?'
                          r'(?:一部分(?:钱)?|一笔(?:钱)?|一些钱|一点钱|钱|[0-9零一二两三四五六七八九十百千万.]+(?:元|块钱?)?)')
+_NO_RESERVE = ('不用预留', '不用预留了', '无需预留', '不预留', '不预留了')
+_SAME_DAY = re.compile(r'(?:必须|要求|一定要)当[日天]到账')
+_RELAX_SAME_DAY = re.compile(r'(?:不(?:是)?(?:必须|一定要|要求)|无需|不用)当[日天]到账')
 _ANSWERS = {
     'early_redemption': {'可以': ('可提前赎回','可以提前赎回','可以提前办理赎回'), '不可以': ('不能提前赎回','不可以提前赎回')},
     'reserve': {'已预留': ('已留备用金','已经扣除并预留','已预留备用金','已预留'), '未预留': ('还没预留','未预留')},
     'debt': {'无压力': ('无借款还款压力','无压力'),
-             '有还款压力': ('有还款压力',), '借款理财': ('包含借款','借款理财')},
+             '有还款压力': ('有还款压力',), '借款理财': ('包含借款','借款理财','这笔钱是借来的','这笔钱是借的','用借来的钱理财')},
     'loss': {'不能亏损': ('不能亏','不能亏损','不能亏本金','本金不能少','不能接受本金亏损','必须保本','要保本'),
              '接受小幅亏损': ('可以接受小幅亏损','能接受小幅亏损','接受小幅亏损'), '接受波动': ('接受波动','能接受波动'),
              '仅低风险': ('仅低风险','只考虑低风险','只接受低风险','只考虑R1')},
     'loss_acceptance': {'可以': ('仍能接受小幅亏损',), '不可以': ('不能接受亏损',)},
-    'impact': {'不会': ('不会影响生活或还款','不影响生活或还款','不影响生活','不会影响'), '会': ('会影响生活或还款','会影响生活')},
+    'impact': {'不会': ('不会影响生活或还款','不影响生活或还款','不影响生活','不会影响'), '会': ('会影响生活或还款','会影响生活','会影响')},
     'experience': {'无经验': ('尚不了解','也没买过','没有经验','无经验','了解但没买过'), '有经验': ('有经验','买过非保本理财')},
 }
 
@@ -108,13 +111,20 @@ def _parse(message, day, old):
         clause = re.sub(r'^(?:请帮我推荐理财产品|帮我推荐理财|请推荐理财|推荐理财)[：: ]*', '', clause)
         if not clause:
             continue
-        if (_EARLY_CASH.fullmatch(clause) and re.search(r'中间|期间|中途|提前|临时|到期前|留出|预留', clause)
+        if _RELAX_SAME_DAY.fullmatch(clause.removeprefix('我')):
+            terms.pop('same_day', None)
+            continue
+        if _SAME_DAY.fullmatch(clause.removeprefix('我')):
+            terms['same_day'] = True
+            continue
+        clause = re.sub(r'^预留(?:改成|改为|调整到)', '预留', clause)
+        if (clause in _NO_RESERVE or _EARLY_CASH.fullmatch(clause) and re.search(r'中间|期间|中途|提前|临时|到期前|留出|预留', clause)
                 or old.get('asking') == 'reserve_amount' and
                 (re.fullmatch(r'(?:最多|不超过|至多)?' + _DIGITS + r'(?:\.\d+)?万?(?:元|块钱?)?',clause)
                  or clause in ('不用预留','全部预留'))):
             raw = re.search('(' + _DIGITS + r'(?:\.\d+)?万?)(?:元|块钱?)?$', clause)
             reserve = None if not raw else (0 if raw[1] in ('0','零') else _amount(raw[1]))
-            if clause=='不用预留':
+            if clause in _NO_RESERVE:
                 reserve=0
             terms['cash_reserve'] = {'kind':('all' if clause=='全部预留' else 'unknown' if reserve is None
                                         else 'limit' if re.search('最多|不超过|至多',clause) else 'exact'), 'amount':reserve}
@@ -232,7 +242,16 @@ def _dated_preview(reference, day, codes, purchase_at, redeem_time, target, cons
     return result
 
 
-def _preview_redemption(plan, reference, day, exclusive, edits=()):
+def _elapsed(stamp, day, read_clock):
+    return bool(stamp and stamp < day.isoformat() + 'T' + read_clock().strftime('%H:%M'))
+
+
+def _expired_prompt(stamp, day):
+    reason = '原计划申购日已过' if stamp[:10] < day.isoformat() else '今天的计划申购时刻已过'
+    return reason + '，请重新说明申购日期和北京时间，再确认用钱日期。'
+
+
+def _preview_redemption(plan, reference, day, exclusive, edits, read_clock):
     if day is None:
         return wealth_dates.reply({}, '当前账户无法读取这次理财筛选。', 'REJECTED')
     pending = reference.get('date_preview') or {}
@@ -276,6 +295,8 @@ def _preview_redemption(plan, reference, day, exclusive, edits=()):
             label, hour = buy
             start = wealth_purchase_time.planned_day(label, day, purchase_at[:10] if purchase_at else None)
             purchase_at = wealth_purchase_time.planned_timestamp(start, hour, _integer)
+        if _elapsed(purchase_at, day, read_clock):
+            return wealth_dates.ask_for_time(reference, day, codes, '计划申购时刻已过，请重新说明申购日期和北京时间。', need_day=True)
         anchor = {'month':target[:7]+'-01'} if target else {}
         changes, unknown = _parse('，'.join(remaining), day, anchor)
         if unknown:
@@ -290,15 +311,21 @@ def _preview_redemption(plan, reference, day, exclusive, edits=()):
                           {**constraints, **changes}, edits)
 
 
-def handle(message, reference, owner, read, read_day):
+def handle(message, reference, owner, read, read_day, read_clock):
     reference = reference if reference.get('owner') == owner else {}
     old = reference.get('spending_request', {})
+    if not old and reference.get('rows') and not reference.get('fixed'):
+        old = {'liquidity':'可等待'}
     report = reference.get('no_match')
     message = message.strip().rstrip('。！!')
     proposed = reference.get('date_preview')
     pending = proposed or {}
     confirming_date = False
     in_screening = bool(old and reference.get('fixed') and (reference.get('rows') or reference.get('catalog_timing')))
+    if (reference.get('rows') and '赎回' in message and '周末' in message
+            and re.search(r'能用吗|能用么|能不能用|能到账吗|能否到账|可以用吗', message)
+            and not re.search(r'我只能|我只有|有空|改成', message)):
+        return None
     plan_text = message
     if wealth_purchase_time.mentions_clock(message):
         for code, product in PRODUCT_BY_CODE.items():
@@ -344,18 +371,27 @@ def handle(message, reference, owner, read, read_day):
     has_times = redeem_time or constraints.get('redeem_slots')
     if redeem_slot:
         return _preview_redemption(redeem_slot, reference, read_day(),
-                                  bool(re.search(r'只有|只能|只保留', remainder if edits else message)), edits)
+                                  bool(re.search(r'只有|只能|只保留', remainder if edits else message)), edits, read_clock)
     if plan or (in_screening and not _OTHER_TASK.search(message.replace('申购截止','截止'))):
         if plan or wealth_dates.asks_about_dates(message):
             day = read_day()
             if day is None:
                 return wealth_dates.reply({}, '当前账户无法读取这次理财筛选。', 'REJECTED')
             codes = list(PRODUCT_BY_CODE) if reference.get('catalog_timing') else [code for code in reference['rows'] if code in PRODUCT_BY_CODE]
-            mentioned = re.findall(r'[A-Z]{0,2}\d{8,12}[A-Z]?', message.upper())
-            if any(code not in codes for code in mentioned):
-                return wealth_dates.reply(reference, '本次筛选中没有这个份额代码，请核对产品名称或代码。')
-            named = [code for code in codes if code in mentioned or PRODUCT_BY_CODE[code]['short_name'] in message
-                     or PRODUCT_BY_CODE[code]['name'] in message]
+            named, error = wealth_qa.product_mentions(message, reference, codes)
+            if error:
+                return wealth_dates.reply(reference, error)
+            if not named and re.search(r'这款|这只|该产品|它的', message):
+                focus = reference.get('focus')
+                ranked = [c for c,row in reference.get('rows', {}).items() if row.get('recommendation_rank')]
+                if focus in codes:
+                    named = [focus]
+                elif len(ranked) == 1:
+                    named = ranked
+                else:
+                    return wealth_dates.reply(reference, '请说明是哪款产品，例如「第一款最早几号能用钱」。')
+            if len(named) == 1:
+                reference = {**reference, 'focus':named[0]}
             scope = named or (proposed['codes'] if proposed and plan else codes)
             previous = (proposed or {}).get('purchase_at') or old.get('purchase_at')
             if not plan and wealth_purchase_time.mentions_clock(message):
@@ -381,8 +417,8 @@ def handle(message, reference, owner, read, read_day):
                         on if on and on >= day else None, clock, need_day=on is None or on < day)
             elif proposed and proposed.get('awaiting_time'):
                 return wealth_dates.reply(reference, '请先补充计划申购的日期和北京时间。')
-            if previous and date.fromisoformat(previous[:10]) < day:
-                return wealth_dates.ask_for_time(reference, day, scope, '原计划申购日已过，请重新说明申购日期和北京时间。', need_day=True)
+            if _elapsed(previous, day, read_clock):
+                return wealth_dates.ask_for_time(reference, day, scope, _expired_prompt(previous, day), need_day=True)
             if 'redeem_time' in pending and (not has_times or any(not s['time'] for s in constraints.get('redeem_slots', []))):
                 return wealth_dates.redemption_preview(reference, day, scope, previous, None, target, constraints)
             if plan and has_times and target:
@@ -417,7 +453,8 @@ def handle(message, reference, owner, read, read_day):
     starts = (_SPENDING.search(message) and re.search(r'下个?月|本月|这个月|月底|[月日号]|\d{4}-\d{2}-\d{2}', message)
               and re.search(r'理财|费用|费率|预算|[万千块元]', message)
               and not re.search(r'为什么|为何|推荐理由', message))
-    reserve_input = any(_EARLY_CASH.fullmatch(s.strip()) for s in _SPLIT.split(message))
+    reserve_input = any(_EARLY_CASH.fullmatch(s.strip()) or s.strip() in _NO_RESERVE
+                        or re.match(r'预留(?:改成|改为|调整到)', s.strip()) for s in _SPLIT.split(message))
     starts = starts or (message.startswith('本次理财预算') and _AMOUNT.fullmatch(message.removeprefix('本次理财')))
     if message.startswith('本次理财预算') and starts:
         message = message.removeprefix('本次理财')
@@ -426,12 +463,15 @@ def handle(message, reference, owner, read, read_day):
     if old and message in ('取消','退出','算了','取消本次推荐','结束本次筛选'):
         return {'wealth_reference': {}, 'status':'COMPLETED', 'intent':'WEALTH_REQUEST', 'response':'已结束这次理财筛选。'}
     def ask(prompt, terms, field):
-        updated = {**reference, 'owner':owner, 'rows':reference.get('rows', {}),
+        updated = {**reference, 'owner':owner, 'rows':reference.get('rows', {}) if report else {},
                    'spending_request':{**terms,'asking':field}}
         if report:
             updated.setdefault('before_adjustment', old)
         return {'status':'NEEDS_CLARIFICATION','intent':'WEALTH_REQUEST', 'response':prompt,
                 'wealth_reference':updated}
+    if old.get('asking') == 'early_redemption' and message == '想先了解赎回规则':
+        return ask('普通赎回须先满足最低持有期，在开放日按渠道截止时间提交，之后还要等待确认和到账。\n'
+                   '为了赶在用钱日期前到账，是否可以提前办理赎回、预留等待时间？若不可以或不确定，暂不能确认匹配。', old, 'early_redemption')
     if old.get('asking') == 'reserve_amount' and message in ('不确定','还没确定','暂时不清楚','不知道'):
         return ask('预留额会影响这次可选的产品。可以先给一个上限，例如「最多5000元」，'
                    '我会比较这个范围里的结果。也可以稍后补充或取消本次筛选。', old, 'reserve_amount')
@@ -470,6 +510,11 @@ def handle(message, reference, owner, read, read_day):
     if old and re.fullmatch(r'(?:我的?)?(?:用钱日期|用钱时间|日期)(?:要|需要)?(?:提前|推迟|延后)(?:了|一点|几天)?', message):
         return ask('具体改到哪一天用钱？请告诉我月、日。', old, 'need_on')
     constraint_change = re.match(_DATE_CHANGE + r'|改选|换成|预算|金额|(?:把)?(?:用钱)?日期|用钱时间|(?:我)?(?:不能亏|本金不能少|必须|只考虑)', message)
+    stated = message.removeprefix('我')
+    constraint_change = (constraint_change or any(stated in phrases for options in _ANSWERS.values() for phrases in options.values())
+                         or re.match(r'(?:明天|后天)(?:就)?(?:要用|用钱|需要)', stated)
+                         or _RELAX_SAME_DAY.fullmatch(stated) or _SAME_DAY.fullmatch(stated)
+                         or old and wealth_qa.preference_reply(message))
     direct_value = report and (_DATE.fullmatch(message) or message in ('明天','后天') or re.fullmatch(r'\d{4}-\d{2}-\d{2}', message)
                                or wealth_qa.preference_reply(message))
     if not active and not starts and not constraint_change and not reserve_input:
@@ -480,9 +525,9 @@ def handle(message, reference, owner, read, read_day):
         return {'scenario':'wealth','result':result,'status':result['status']}
     data = result['data']
     day = date.fromisoformat(data['day'])
-    if old.get('purchase_at') and date.fromisoformat(old['purchase_at'][:10]) < day:
+    if _elapsed(old.get('purchase_at'), day, read_clock):
         codes = proposed['codes'] if proposed else list(reference['rows'])
-        return wealth_dates.ask_for_time(reference, day, codes or list(PRODUCT_BY_CODE), '原计划申购日已过，请提供新的申购日期和北京时间，再确认用钱日期。', need_day=True)
+        return wealth_dates.ask_for_time(reference, day, codes or list(PRODUCT_BY_CODE), _expired_prompt(old['purchase_at'], day), need_day=True)
     if confirming_date and day.isoformat() != proposed['day']:
         if has_times:
             refreshed = wealth_dates.redemption_preview(reference, day, proposed['codes'], purchase_at,
@@ -497,9 +542,6 @@ def handle(message, reference, owner, read, read_day):
         if not starts:
             return ask('还有一项条件尚未确认。请一起重述预算、用钱日期和必须满足的条件，我再重新筛选。', {}, 'restate')
         old = {}
-    if re.search(r'(?:必须|要求|一定要)当[日天]到账', message):
-        return {'status':'COMPLETED','intent':'WEALTH_REQUEST','wealth_reference':{},
-                'response':'你要求当天到账。目前这些份额的资料无法核实当日到账，本次没有符合该条件的推荐。'}
     slot = old.get('asking') if report else None
     expected = {'budget':'budget_minor', 'need_on':'need_on', 'date_error':'need_on'}.get(slot)
     parse_from = {k:v for k,v in old.items() if k != expected}
@@ -508,6 +550,10 @@ def handle(message, reference, owner, read, read_day):
     except (ValueError, ArithmeticError):
         return ask('请核对金额和实际用钱日期。金额可以写成阿拉伯数字加「元」，日期请写明年月日。', old,
                    'date_error' if old.get('asking') in ('need_on','date_error') else slot or 'clarify')
+    if terms.get('same_day') and not unknown:
+        kept = {'owner':owner, 'rows':{}, 'spending_request':{k:v for k,v in terms.items() if k != 'asking'}}
+        return {'status':'COMPLETED','intent':'WEALTH_REQUEST','wealth_reference':kept,
+                'response':'你要求当天到账。目前这些份额的资料无法核实当日到账，本次没有符合该条件的推荐。'}
     if expected:
         allowed = {expected} if expected == 'budget_minor' else {expected, 'month', 'liquidity'}
         if expected not in terms or any(k not in allowed and old.get(k)!=v for k,v in terms.items()):

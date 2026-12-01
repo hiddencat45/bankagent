@@ -153,7 +153,7 @@ class ChatView(QScrollArea):
                     links.append(('P', peer, '打开对照产品的官方条款'))
                 body.addWidget(self.label(visible))
                 for prefix, url, label in links:
-                    page = re.search(r'^\[' + prefix + r'\d+\] 第(\d+)(?:、\d+)*页', visible, re.MULTILINE)
+                    page = re.search(r'^\[' + prefix + r'\d+\] 第\s*(\d+)(?:\s*[、,，–—－~至到-]\s*\d+)*\s*页', visible, re.MULTILINE)
                     target = url + '#page=' + page[1] if page and url.lower().endswith('.pdf') else url
                     link = QLabel('<a href="' + escape(target, quote=True) + '">' + label + ' ↗</a>')
                     link.setOpenExternalLinks(True)

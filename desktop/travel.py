@@ -6,7 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
-    QFileDialog, QFormLayout, QHeaderView, QLabel, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
+    QFileDialog, QFormLayout, QHeaderView, QLabel, QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
 from desktop.client import money
 
@@ -44,6 +44,15 @@ def read_statement(path):
             rows.append(row)
         if not 1 <= len(rows) <= 1000:
             raise ValueError('每份账单可导入 1 至 1000 笔流水。')
+        explicit = {r['id'] for r in rows if not r.get('generated_id')}
+        reserved = explicit | {r.get('original_id') for r in rows}
+        for row in rows:
+            if row.get('generated_id') and row['id'] in explicit:
+                token = 'local-' + row['id']
+                while token in reserved:
+                    token = '_' + token
+                row['id'] = token
+                reserved.add(token)
         return {'currency':'CNY', 'rows':rows}
 
 
@@ -93,7 +102,8 @@ class TravelDialog(QDialog):
         self.confirm.clicked.connect(self.confirm_budget)
         layout.addWidget(actions)
         self.opening.valueChanged.connect(self.update_limit)
-        self.budget.valueChanged.connect(self.update_button)
+        self.manual_budget = None
+        self.budget.valueChanged.connect(self.select_budget)
         self.update_limit()
         try:
             existing = client.travel()
@@ -112,23 +122,52 @@ class TravelDialog(QDialog):
             snapshot = read_statement(path)
             choices = {}
             result = self.client.import_statement(snapshot, choices)
-            while 'review' in result:
-                decision = self.review_matches(result['review'])
+            corrections = {}
+            while 'review' in result or 'corrections' in result:
+                if 'review' in result:
+                    decision = self.review_matches(result['review'])
+                    if decision is not None:
+                        choices.update(decision)
+                else:
+                    decision = self.review_corrections(result['corrections'])
+                    if decision is not None:
+                        corrections.update(decision)
                 if decision is None:
                     self.error.setText('已取消本次导入。')
                     return
-                choices.update(decision)
-                result = self.client.import_statement(snapshot, choices)
+                result = (self.client.import_statement(snapshot, choices, corrections) if corrections
+                          else self.client.import_statement(snapshot, choices))
             old_start = min(r['date'] for r in self.report['entries']) if self.report else None
             self.display(result['report'])
             notice = f"本次新增 {result['added']} 笔，已有 {result['skipped']} 笔。"
+            if result.get('corrected'):
+                notice += f"已更正 {result['corrected']} 笔。"
             if old_start and min(r['date'] for r in self.report['entries']) < old_start:
                 self.opening.setValue(0)
                 self.budget.setValue(0)
+                self.manual_budget = None
                 notice += '账期起点已提前，请重新核对期初可支配金额和本次预算。'
             self.error.setText(notice)
         except (ValueError, OSError, csv.Error) as exc:
             self.error.setText('导入失败，仍显示上一次成功导入的结果。' + (str(exc) if isinstance(exc, ValueError) else '请检查文件和本地连接。'))
+
+    def review_corrections(self, rows):
+        def describe(values):
+            kind, original = values
+            return f'{kind or "未分类"}，关联流水 {original or "无"}'
+        lines = [f"{r['label']}（{r['id']}）　{describe(r['before'])} → {describe(r['after'])}" for r in rows]
+        dialog = QMessageBox(self)
+        dialog.setWindowTitle('核对历史流水更正')
+        dialog.setText('请核对分类和关联流水，再确认本次导入。')
+        dialog.setDetailedText('\n'.join(lines))
+        dialog.setInformativeText('\n'.join(lines[:5]) + ('\n其余更正请展开详情。' if len(lines) > 5 else ''))
+        dialog.setStandardButtons(QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel)
+        dialog.button(QMessageBox.StandardButton.Ok).setText('确认更正并导入')
+        dialog.button(QMessageBox.StandardButton.Cancel).setText('取消导入')
+        dialog.setDefaultButton(QMessageBox.StandardButton.Cancel)
+        if dialog.exec() == QMessageBox.StandardButton.Ok:
+            return {r['id']:r['token'] for r in rows}
+        return None
 
     def review_matches(self, rows):
         dialog = QDialog(self)
@@ -166,7 +205,6 @@ class TravelDialog(QDialog):
         return None
 
     def display(self, report):
-        chosen = self.budget.value() if self.report and self.budget.value()<self.budget.maximum() else None
         self.report = report
         self.table.setRowCount(len(report['entries']))
         for index, row in enumerate(report['entries']):
@@ -182,15 +220,21 @@ class TravelDialog(QDialog):
         dates = [r['date'] for r in report['entries']]
         self.summary.setText(f"{min(dates)} 至 {max(dates)}　共 {len(dates)} 笔　入账 {money(report['inflow_minor'])} 元　支出 {money(report['outflow_minor'])} 元　{direction} {money(abs(change))} 元")
         self.update_limit()
-        if chosen is not None:
-            self.budget.setValue(min(chosen, self.budget.maximum()))
+        if report.get('future_count'):
+            self.summary.setText(self.summary.text() + f"。截至 {report['as_of']}，当日预算已排除 {report['future_count']} 笔未来流水。")
+
+    def select_budget(self, value):
+        self.manual_budget = value
+        self.update_button()
 
     def update_limit(self):
         opening_minor = int(Decimal(str(self.opening.value())) * 100)
-        available = max(0, opening_minor + self.report['change_minor']) if self.report else 0
+        available = max(0, opening_minor + self.report.get('available_change_minor', self.report['change_minor'])) if self.report else 0
         self.limit.setText(money(available) + ' 元')
+        self.budget.blockSignals(True)
         self.budget.setMaximum(min(available, 10**10) / 100)
-        self.budget.setValue(self.budget.maximum())
+        self.budget.setValue(self.budget.maximum() if self.manual_budget is None else min(self.manual_budget, self.budget.maximum()))
+        self.budget.blockSignals(False)
         self.update_button()
 
     def update_button(self):
