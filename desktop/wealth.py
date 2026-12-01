@@ -198,7 +198,8 @@ class WealthPage(QWidget):
         d=disclosure(p['code'])
         box.addWidget(text(d['value']+'%  '+d['metric'] if d.get('value') else d['metric'],'wealthName'))
         if d.get('value'):
-            box.addWidget(text(f"统计区间：{d['start']} 至 {d['end']}\n来源：{d['issuer']}官方披露 · 核验日期 {d['checked']}\n已保存的披露快照，不自动更新。",'wealthHint'))
+            origin = '官方净值，来财计算' if d.get('calculated') else '官方披露'
+            box.addWidget(text(f"统计区间：{d['start']} 至 {d['end']}\n来源：{d['issuer']}{origin} · 核验日期 {d['checked']}\n已保存的披露快照，不自动更新。",'wealthHint'))
             box.addWidget(text(d['note'],'wealthHint'))
             performance=QLabel('<a href="'+escape(d['source'],quote=True)+'">查看官方收益披露 ↗</a>');performance.setOpenExternalLinks(True);box.addWidget(performance)
         box.addWidget(text('过往业绩不代表未来表现，不是收益承诺；各产品统计区间不同。','wealthHint'))

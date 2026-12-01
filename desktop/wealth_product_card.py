@@ -56,7 +56,10 @@ class ProductSummary(QWidget):
         performance.addWidget(label(data['metric'], 'productMetric'))
         period = f"{data['start']} 至 {data['end']}" if data.get('value') else '尚无已核验的收益披露'
         performance.addWidget(label(period, 'productDate'))
-        performance.addWidget(label('官方披露快照 · 非实时' if data.get('value') else '不以净值或基准替代收益率', 'productDate'))
+        source = '官方披露快照 · 非实时' if data.get('value') else '不以净值或基准替代收益率'
+        if data.get('calculated'):
+            source = '来财按官方净值计算'
+        performance.addWidget(label(source, 'productDate'))
         performance.addStretch()
         terms = QVBoxLayout()
         terms.setSpacing(6)
