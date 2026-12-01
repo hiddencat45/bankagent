@@ -25,8 +25,10 @@ class QueryClient:
         self.token = None
         self.opener = build_opener(ProxyHandler({}))
 
-    def post(self, path, payload):
+    def post(self, path, payload, *, streaming=False):
         headers = {'Content-Type': 'application/json'}
+        if streaming:
+            headers['X-Bankagent-Stream'] = '1'
         if self.token:
             headers['Authorization'] = 'Bearer ' + self.token
         return self.opener.open(Request(self.url + path,
@@ -50,6 +52,24 @@ class QueryClient:
 
     def query(self, message, thread=None):
         return self._chat({'message': message, 'thread_id': thread}, thread)
+
+    def query_stream(self, message, thread, on_frame):
+        from desktop.streaming import Decoder
+        decoder = Decoder(thread)
+        with self.post('/agent/chat', {'message':message, 'thread_id':thread}, streaming=True) as response:
+            if response.headers.get_content_type() != 'text/event-stream':
+                raise ValueError('invalid response')
+            while chunk := response.read1(8192):
+                for event, data in decoder.feed(chunk):
+                    on_frame(event, data)
+        return decoder.finish()
+
+    def cancel_query(self, identity):
+        try:
+            with self.post('/agent/cancel', identity) as response:
+                return json.load(response)
+        except HTTPError as exc:
+            raise ValueError(json.load(exc).get('message', '停止请求未确认。')) from None
 
     def form(self, action, fields):
         return self._chat({'action': action, 'fields': fields}, path='/bank/form')

@@ -67,7 +67,7 @@ def _base(*, thread_id: str, request_id: str, mode: str) -> dict[str, Any]:
 
 
 def status(*, thread_id: str, request_id: str, mode: str, step: str,
-           status_value: str) -> dict[str, Any]:
+           status_value: str, activity=None, cancellable=None) -> dict[str, Any]:
     """进度事件。``step`` 必须真实发生过，不能提前发。"""
     if step not in STATUS_STEPS:
         raise ValueError(f"未知 step：{step!r}")
@@ -75,16 +75,23 @@ def status(*, thread_id: str, request_id: str, mode: str, step: str,
         **_base(thread_id=thread_id, request_id=request_id, mode=mode),
         "step": step,
         "status": status_value,
+        **({"activity": activity} if activity is not None else {}),
+        **({"cancellable": cancellable} if cancellable is not None else {}),
     }
 
 
-def message(*, thread_id: str, request_id: str, mode: str, text: str, date_replies=None) -> dict[str, Any]:
+def message(*, thread_id: str, request_id: str, mode: str, text: str, date_replies=None,
+            stream_phase=None, source=None) -> dict[str, Any]:
     """给用户看的一句话。不含内部推理或敏感字段。"""
     if not isinstance(text, str) or not text.strip():
         raise ValueError("message.text 不能为空")
     data = {**_base(thread_id=thread_id, request_id=request_id, mode=mode), "text": text}
     if date_replies:
         data['date_replies'] = date_replies
+    if stream_phase:
+        data['stream_phase'] = stream_phase
+    if source:
+        data['source'] = source
     return data
 
 

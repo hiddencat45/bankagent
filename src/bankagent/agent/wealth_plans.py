@@ -9,6 +9,7 @@ import re
 from bankagent.banking.wealth import PRODUCT_BY_CODE
 from bankagent.banking.wealth_contracts import contract_for, lookup_terms
 from bankagent.banking.wealth_reserve import yuan
+from bankagent.agent.progress import call
 
 
 _HYPOTHETICAL = re.compile(r'^(?:那)?(?:如果|假如|假设|要是|试算一下|试算|先看看|试试看)')
@@ -95,7 +96,7 @@ def _product_question(message, reference, owner):
     doc = contract_for(product)
     if doc and any(channel in message and channel != doc['channel'] for channel in ('微众银行', '南京银行')):
         return _reply(reference, f"当前只核验了{doc['channel']}渠道的 {product['code']}，不能套用到其他渠道。")
-    answer = lookup_terms(product, message)
+    answer = call('wealth_rag', lambda: lookup_terms(product, message))
     if doc:
         answer += '\n' + doc['source']
     return _reply({**reference, 'owner': owner, 'product_focus': product['code']}, answer)

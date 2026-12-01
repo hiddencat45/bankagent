@@ -128,6 +128,21 @@ def receipt_context(state):
     return None
 
 
+def _verified_point(point, facts):
+    text, refs = point['text'], point['refs']
+    if not isinstance(text, str) or not 1 <= len(text.strip()) <= 180 or _UNSUPPORTED.search(text):
+        raise ValueError('unsupported explanation')
+    if not isinstance(refs, list) or not refs or not all(isinstance(r,str) and r in facts for r in refs):
+        raise ValueError('missing citation')
+    evidence = ' '.join(facts[r] for r in refs)
+    if not set(_NUMBER.findall(text)) <= set(_NUMBER.findall(evidence)):
+        raise ValueError('unsupported number')
+    if any(product['short_name'] in text and product['short_name'] not in evidence
+           for product in PRODUCT_BY_CODE.values()):
+        raise ValueError('unsupported product')
+    return text.strip() + ' [' + '、'.join(dict.fromkeys(refs)) + ']'
+
+
 def _model_points(model, question, name, facts):
     """Generate a cited synthesis. Reference IDs and figures must resolve in this retrieval."""
     if model is None:
@@ -139,8 +154,38 @@ def _model_points(model, question, name, facts):
                    '日期沿用证据里的完整格式。引用编号只放在refs数组，text只写正文。每句的refs必须直接支持该句。')
     messages = [{'role':'system','content':instruction}, {'role':'user','content':json.dumps(
         {'question':question, 'product':name, 'evidence':facts}, ensure_ascii=False)}]
+    from bankagent.agent.progress import current, validated_segment, QueryCancelled, checkpoint
+    from bankagent.agent.model_providers import OpenAICompatibleModel
+    emitted = 0
+    def on_delta(delta, stream):
+        nonlocal emitted
+        if len(stream.calls) != 1:
+            return
+        function = stream.calls[0]['function']
+        if function['name'] != 'answer_with_evidence':
+            return
+        raw = function['arguments']
+        match = re.match(r'^\s*\{\s*"points"\s*:\s*\[', raw)
+        if not match:
+            return
+        rest, points = raw[match.end():], []
+        while rest.strip() and len(points) < 3:
+            try:
+                point, end = json.JSONDecoder().raw_decode(rest.lstrip())
+                points.append(_verified_point(point, facts))
+                rest = rest.lstrip()[end:].lstrip()
+                if not rest.startswith(','):
+                    break
+                rest = rest[1:]
+            except (ValueError, KeyError, TypeError):
+                break
+        for point in points[emitted:]:
+            validated_segment(point)
+        emitted = max(emitted, len(points))
     try:
-        answer = model.complete_tools(messages, [_TOOL], require_tool=True, timeout=12)
+        checkpoint()
+        options = {'on_delta': on_delta} if current() and isinstance(model, OpenAICompatibleModel) else {}
+        answer = model.complete_tools(messages, [_TOOL], require_tool=True, timeout=12, **options)
         calls = answer['tool_calls']
         if len(calls) != 1 or calls[0]['function']['name'] != 'answer_with_evidence':
             return []
@@ -149,24 +194,19 @@ def _model_points(model, question, name, facts):
             return []
         verified = []
         for point in points:
-            text, refs = point['text'], point['refs']
-            if not isinstance(text, str) or not 1 <= len(text.strip()) <= 180 or _UNSUPPORTED.search(text):
-                return []
-            if not isinstance(refs, list) or not refs or not all(isinstance(r,str) and r in facts for r in refs):
-                return []
-            evidence = ' '.join(facts[r] for r in refs)
-            if not set(_NUMBER.findall(text)) <= set(_NUMBER.findall(evidence)):
-                return []
-            if any(product['short_name'] in text and product['short_name'] not in evidence
-                   for product in PRODUCT_BY_CODE.values()):
-                return []
-            verified.append(text.strip() + ' [' + '、'.join(dict.fromkeys(refs)) + ']')
+            verified.append(_verified_point(point, facts))
         return verified
+    except QueryCancelled:
+        raise
     except Exception:
         logging.getLogger(__name__).debug('Wealth explanation unavailable; using retrieved evidence.')
         return []
 
 
+from bankagent.agent.progress import tracked
+
+
+@tracked('wealth_rag')
 def explain(reference, code, question, model):
     row = reference['rows'][code]
     product = {**PRODUCT_BY_CODE[code], 'source':row['source']}

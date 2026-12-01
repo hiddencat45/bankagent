@@ -161,7 +161,7 @@ class OpenAICompatibleModel:
         return None
 
     def complete_tools(self, messages: list[dict], tools: list[dict], *,
-                       require_tool: bool = False, timeout: float = 30) -> dict:
+                       require_tool: bool = False, timeout: float = 30, on_delta=None) -> dict:
         """Native function calls; results must be returned in tool-role messages."""
         payload = {
             "model": self._config.model, "messages": messages, "tools": tools,
@@ -170,6 +170,10 @@ class OpenAICompatibleModel:
         }
         if self._config.thinking is not None:
             payload["thinking"] = {"type": self._config.thinking}
+        from bankagent.agent.progress import current
+        if current() is not None or on_delta is not None:
+            from bankagent.agent.model_stream import complete_stream
+            return complete_stream(self, payload, min(timeout, self._config.timeout), on_delta)
         return self._attempt(payload, tool_mode=True,
                              timeout=min(timeout, self._config.timeout))
 

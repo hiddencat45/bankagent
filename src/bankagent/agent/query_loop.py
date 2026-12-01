@@ -221,8 +221,15 @@ class QueryAgent:
             if remaining <= 0:
                 raise QueryLoopError("QUERY_LIMIT_REACHED")
             try:
-                answer = self.model.complete_tools(deepcopy(messages), deepcopy(self.tools),
-                    require_tool=not results, timeout=remaining)
+                from bankagent.agent.progress import checkpoint, QueryCancelled, activity
+                checkpoint()
+                with activity('model'):
+                    answer = self.model.complete_tools(deepcopy(messages), deepcopy(self.tools),
+                        require_tool=not results, timeout=remaining)
+                checkpoint()
+            except QueryCancelled:
+                self.stop(context, thread)
+                raise
             except Exception:
                 raise QueryLoopError("MODEL_UNAVAILABLE") from None
             if time.monotonic() >= deadline:
@@ -358,11 +365,13 @@ class QueryAgent:
             messages.append({k: answer[k] for k in
                 ("role", "content", "tool_calls", "reasoning_content") if k in answer})
             for call_id, name, args in prepared:
+                checkpoint()
                 calls_used += 1
                 task["calls_used"] = calls_used
                 next_filters = current
                 if name in {'wealth_product_terms', 'wealth_plan'}:
-                    outcome = self.wealth_tools.run(name, args, context, thread, wealth_ref, message, self.statement_tools)
+                    from bankagent.agent.progress import call
+                    outcome = call(name, lambda: self.wealth_tools.run(name, args, context, thread, wealth_ref, message, self.statement_tools))
                     from bankagent.agent.wealth_plans import with_public_plan
                     wealth_outcome = with_public_plan(outcome)
                     wealth_ref = wealth_outcome.get('wealth_reference', wealth_ref)
@@ -374,20 +383,23 @@ class QueryAgent:
                         return {**wealth_outcome, 'query_results': results}
                     continue
                 if self.statement_tools and name.startswith('statement_'):
-                    result = self.statement_tools.run(name, args, context, thread)
+                    from bankagent.agent.progress import call
+                    result = call(name, lambda: self.statement_tools.run(name, args, context, thread))
                     results.append(result)
                     messages.append({'role':'tool', 'tool_call_id':call_id, 'content':json.dumps(result, ensure_ascii=False)})
                     continue
                 if name == "get_balance":
                     if args:
                         raise QueryLoopError("MODEL_OUTPUT_INVALID")
-                    result = bank_backend.get_balance(context=context)
+                    from bankagent.agent.progress import call
+                    result = call(name, lambda: bank_backend.get_balance(context=context))
                     if result["status"] == "COMPLETED":
                         result = {**result, "data": {k: result["data"][k] for k in ("balance_minor", "currency")}}
                 elif self.external_read and name.startswith('external_'):
                     from bankagent.api.contracts import ApiError
                     try:
-                        data = self.external_read(name, args, context)
+                        from bankagent.agent.progress import call
+                        data = call(name, lambda: self.external_read(name, args, context))
                     except ApiError as exc:
                         self.stop(context, thread)
                         return {'status': 'REJECTED', 'response': exc.message, 'query_results': results}
@@ -403,7 +415,8 @@ class QueryAgent:
                         self.stop(context, thread)
                         return {'status': 'NEEDS_CLARIFICATION', 'query_results': results,
                                 'response': '查询对象不明确，请补充准确名称。'}
-                    result = self.registry.execute(scenario, declaration['operation'], params, context)
+                    from bankagent.agent.progress import call
+                    result = call(name, lambda: self.registry.execute(scenario, declaration['operation'], params, context))
                     if (name == 'query_wealth' and result['status'] == 'COMPLETED'
                             and result['data'].get('profile_valid') and _requests_saved_ranking(message)):
                         # An account overview uses the same data but cannot open an actionable ranking card.
@@ -411,14 +424,16 @@ class QueryAgent:
                 elif name == 'query_transactions':
                     if set(args) != {'period'}:
                         raise QueryLoopError('MODEL_OUTPUT_INVALID')
-                    result = bills.execute('QUERY_BILLS', bills.resolve(args, context), context)
+                    from bankagent.agent.progress import call
+                    result = call(name, lambda: bills.execute('QUERY_BILLS', bills.resolve(args, context), context))
                 else:
                     next_filters = self._filters(args, current)
                     if next_filters is None:
                         return {"status": "NEEDS_CLARIFICATION", "response": "还没有可沿用的查询，请说明要查看的时间范围或消费类别。"}
                     dates = bills.resolve({"period": next_filters["period"]}, context)
-                    result = bank_backend.query_expenses(context=context, **dates,
-                        **{k: next_filters[k] for k in ("category", "merchant", "amount_gt_minor")})
+                    from bankagent.agent.progress import call
+                    result = call(name, lambda: bank_backend.query_expenses(context=context, **dates,
+                        **{k: next_filters[k] for k in ("category", "merchant", "amount_gt_minor")}))
                 if result["status"] != "COMPLETED":
                     self.stop(context, thread)
                     return {"status": result["status"], "operation": result["operation"],

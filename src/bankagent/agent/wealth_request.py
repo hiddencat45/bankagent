@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from bankagent.agent import wealth_dates, wealth_interview, wealth_purchase_time, wealth_qa, wealth_plans
+from bankagent.agent.progress import tracked
 from bankagent.banking.wealth import PRODUCT_BY_CODE, apply_preference, comparison, validate_profile
 from bankagent.banking.wealth_no_match import group_lines, report_text
 from bankagent.banking.wealth_reserve import alternatives, yuan
@@ -610,6 +611,7 @@ def _handle(message, reference, owner, read, read_day, read_clock):
     return screen_terms(terms, reference, owner, result, day, ask)
 
 
+@tracked('wealth_screening')
 def screen_terms(terms, reference, owner, result, day, ask):
     """Shared deterministic comparison after text/model candidate validation."""
     data = result['data']

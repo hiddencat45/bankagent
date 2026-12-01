@@ -75,6 +75,11 @@ class AssistantSpace(QFrame):
         self.dataset_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         welcome.addWidget(self.dataset_hint,0,Qt.AlignmentFlag.AlignHCenter)
         self.column.addWidget(owner.conversation, 1)
+        from desktop.agent_progress import AgentProgress
+        self.progress = AgentProgress()
+        self.progress.stop_requested.connect(owner.stop_query)
+        self.progress.retry_requested.connect(owner.retry_query)
+        self.column.addWidget(self.progress)
         self.confirm_scroll = QScrollArea(); self.confirm_scroll.setWidgetResizable(True)
         self.confirm_scroll.setMaximumHeight(270); self.confirm_scroll.setMinimumHeight(240)
         self.column.addWidget(self.confirm_scroll)
@@ -112,6 +117,7 @@ class AssistantSpace(QFrame):
 
     def sync(self):
         owner = self.owner
+        self.progress.setVisible(bool(self.progress.summary.text()) and owner.pending is None)
         self.column.setSpacing(8 if owner.pending else 14)
         active = bool(owner.conversation.rows) or owner.pending is not None
         for widget in (self.welcome, self.shortcuts, self.top_space, self.bottom_space):
@@ -124,7 +130,7 @@ class AssistantSpace(QFrame):
         customer = owner.current_customer.text().removeprefix('当前演示客户：')
         mode = '在线 Agent' if owner.mode == '真实模型' else '离线演示 · 有限规则' if owner.mode == '离线规则' else owner.mode
         self.context.setText(mode + '  /  ' + customer + ' · ' + owner.context_account.text())
-        self.feedback.setText('正在处理，请稍候…' if owner.busy else
+        self.feedback.setText(('' if self.progress.isVisible() else '正在处理，请稍候…') if owner.busy else
                               '结果待核对，请使用原操作的核对按钮。' if owner.uncertain else
                               '请核对下方操作；批准前不会执行。' if owner.pending else
                               '请求未完成，请查看提示或重新连接。' if owner.blocked else '')

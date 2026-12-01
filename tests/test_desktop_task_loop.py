@@ -17,8 +17,11 @@ def test_native_pending_can_modify_query_and_confirm(monkeypatch):
                      answer('未执行，余额见下方。'), prepare('30', ident='p3'),
                      call('query_transactions', {'period': '本月'}, 'q'), answer('记录如下。'))
     with client_for(model) as client:
-        def post(self, path, payload):
-            response = client.post(path, json=payload, headers={'Authorization': 'Bearer ' + self.token} if self.token else {})
+        def post(self, path, payload, *, streaming=False):
+            headers = {'Authorization': 'Bearer ' + self.token} if self.token else {}
+            if streaming:
+                headers['X-Bankagent-Stream'] = '1'
+            response = client.post(path, json=payload, headers=headers)
             response.raise_for_status()
             from email.message import Message
             stream = io.BytesIO(response.content)
