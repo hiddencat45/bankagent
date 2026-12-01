@@ -47,9 +47,17 @@ def date_range(filters, today, rows):
 
 def overview(version, rows):
     dates = [r['occurred_at'][:10] for r in rows]
+    imports = {}
+    for row in rows:
+        day = row['occurred_at'][:10]
+        batch = imports.setdefault(row['batch_id'],{'id':row['batch_id'],'source':row['source'],
+                                                   'start':day,'end':day,'count':0})
+        batch['count'] += 1
+        batch['start'],batch['end'] = min(day,batch['start']),max(day,batch['end'])
     return {'dataset_version': version, 'count': len(rows), 'start': min(dates) if dates else None,
             'end': max(dates) if dates else None, 'sources': sorted({r['source'] for r in rows}),
             'batches': sorted({r['batch_id'] for r in rows}),
+            'imports':list(imports.values()),
             'unknown_category_count': sum(r['category'] == '待确认' for r in rows),
             'scope_note': '仅涵盖已导入账单，不代表完整资产或可投资金额'}
 
@@ -62,12 +70,16 @@ def has_location_clue(row, city):
     return city.removesuffix('市') in text and any(word in text for word in local_services)
 
 
+def is_expense(row):
+    return row['kind'] == 'EXPENSE' or (row['kind'] == 'TRANSFER' and row['direction'] == 'OUT' and row.get('expense_confirmed',False))
+
+
 def analyze(version, rows, filters, today):
     start, end = date_range(filters, today, rows)
-    purchases = {(r['source'], r['source_record_id']): r for r in rows if r['kind'] == 'EXPENSE' and r['source_record_id']}
+    purchases = {(r['source'], r['source_record_id']): r for r in rows if is_expense(r) and r['source_record_id']}
     merchant_orders = defaultdict(list)
     for row in rows:
-        if row['kind'] == 'EXPENSE' and row['merchant_order_id']:
+        if is_expense(row) and row['merchant_order_id']:
             merchant_orders[(row['source'], row['merchant_order_id'])].append(row)
     prepared, unlinked = [], set()
     linked_totals, originals = defaultdict(int), {}
@@ -120,11 +132,11 @@ def analyze(version, rows, filters, today):
     selected.sort(key=lambda r: (r['occurred_at'], r['record_id']), reverse=True)
     inflow = sum(r['amount_minor'] for r in selected if r['direction'] == 'IN')
     outflow = sum(r['amount_minor'] for r in selected if r['direction'] == 'OUT')
-    expense = sum(r['amount_minor'] for r in selected if r['kind'] == 'EXPENSE')
+    expense = sum(r['amount_minor'] for r in selected if is_expense(r))
     refund = sum(r['amount_minor'] for r in selected if r['kind'] == 'REFUND' and r.get('refund_of'))
     groups = defaultdict(int)
     for row in selected:
-        if row['kind'] == 'EXPENSE':
+        if is_expense(row):
             groups[row['category']] += row['amount_minor']
         elif row['kind'] == 'REFUND' and row.get('refund_of'):
             groups[row['category']] -= row['amount_minor']
@@ -135,10 +147,10 @@ def analyze(version, rows, filters, today):
             'linked_refund_minor': refund, 'net_expense_minor': expense-refund,
             'inflow_minor': inflow, 'outflow_minor': outflow, 'cash_change_minor': inflow-outflow,
             'unlinked_refund_count': sum(r['record_id'] in unlinked for r in selected),
-            'transfer_count': sum(r['kind'] == 'TRANSFER' for r in selected),
+            'transfer_count': sum(r['kind'] == 'TRANSFER' and not is_expense(r) for r in selected),
             'unknown_location_count': unknown_location, 'by_category': categories, 'rows': details,
             'has_more': filters.offset+len(details) < len(selected),
-            'scope_note': '日期含两端；转账为资金移动，未计消费；只扣除可关联原消费的退款。净流入不等于可投资金额。'}
+            'scope_note': '日期含两端；未经用户确认为消费的转账按资金移动处理；只扣除可关联原消费的退款。净流入不等于可投资金额。'}
 
 
 def summary(data):

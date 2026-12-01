@@ -15,7 +15,8 @@ from desktop.orb import AssistantOrb
 from desktop.chat import ChatView
 from desktop.assistant_space import AssistantSpace, MessageInput
 from desktop.icons import icon
-from desktop.decor import ForestRail
+from desktop.statement_page import StatementPage
+from desktop.assistant_theme import STYLE as ASSISTANT_STYLE
 
 from desktop.theme import STYLE, load_chinese_font
 
@@ -50,6 +51,7 @@ class PreviewWindow(BankWindow):
         self._prepared_from_form = False
         self.completed_form = False
         self.card_details = {}
+        self._statement_to_load = None
         self.setWindowTitle('来财 · 个人金融与财务智能助手')
         self.resize(1280, 850)
         self.setMinimumSize(1040, 720)
@@ -58,14 +60,14 @@ class PreviewWindow(BankWindow):
         outer = QHBoxLayout(root)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
-        rail = ForestRail()
+        rail = QWidget()
         rail.setObjectName('rail')
         rail.setFixedWidth(214)
         nav = QVBoxLayout(rail)
         nav.setContentsMargins(18, 26, 18, 20)
         nav.setSpacing(12)
         brand_row=QHBoxLayout(); brand_row.setSpacing(10)
-        brand_mark=QLabel(); brand_mark.setPixmap(QIcon(str(Path(__file__).parent/'assets/youdu-brand.svg')).pixmap(40,40))
+        brand_mark=text('┃','brand')
         brand_row.addWidget(brand_mark)
         brand_copy=QVBoxLayout(); brand_copy.setSpacing(0)
         brand_copy.addWidget(text('来财','brand')); brand_copy.addWidget(text('个人理财助手','muted'))
@@ -74,14 +76,23 @@ class PreviewWindow(BankWindow):
         self.overview_nav = QPushButton('账户概览')
         self.transfer_nav = QPushButton('转账')
         self.ledger_nav = QPushButton('交易记录')
-        self.wealth_nav = QPushButton('理财 · 模拟')
+        self.wealth_nav = QPushButton('理财推荐')
         for index, button in enumerate((self.overview_nav, self.transfer_nav, self.ledger_nav, self.wealth_nav)):
             button.setCheckable(True)
             button.clicked.connect(lambda checked=False, page=index: self.show_page(page))
+        self.home_nav = QPushButton('主页')
+        self.statement_nav = QPushButton('账单分析')
+        self.account_nav = QPushButton('账户')
+        self.home_nav.clicked.connect(lambda:self.toggle_assistant(True))
+        self.statement_nav.clicked.connect(self.open_statements)
+        self.account_nav.clicked.connect(lambda:self.show_page(0))
+        for button,kind in ((self.home_nav,'overview'),(self.statement_nav,'ledger'),(self.wealth_nav,'card'),(self.account_nav,'card')):
+            button.setCheckable(True)
+            button.setObjectName('navigation')
+            button.setIcon(icon(kind,color='#65735f'))
             nav.addWidget(button)
         self.business_menu = QPushButton('账户与卡 ▾')
         self.business_menu.clicked.connect(self.show_business_menu)
-        nav.insertWidget(3, self.business_menu)
         nav.addStretch()
         account_card = QWidget()
         account_card.setObjectName('accountCard')
@@ -143,6 +154,14 @@ class PreviewWindow(BankWindow):
         self.main_layout = main_layout
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(14)
+        self.account_navigation = QWidget()
+        account_navigation = QHBoxLayout(self.account_navigation)
+        account_navigation.setContentsMargins(0,0,0,0)
+        for button in (self.overview_nav,self.transfer_nav,self.ledger_nav,self.business_menu):
+            account_navigation.addWidget(button)
+        account_navigation.addStretch()
+        account_navigation.addWidget(text('本地模拟账户','muted'))
+        main_layout.addWidget(self.account_navigation)
         self.pages = QStackedWidget()
         self.pages.addWidget(self.build_overview())
         self.pages.addWidget(self.build_transfer())
@@ -200,8 +219,16 @@ class PreviewWindow(BankWindow):
         scroll.setWidgetResizable(True)
         scroll.setWidget(main)
         self.main_scroll = scroll
-        columns.addWidget(scroll, 1)
-        self.ai_expand, self.ai_close = QPushButton('铺满窗口'), QPushButton('返回业务  ×')
+        self.workspace = QStackedWidget()
+        self.workspace.addWidget(scroll)
+        self.statement_page = StatementPage()
+        self.statement_page.requested.connect(self.load_personal_statements)
+        self.statement_page.correction_requested.connect(self.correct_statement)
+        self.statement_page.deletion_requested.connect(self.delete_statement_batch)
+        self.statement_page.ask_requested.connect(self.ask_about_statements)
+        self.workspace.addWidget(self.statement_page)
+        columns.addWidget(self.workspace, 1)
+        self.ai_expand, self.ai_close = QPushButton('铺满窗口'), QPushButton('返回专题')
         self.ai_expand.setCheckable(True)
         self.ai_expand.toggled.connect(self.position_assistant)
         self.ai_close.clicked.connect(lambda: self.toggle_assistant(False))
@@ -211,24 +238,28 @@ class PreviewWindow(BankWindow):
         self.conversation.receipt_opened.connect(self.open_receipt)
         self.conversation.wealth_opened.connect(self.open_wealth_receipt)
         self.conversation.reply_requested.connect(self.send_wealth_reply)
+        self.conversation.statement_opened.connect(self.open_statements)
         self.input.hide()
         self.input = MessageInput()
         self.input.returnPressed.connect(lambda: self.send())
         self.submit.setObjectName('primary')
         self.assistant_box = AssistantSpace(self)
+        self.workspace.addWidget(self.assistant_box)
         from desktop.statements import StatementController
         self.statement_controller = StatementController(self)
+        self.statement_page.import_requested.connect(self.statement_controller.choose)
         self.orb = AssistantOrb(root)
         self.orb.toggled.connect(self.toggle_assistant)
         layout.addLayout(columns, 1)
         outer.addWidget(body, 1)
-        self.setStyleSheet(STYLE)
+        self.setStyleSheet(STYLE + ASSISTANT_STYLE)
         for button, kind, label in ((self.overview_nav, 'overview', '账户概览'), (self.transfer_nav, 'transfer', '转账'),
-                              (self.ledger_nav, 'ledger', '交易记录'), (self.wealth_nav, 'ledger', '理财 · 模拟'), (self.business_menu, 'card', '账户与卡')):
-            button.setObjectName('navigation'); button.setText(label)
-            button.setIcon(icon(kind, color='#c5dbd1'))
+                              (self.ledger_nav, 'ledger', '交易记录'), (self.business_menu, 'card', '账户与卡')):
+            button.setText(label)
+            button.setIcon(icon(kind, color='#65735f'))
             button.setIconSize(QSize(22,22))
         self.show_page(0)
+        self.toggle_assistant(True)
         self.controls()
 
     def show_context_menu(self, kind, anchor=None):
@@ -300,22 +331,19 @@ class PreviewWindow(BankWindow):
 
     def position_assistant(self):
         if not hasattr(self, 'orb'): return
-        root = self.centralWidget()
-        self.orb.move(root.width()-82, root.height()-72)
-        if self.ai_expand.isChecked():
-            width, height = root.width(), root.height()
-        else:
-            scale = .55 ** .5
-            width = min(root.width()-24, max(720, round(root.width()*scale)))
-            height = min(root.height()-24, max(620, round(root.height()*scale)))
-        self.assistant_box.setGeometry((root.width()-width)//2, (root.height()-height)//2, width, height)
-        self.assistant_box.raise_()
-        self.orb.setVisible(not self.assistant_box.isVisible())
-        if not self.assistant_box.isVisible():
-            self.orb.raise_()
+        self.orb.hide()
+        self.ai_expand.hide()
+        self.ai_close.hide()
+        self.assistant_box.sync()
 
     def toggle_assistant(self, shown):
         self.orb.blockSignals(True); self.orb.setChecked(shown); self.orb.blockSignals(False)
+        if shown:
+            if self.workspace.currentWidget() != self.assistant_box:
+                self._return_workspace = self.workspace.currentWidget()
+            self.workspace.setCurrentWidget(self.assistant_box)
+        elif self.workspace.currentWidget() == self.assistant_box:
+            self.workspace.setCurrentWidget(getattr(self,'_return_workspace',self.main_scroll))
         if shown and self.assistant_box.confirm_scroll.widget() is None:
             self.main_layout.removeWidget(self.confirmation)
             self.assistant_box.confirm_scroll.setWidget(self.confirmation)
@@ -326,11 +354,57 @@ class PreviewWindow(BankWindow):
             self.main_layout.insertWidget(1, self.confirmation)
             self.assistant_box.column.removeWidget(self.confirm_actions)
             self.confirmation.layout().addWidget(self.confirm_actions)
-        self.assistant_box.setVisible(shown)
         self.confirmation.setVisible(self.pending is not None)
         self.assistant_box.sync()
         self.position_assistant()
+        self.sync_navigation()
         if shown: self.input.setFocus()
+
+    def sync_navigation(self):
+        current = self.workspace.currentWidget()
+        self.home_nav.setChecked(current == self.assistant_box)
+        self.statement_nav.setChecked(current == self.statement_page)
+        self.wealth_nav.setChecked(current == self.main_scroll and self.pages.currentIndex() == 3)
+        self.account_nav.setChecked(current == self.main_scroll and self.pages.currentIndex() != 3)
+        self.bills_page.header.setVisible(current == self.main_scroll and self.pages.currentIndex() == 2)
+        self.account_picker.setVisible(not (current == self.main_scroll and self.pages.currentIndex() == 2))
+        if current in (self.assistant_box,self.statement_page):
+            self.account_picker.setText('账单所属：'+self.context_account.text()+'  切换')
+        else:
+            self.account_picker.setText(self.bills_page.account_button.text())
+
+    def set_statement_overview(self, data):
+        self.assistant_box.dataset_hint.setText(f"当前账单 · {data['count']} 条 · 版本 {data['dataset_version']}"
+                                               if data['count'] else '还没有导入账单')
+        self.conversation.mark_statement_version(data['dataset_version'])
+
+    def open_statements(self, filters=None):
+        self.toggle_assistant(False)
+        self.workspace.setCurrentWidget(self.statement_page)
+        self.sync_navigation()
+        self._statement_to_load = filters if isinstance(filters,dict) else dict(self.statement_page.filters)
+        if not self.busy:
+            self.load_personal_statements(self._statement_to_load)
+
+    def load_personal_statements(self, filters):
+        if self.busy or not self.client.token:
+            return
+        self._statement_to_load = None
+        self.run('statement_page',lambda:{'overview':self.client.statement_overview(),
+                                          'analysis':self.client.statement_request('/query',filters)})
+
+    def correct_statement(self, correction):
+        if not self.busy and self.pending is None and not self.uncertain:
+            self.run('statement_changed',lambda:self.client.statement_request('/category',correction))
+
+    def delete_statement_batch(self, batch):
+        if not self.busy and self.pending is None and not self.uncertain:
+            self.run('statement_changed',lambda:self.client.statement_delete_batch(batch))
+
+    def ask_about_statements(self, message):
+        self.toggle_assistant(True)
+        self.input.setText(message)
+        self.input.setFocus()
 
     def new_chat(self):
         if self.busy or self.pending or self.uncertain:
@@ -570,6 +644,10 @@ class PreviewWindow(BankWindow):
 
     def show_page(self, index):
         self.pages.setCurrentIndex(index)
+        if hasattr(self,'workspace'):
+            self.workspace.setCurrentWidget(self.main_scroll)
+            self.toggle_assistant(False)
+        self.account_navigation.setVisible(index != 3)
         self.overview_nav.setChecked(index == 0)
         self.transfer_nav.setChecked(index == 1)
         self.ledger_nav.setChecked(index == 2)
@@ -583,6 +661,8 @@ class PreviewWindow(BankWindow):
 
         if index == 3:
             self.main_scroll.verticalScrollBar().setValue(0)
+        if hasattr(self,'workspace'):
+            self.sync_navigation()
 
     def fit_page(self):
         page = self.pages.currentWidget()
@@ -599,6 +679,9 @@ class PreviewWindow(BankWindow):
         if self.busy:
             return
         self.status.setText({'ledger': '正在查询账本…', 'accounts': '正在更新账户与流水…', 'query': '正在处理请求，请稍候…',
+                             'statement_page':'正在筛选并计算账单…','statement_preview':'正在识别账单格式并核对记录…',
+                             'statement_imported':'正在保存账单…','statement_report':'正在汇总导入记录…',
+                             'statement_changed':'正在更新账单…',
                              'decision': '正在核对并办理，请勿重复提交…'}.get(kind, '正在连接服务…'))
         super().run(kind, function)
 
@@ -607,6 +690,8 @@ class PreviewWindow(BankWindow):
             period = self.bills_page.period() if self.bills_page.default_range else None
             def read():
                 result = self.client.workspace_overview()
+                if hasattr(self.client,'statement_overview'):
+                    result['statement_overview'] = self.client.statement_overview()
                 if hasattr(self.client, 'wealth'):
                     try:
                         result['wealth'] = self.client.wealth()
@@ -626,6 +711,11 @@ class PreviewWindow(BankWindow):
         if not hasattr(self, 'prepare_transfer'):
             return
         editable = bool(self.snapshot and self.client.token) and not self.busy and self.pending is None and not self.uncertain and not self.blocked
+        if hasattr(self,'statement_page'):
+            self.statement_page.set_available(editable)
+            if not self.busy and self.client.token and self._statement_to_load is not None and not self.blocked:
+                filters = dict(self._statement_to_load)
+                QTimer.singleShot(0,lambda:self.load_personal_statements(filters))
         self.bills_page.travel_button.setEnabled(editable)
         for widget in (self.recipient, self.amount, self.card_list, self.go_transfer):
             widget.setEnabled(editable)
@@ -661,6 +751,7 @@ class PreviewWindow(BankWindow):
         self.update_context()
         if hasattr(self, "assistant_box"):
             self.assistant_box.sync()
+            self.sync_navigation()
         self.fit_page()
         self.status.setProperty('state', 'pending' if self.pending else 'error' if self.blocked or self.uncertain else 'normal')
         self.status.setVisible(self.status.text() not in {'账户已更新','账单已更新 · 当前账户实际账本'})
@@ -813,6 +904,18 @@ class PreviewWindow(BankWindow):
         super().send(text)
 
     def receive(self, kind, result):
+        if kind == 'statement_page':
+            self.busy = False
+            self.statement_page.show_data(result)
+            self.set_statement_overview(result['overview'])
+            self.status.setText('账单分析已更新 · 当前数据集')
+            self.controls()
+            return
+        if kind == 'statement_changed':
+            self.busy = False
+            self.conversation.mark_statement_version(result['version'])
+            self.load_personal_statements({**self.statement_page.filters,'offset':0})
+            return
         if hasattr(self, 'statement_controller') and self.statement_controller.receive(kind, result):
             return
         if kind == 'ledger':
@@ -829,6 +932,8 @@ class PreviewWindow(BankWindow):
         if not hasattr(self, 'pages'):
             return
         if kind in {'connect', 'customer', 'customer_error'}:
+            self.statement_page.clear()
+            self.assistant_box.dataset_hint.setText('尚未读取当前账单')
             self.wealth_page.clear()
             self.bills_page.clear()
             self.bills_page.default_range = None
@@ -861,9 +966,12 @@ class PreviewWindow(BankWindow):
             changed = self.actor != actor
             self.actor, self.snapshot = actor, result
             if changed:
+                self.statement_page.clear()
                 self.bills_page.search.clear()
                 self.bills_page.category.setCurrentIndex(0)
                 self.bills_page.select_tab(False)
+            if result.get('statement_overview'):
+                self.set_statement_overview(result['statement_overview'])
             if result.get('bill_error'):
                 self.bills_page.clear(result['bill_error'])
             else:

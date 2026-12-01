@@ -69,6 +69,16 @@ class QueryClient:
         except HTTPError as exc:
             raise ValueError(json.load(exc).get('message', '账单操作未完成，请重新查询。')) from None
 
+    def statement_overview(self):
+        with self.opener.open(Request(self.url+'/bank/statements',
+                headers={'Authorization':'Bearer '+self.token}),timeout=20) as response:
+            return json.load(response)
+
+    def statement_delete_batch(self, batch_id):
+        with self.opener.open(Request(self.url+'/bank/statements/batches/'+batch_id,method='DELETE',
+                headers={'Authorization':'Bearer '+self.token}),timeout=20) as response:
+            return json.load(response)
+
     def travel(self, snapshot=None):
         if snapshot is None:
             request = Request(self.url + '/bank/external/budget-statement', headers={'Authorization': 'Bearer ' + self.token})

@@ -236,3 +236,24 @@ def test_company_city_name_is_not_proof_of_visit(tmp_path):
         content = ('微信支付账单\n'+HEADER+'2026-10-01,商户消费,杭州银行,服务费,支出,10,零钱,支付成功,city-name-only,,\n').encode()
         commit(c, auth, upload(c, auth, content))
         assert query(c, auth, city='杭州')['needs_clarification']
+
+
+def test_transfer_purpose_requires_explicit_confirmation_and_preserves_source(tmp_path):
+    with client(tmp_path) as c:
+        auth=login(c)
+        preview=upload(c,auth)
+        commit(c,auth,preview)
+        row=next(r for r in query(c,auth)['rows'] if r['kind']=='TRANSFER')
+        change={'record_id':row['record_id'],'category':'餐饮'}
+        assert c.post('/bank/statements/category',headers=auth,json=change).status_code==200
+        assert query(c,auth)['expense_minor']==64375
+        assert c.post('/bank/statements/category',headers=auth,json={**change,'as_expense':True}).status_code==200
+        data=query(c,auth)
+        assert data['expense_minor']==84375 and data['cash_change_minor']==-74375
+        assert data['transfer_count']==0
+        public=next(r for r in data['rows'] if r['record_id']==row['record_id'])
+        assert public['expense_confirmed'] and public['merchant']=='个人转账对方'
+        assert '13800000000' not in json.dumps(data,ensure_ascii=False)
+        assert commit(c,auth,preview)['added']==0
+        assert c.post('/bank/statements/category',headers=auth,json={**change,'as_expense':False}).status_code==200
+        assert query(c,auth)['expense_minor']==64375

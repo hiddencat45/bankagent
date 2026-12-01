@@ -67,6 +67,10 @@ def render(chat, receipt):
         body.addWidget(table)
         if data.get('has_more'):
             body.addWidget(chat.label('还有更多记录，可以继续问下一页；汇总包含全部匹配记录。'))
+    if 'filters' in data:
+        detail = QPushButton('打开完整账单分析 →')
+        detail.clicked.connect(lambda:chat.statement_opened.emit(data['filters']))
+        body.addWidget(detail)
     return body
 
 
@@ -167,6 +171,8 @@ class StatementController(QObject):
         elif kind == 'statement_report':
             receipt = {'operation':'STATEMENT_QUERY', 'status':'COMPLETED', 'data':data, 'error_code':None}
             owner.conversation.add_receipt(receipt, summary(data), owner.thread)
+            owner.assistant_box.dataset_hint.setText(f"当前账单 · {data['count']} 条 · 版本 {data['dataset_version']}")
+            owner.statement_page.data = None
             owner.status.setText('账单已更新 · '+('可继续自然语言追问' if owner.mode == '真实模型' else '离线演示，支持查看全部导入账单'))
             owner.assistant_box.sync()
         return True

@@ -17,6 +17,7 @@ class ChatView(QScrollArea):
     receipt_opened = Signal(dict)
     wealth_opened = Signal(str, dict)
     reply_requested = Signal(str)
+    statement_opened = Signal(dict)
     def __init__(self):
         super().__init__()
         self.setWidgetResizable(True)
@@ -39,7 +40,7 @@ class ChatView(QScrollArea):
         self.setStyleSheet('''
             QScrollArea {border:0;background:transparent;}
             QWidget#userBubble {background:#dceee4;border:1px solid #c6dfd1;border-radius:12px;}
-            QWidget#assistantBubble {background:#ffffff;border:1px solid #dce6df;border-radius:12px;}
+            QWidget#assistantBubble {background:transparent;border:0;border-radius:0;}
             QWidget#receiptCard {background:#f7fcf9;border:1px solid #bdd9cb;border-radius:12px;}
             QWidget#errorBubble {background:#fff3ee;border:1px solid #e7c0b5;border-radius:12px;}
             QLabel {background:transparent;border:0;}
@@ -121,8 +122,8 @@ class ChatView(QScrollArea):
         return body
 
     def fit_bubbles(self):
-        width = max(120, int(self.viewport().width() * .84) - 32)
         for _, bubble in self.rows:
+            width = max(120, int(self.viewport().width() * (.70 if bubble.objectName() == 'userBubble' else .95)) - 32)
             bubble.setMinimumHeight(0)
             bubble.setMaximumWidth(width)
             # Wrapped QLabel size hints otherwise collapse a long reply into a narrow column.

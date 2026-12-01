@@ -49,6 +49,7 @@ class Transaction(BaseModel):
     category: str = '待确认'
     category_basis: str = '缺少可核实分类'
     category_confidence: Literal['high', 'medium', 'unknown'] = 'unknown'
+    expense_confirmed: bool = False
     raw: dict[str, str] = Field(default_factory=dict)
 
 
@@ -89,5 +90,7 @@ def public_row(row):
         result['refund_note'] = row['refund_note']
     if row['kind'] == 'TRANSFER':
         result['merchant'] = '个人转账对方'
-        result['description'] = '转账（用途尚未确认为消费）'
+        result['expense_confirmed'] = row.get('expense_confirmed',False)
+        result['description'] = ('转账（用户确认用于'+row['category']+'）' if result['expense_confirmed']
+                                 else '转账（用途尚未确认为消费）')
     return result
