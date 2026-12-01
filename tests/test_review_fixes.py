@@ -23,6 +23,28 @@ def recommendation(api, opening='我有两万块，12月15日要用，费用尽�
     return first, lambda text: chat(api, auth, thread_id=thread, message=text)
 
 
+def test_everyday_queries_and_declining_recommendations(tmp_path):
+    with client(tmp_path) as api:
+        auth = login(api)
+        for statement in ('我有两万元，下个月要用', '预留3000元'):
+            opening = chat(api, auth, message=statement)
+            assert '做什么' in message(opening)
+            assert '理财' not in message(opening)
+        first = chat(api, auth, message='我有两万块，下个月要用，费用尽量低')
+        thread = first[0][1]['thread_id']
+        ask = lambda text: chat(api, auth, thread_id=thread, message=text)
+        assert '哪一天' in message(first) or '几号' in message(first)
+        assert result(ask('我不想理财，只想查余额'))['operation'] == 'GET_BALANCE'
+        assert ask('12月15日')[-1][1]['status'] == 'REJECTED'
+        assert result(ask('我不想理财，只想看账单'))['operation'] == 'QUERY_BILLS'
+        assert result(ask('查看理财产品'))['operation'] == 'QUERY_WEALTH'
+        assert '先填写' not in message(ask('查看理财产品'))
+        assert '已停止' in message(ask('不要再给我推荐理财了'))
+        restarted = message(ask('我有两万块，下个月要用，费用尽量低'))
+        assert '哪一天' in restarted or '几号' in restarted
+        assert api.get('/bank/wealth', headers=auth).json()['data']['profile'] is None
+
+
 def test_compare_and_query_exact_share(tmp_path):
     with client(tmp_path) as api:
         first, ask = recommendation(api)
@@ -159,8 +181,17 @@ def test_future_cash_and_selected_budget(tmp_path,monkeypatch):
             def travel(self):
                 return report
         dialog = TravelDialog(Reader())
+        dialog.show()
+        qt.processEvents()
+        assert dialog.done_button.isDefault() and not dialog.confirm.isVisible()
+        dialog.confirm_budget()
+        assert dialog.confirmed_minor is None
+        dialog.done_button.click()
+        assert dialog.result() == dialog.DialogCode.Accepted and dialog.confirmed_minor is None
+        dialog = TravelDialog(Reader())
+        dialog.budget_toggle.click()
         dialog.opening.setValue(1000)
-        assert dialog.budget.value() == 980 and '1 笔未来流水' in dialog.summary.text()
+        assert dialog.budget.value() == 0 and dialog.budget.maximum() == 980 and '1 笔未来流水' in dialog.summary.text()
         dialog.budget.setValue(500)
         dialog.opening.setValue(1100)
         dialog.display(report)

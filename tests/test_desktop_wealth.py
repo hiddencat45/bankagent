@@ -34,11 +34,32 @@ def test_wealth_controls_purchase_redeem_and_restart_view(tmp_path,monkeypatch):
     try:
         w=PreviewWindow(service.start());w.show()
         wait(lambda:not w.busy and w.snapshot is not None and w.wealth_page.data is not None)
+        from PySide6.QtCore import Qt, QTimer
+        from PySide6.QtTest import QTest
+        from desktop.travel import TravelDialog
+        from pathlib import Path
+        w.ledger_nav.click()
+        imported = []
+        def import_and_finish():
+            dialog = qt.activeModalWidget()
+            if isinstance(dialog, TravelDialog):
+                try:
+                    dialog.import_file(Path(__file__).resolve().parents[1] / 'examples' / '日常账单.csv')
+                    imported.append((dialog.table.rowCount(), dialog.budget_panel.isVisible()))
+                    QTest.keyClick(dialog, Qt.Key.Key_Return)
+                finally:
+                    dialog.close()
+        QTimer.singleShot(0, import_and_finish)
+        w.bills_page.travel_button.click()
+        assert imported == [(5, False)] and len(w.client.travel()['entries']) == 5
+        assert w.pages.currentWidget() == w.bills_page and not w.conversation.rows
         w.wealth_nav.click();page=w.wealth_page
         w.resize(1040,720);qt.processEvents()
         assert w.main_scroll.horizontalScrollBar().maximum()==0
         assert w.pages.currentWidget()==page
         assert page.products.rowCount()==len(page.data['products'])
+        assert not page.questionnaire.isVisible() and not w.conversation.rows
+        page.edit_profile.click()
         wait(lambda:page.questionnaire.isVisible())
         for key,value in FIELDS.items():
             field=page.fields[key]

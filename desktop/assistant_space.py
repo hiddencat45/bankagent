@@ -51,7 +51,7 @@ class AssistantSpace(QFrame):
         self.top_space = QWidget(); self.column.addWidget(self.top_space, 1)
         self.welcome = QWidget(); welcome = QVBoxLayout(self.welcome)
         title = QLabel('今天想了解什么？'); title.setObjectName('welcomeTitle'); title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        subtitle = QLabel('告诉我预算和用钱日期，一起比较理财产品。')
+        subtitle = QLabel('你可以查余额、看账单，也可以比较理财产品。')
         subtitle.setObjectName('muted'); subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter); subtitle.setWordWrap(True)
         welcome.addWidget(title); welcome.addWidget(subtitle); self.column.addWidget(self.welcome)
         self.column.addWidget(owner.conversation, 1)
@@ -60,9 +60,9 @@ class AssistantSpace(QFrame):
         self.column.addWidget(self.confirm_scroll)
         self.shortcuts = QWidget(); shortcuts = QHBoxLayout(self.shortcuts); shortcuts.addStretch()
         self.shortcut_buttons = []
-        for kind, label, prompt in [('ledger', '消费去向', '帮我看看这个月的消费去向'),
+        for kind, label, prompt in [('ledger', '查看账单', '查看本月账单'),
                               ('transfer', '转一笔钱', '我想转账'),
-                              ('card', '比较理财产品', '我有两万块，下个月要用，费用尽量低')]:
+                              ('card', '比较理财产品', '帮我推荐理财产品')]:
             button = QPushButton(label); button.setObjectName('suggestion')
             button.setIcon(icon(kind))
             button.clicked.connect(lambda checked=False, value=prompt: self.prefill(value))

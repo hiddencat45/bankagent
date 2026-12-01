@@ -84,7 +84,7 @@ def run(output,visible=False,live_model=False):
             client.request('/auth/mfa/confirm',dict(enrollment_id=enrollment['enrollment_id'],code=authenticator.now()))
             shell.show_bank();w=shell.bank;w.resize(1440,900)
             wait(lambda:not w.busy and w.snapshot is not None and w.wealth_page.data is not None);idle()
-            w.wealth_nav.click();page=w.wealth_page;wait(lambda:page.questionnaire.isVisible())
+            w.wealth_nav.click();page=w.wealth_page;page.edit_profile.click();wait(lambda:page.questionnaire.isVisible())
             fields=dict(budget='2000',free_cash='6000',horizon_days='90',purpose='闲置资金',liquidity='可等待',loss='接受波动',
                 income='稳定',debt='无压力',experience='有经验',priority='综合比较')
             for key,value in fields.items():

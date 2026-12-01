@@ -31,6 +31,18 @@ def shown(view):
     return '\n'.join(w.text() for w in view.findChildren(QLabel) if w.isVisible())
 
 
+def test_browse_catalog_without_profile_or_questionnaire(chat):
+    from PySide6.QtWidgets import QPushButton
+    view, app = chat
+    receipt = snapshot(False)
+    receipt['operation'] = 'QUERY_WEALTH'
+    view.add_receipt(receipt, '查看产品')
+    app.processEvents()
+    assert '3,700.01' in shown(view)
+    actions = [b.text() for b in view.findChildren(QPushButton)]
+    assert '浏览产品与条款 →' in actions and '开始对话了解需求' not in actions
+
+
 def test_empty_result_disclosure_and_recovery_buttons(chat):
     from datetime import date
     from PySide6.QtWidgets import QPushButton

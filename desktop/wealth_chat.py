@@ -58,7 +58,7 @@ def render(chat, receipt, thread=None):
         if data.get('redeem_exceptions'):
             text('单日赎回安排：' + redemption_exceptions_label(data['redeem_exceptions']), 'wealthChatCaption')
         valid = data.get('profile_valid', False) or bool(data.get('request_answers'))
-        if not valid:
+        if operation == 'RECOMMEND_WEALTH' and not valid:
             expired = bool(data.get('profile'))
             text('先更新一下你的理财需求' if expired else '先了解你的需求，再帮你挑选', 'wealthChatTitle')
             text('之前的问卷已过期。请确认资金安排和风险偏好是否有变化。' if expired else
@@ -195,7 +195,8 @@ def render(chat, receipt, thread=None):
             body.addLayout(metrics)
             text(f"申购冻结 ¥ {money(data['frozen_minor'])}  ·  赎回待到账 ¥ {money(data['waiting_minor'])}", 'wealthChatCaption')
             text('演示日期 ' + data['day'], 'wealthChatCaption')
-            action('查看持仓与订单 →', 'holdings', primary=True)
+            action('浏览产品与条款 →', 'products', primary=True)
+            action('查看持仓与订单 →', 'holdings')
         text('仅模拟需求筛选 · 非保本 · 非银行正式风险测评', 'wealthChatCaption')
         if valid:
             text('真实渠道在售、最终评级、优惠费率及到账安排待核实。', 'wealthChatCaption')

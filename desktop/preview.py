@@ -394,8 +394,6 @@ class PreviewWindow(BankWindow):
             return
         self.toggle_assistant(False)
         page = self.wealth_page
-        if destination != 'profile':
-            page.defer_onboarding()
         self.show_page(3)
         page.tabs.setCurrentIndex({'profile': 1, 'holdings': 2, 'orders': 3, 'order': 3}.get(destination, 0))
         if destination == 'profile':

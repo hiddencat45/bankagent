@@ -18,6 +18,9 @@ _MONTH = r'本月|这个月|下个?月|下下个?月'
 _DATE_CHANGE = r'提前到|提前至|推迟到|推迟至|延后到|延至|改到|改为|改成|调整到|调整为'
 _DATE = re.compile(r'(?:(?:(\d{4})年)?(' + _DIGITS + r')月|(' + _MONTH + r'))?(' + _DIGITS + r')[日号]')
 _OTHER_TASK = re.compile(r'转账|支付给|帮我付|查账|查余额|查流水|帮我买|申购|下单|帮我赎回|冻结|解冻|记账')
+_ACCOUNT_QUERY = re.compile(r'(?:查(?:询)?|看(?:看|下|一下)?|核对|分析|统计|导入).{0,12}(?:账单|流水|消费|收支|余额(?!宝))|(?:我的|账户)(?:余额(?!宝)|账单)|花了多少')
+_DECLINE = re.compile(r'(?:我)?(?:现在|暂时|今天|目前)?(?:先)?(?:不想|不需要|不用|不要|暂不|不做|不|别|停止|退出|结束|取消)'
+                      r'(?:再|做|看|继续|向我|给我|帮我)*(?:推荐(?:理财)?|理财(?:推荐|筛选|问卷|访谈)?|投资)(?:产品)?(?:了|啦)?')
 _SPLIT = re.compile(r'[，,。；;！!\n]+')
 _EARLY_CASH = re.compile(r'(?:但|不过)?(?:我)?(?:中间|期间|到期前|中途|临时|提前)?(?:可能|也许|打算|需要|想)?'
                          r'(?:会|要)?(?:最多|不超过|至多)?(?:提前|临时)?(?:用到?|取用|留出|预留)(?:最多|不超过|至多)?'
@@ -311,6 +314,19 @@ def _preview_redemption(plan, reference, day, exclusive, edits, read_clock):
                           {**constraints, **changes}, edits)
 
 
+def after_decline(message):
+    text = re.sub(r'(?<=[财荐了])(?=(?:我)?只(?:想|要)(?:查|看))', '，', message)
+    clauses = [part.strip() for part in _SPLIT.split(text.strip(' 。！？!?')) if part.strip()]
+    if any(_DECLINE.fullmatch(part) for part in clauses):
+        return '，'.join(part for part in clauses if not _DECLINE.fullmatch(part))
+    return None
+
+
+def account_query(message):
+    return bool(_ACCOUNT_QUERY.search(message) or re.fullmatch(
+        r'(?:本月|上月|这个月|这周|本周|今天)?(?:的)?(?:余额|账户余额|账单|流水|消费明细|消费去向|支出)[。？?]?', message.strip()))
+
+
 def handle(message, reference, owner, read, read_day, read_clock):
     reference = reference if reference.get('owner') == owner else {}
     old = reference.get('spending_request', {})
@@ -318,6 +334,10 @@ def handle(message, reference, owner, read, read_day, read_clock):
         old = {'liquidity':'可等待'}
     report = reference.get('no_match')
     message = message.strip().rstrip('。！!')
+    if reference and message in ('取消','退出','算了','取消本次推荐','结束本次筛选'):
+        return {'wealth_reference': {}, 'status':'COMPLETED', 'intent':'WEALTH_REQUEST', 'response':'已结束这次理财筛选。'}
+    if account_query(message):
+        return None
     proposed = reference.get('date_preview')
     pending = proposed or {}
     confirming_date = False
@@ -451,17 +471,20 @@ def handle(message, reference, owner, read, read_day, read_clock):
     active = bool(old.get('asking'))
     explicit_choice = wealth_qa.requested_preference(message) if old else None
     starts = (_SPENDING.search(message) and re.search(r'下个?月|本月|这个月|月底|[月日号]|\d{4}-\d{2}-\d{2}', message)
-              and re.search(r'理财|费用|费率|预算|[万千块元]', message)
+              and (old or re.search(r'理财|投资|费率|费用(?:尽量低|优先|越低越好)', message))
               and not re.search(r'为什么|为何|推荐理由', message))
     reserve_input = any(_EARLY_CASH.fullmatch(s.strip()) or s.strip() in _NO_RESERVE
                         or re.match(r'预留(?:改成|改为|调整到)', s.strip()) for s in _SPLIT.split(message))
     starts = starts or (message.startswith('本次理财预算') and _AMOUNT.fullmatch(message.removeprefix('本次理财')))
     if message.startswith('本次理财预算') and starts:
         message = message.removeprefix('本次理财')
-    if _OTHER_TASK.search(message) or not (starts or old or reserve_input):
+    if not old and not starts and not _OTHER_TASK.search(message):
+        plain_cash = re.fullmatch(r'(?:我)?(?:有|手头有|预算)'+_DIGITS+r'(?:块钱?|元)?[，, ]*'
+                                  r'(?:我)?(?:下个?月|本月|这个月|月底|明天|后天|[0-9]+月[0-9]+[日号])(?:就)?(?:要用|需要用|用钱)(?:这笔钱|钱)?', message)
+        if plain_cash or _EARLY_CASH.fullmatch(message):
+            return {'status':'NEEDS_CLARIFICATION', 'response':'你想用这笔金额做什么？可以查看账户余额，或核对账单里的收支。'}
+    if _OTHER_TASK.search(message) or not (starts or old):
         return None
-    if old and message in ('取消','退出','算了','取消本次推荐','结束本次筛选'):
-        return {'wealth_reference': {}, 'status':'COMPLETED', 'intent':'WEALTH_REQUEST', 'response':'已结束这次理财筛选。'}
     def ask(prompt, terms, field):
         updated = {**reference, 'owner':owner, 'rows':reference.get('rows', {}) if report else {},
                    'spending_request':{**terms,'asking':field}}

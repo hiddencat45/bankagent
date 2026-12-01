@@ -6,7 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox,
-    QFileDialog, QFormLayout, QHeaderView, QLabel, QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
+    QFileDialog, QFormLayout, QHeaderView, QLabel, QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from desktop.client import money
 
@@ -62,7 +62,7 @@ class TravelDialog(QDialog):
         self.client = client
         self.report = None
         self.confirmed_minor = None
-        self.setWindowTitle('账单与理财预算')
+        self.setWindowTitle('导入与核对账单')
         self.resize(790, 510)
         layout = QVBoxLayout(self)
         self.open_file = QPushButton('选择账单文件（CSV / JSON）')
@@ -79,7 +79,12 @@ class TravelDialog(QDialog):
         self.summary = QLabel('请选择账单文件。')
         self.summary.setWordWrap(True)
         layout.addWidget(self.summary)
-        form = QFormLayout()
+        self.budget_toggle = QPushButton('用账单估算理财预算')
+        self.budget_toggle.setCheckable(True)
+        self.budget_toggle.setAutoDefault(False)
+        layout.addWidget(self.budget_toggle)
+        self.budget_panel = QWidget()
+        form = QFormLayout(self.budget_panel)
         self.opening = QDoubleSpinBox()
         self.budget = QDoubleSpinBox()
         for field in (self.opening, self.budget):
@@ -90,19 +95,27 @@ class TravelDialog(QDialog):
         form.addRow('本次用于理财', self.budget)
         self.limit = QLabel()
         form.addRow('本期收支后可用预算', self.limit)
-        layout.addLayout(form)
+        layout.addWidget(self.budget_panel)
+        self.budget_panel.hide()
         self.error = QLabel()
         self.error.setWordWrap(True)
         layout.addWidget(self.error)
-        actions = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        actions.button(QDialogButtonBox.StandardButton.Close).setText('关闭')
-        self.confirm = actions.addButton('确认预算并选理财', QDialogButtonBox.ButtonRole.AcceptRole)
-        self.confirm.setObjectName('primary')
-        actions.rejected.connect(self.reject)
+        actions = QDialogButtonBox()
+        self.done_button = actions.addButton('完成', QDialogButtonBox.ButtonRole.AcceptRole)
+        self.done_button.setObjectName('primary')
+        self.done_button.setDefault(True)
+        self.done_button.clicked.connect(self.accept)
+        self.open_file.setAutoDefault(False)
+        self.confirm = actions.addButton('确认预算并选理财', QDialogButtonBox.ButtonRole.ActionRole)
+        self.confirm.setAutoDefault(False)
+        self.confirm.hide()
+        self.budget_toggle.toggled.connect(self.budget_panel.setVisible)
+        self.budget_toggle.toggled.connect(self.confirm.setVisible)
+        self.budget_toggle.toggled.connect(self.update_button)
         self.confirm.clicked.connect(self.confirm_budget)
         layout.addWidget(actions)
         self.opening.valueChanged.connect(self.update_limit)
-        self.manual_budget = None
+        self.manual_budget = 0
         self.budget.valueChanged.connect(self.select_budget)
         self.update_limit()
         try:
@@ -145,8 +158,9 @@ class TravelDialog(QDialog):
             if old_start and min(r['date'] for r in self.report['entries']) < old_start:
                 self.opening.setValue(0)
                 self.budget.setValue(0)
-                self.manual_budget = None
-                notice += '账期起点已提前，请重新核对期初可支配金额和本次预算。'
+                self.manual_budget = 0
+                if self.budget_toggle.isChecked():
+                    notice += '账期起点已提前，请重新核对期初可支配金额和本次预算。'
             self.error.setText(notice)
         except (ValueError, OSError, csv.Error) as exc:
             self.error.setText('导入失败，仍显示上一次成功导入的结果。' + (str(exc) if isinstance(exc, ValueError) else '请检查文件和本地连接。'))
@@ -233,12 +247,12 @@ class TravelDialog(QDialog):
         self.limit.setText(money(available) + ' 元')
         self.budget.blockSignals(True)
         self.budget.setMaximum(min(available, 10**10) / 100)
-        self.budget.setValue(self.budget.maximum() if self.manual_budget is None else min(self.manual_budget, self.budget.maximum()))
+        self.budget.setValue(min(self.manual_budget, self.budget.maximum()))
         self.budget.blockSignals(False)
         self.update_button()
 
     def update_button(self):
-        self.confirm.setEnabled(bool(self.report) and self.budget.value() > 0)
+        self.confirm.setEnabled(self.budget_toggle.isChecked() and bool(self.report) and self.budget.value() > 0)
 
     def confirm_budget(self):
         if self.confirm.isEnabled():

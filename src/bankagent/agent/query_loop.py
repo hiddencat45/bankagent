@@ -41,6 +41,7 @@ TOOLS = [
     }, ("question",)),
 ]
 SYSTEM = """你是模拟银行助手。先选择工具，不凭空回答个人余额、金额、交易或执行状态。
+只有用户主动要求个性化推荐、填写理财需求或继续已开始的访谈时，才启动需求问答。用户只提金额、用钱日期或生活预算时先了解要办什么。直接办理查账、余额和产品资料查询。
 理财需求访谈用update_wealth_needs，每次仅提取用户明确说出的答案（可以多项），由服务端保留草稿并给出下一问。开场可传空answers。
 首次推荐先query_wealth了解已有需求；缺失、过期或用户要求填写/修改/完善需求时用update_wealth_needs；已有问卷自动复用，只问缺项。
 不要直接用prepare_save_wealth_profile猜满问卷。用户修改金额、日期、偏好时更新对应字段，重新核对完整摘要；问卷确认不等于申购授权。
@@ -137,6 +138,15 @@ class QueryAgent:
     def stop(self, context, thread):
         self._tasks.pop(self._key(context, thread), None)
 
+    def interviewing(self, context, thread):
+        task = self._tasks.get(self._key(context, thread))
+        return bool(task and 'wealth_draft' in task and not task.get('pending_call')
+                    and task['expires_at'] > self.clock())
+
+    def leave_wealth_interview(self, context, thread):
+        if self.interviewing(context, thread):
+            self.stop(context, thread)
+
     def interrupt_task(self, context, thread, detail=None):
         task = self._tasks.get(self._key(context, thread))
         if task and task.get('pending_call'):
@@ -232,6 +242,13 @@ class QueryAgent:
                 if not isinstance(args, dict):
                     raise QueryLoopError("MODEL_OUTPUT_INVALID")
                 prepared.append((call["id"], function["name"], args))
+            if ('wealth_draft' not in task and not execution and
+                    any(name in {'update_wealth_needs','recommend_wealth'} for _,name,_ in prepared)):
+                hits = self.registry.match_intents(message)
+                # A plain account or catalogue query belongs to its registered read handler.
+                if hits and all(i in {'WEALTH_QUERY','BALANCE_QUERY','BILLS_QUERY'} for _,i,_ in hits):
+                    if not re.search(r'推荐|匹配|适合我|了解(?:我的)?理财需求|完善理财需求', message):
+                        return None
             if any(name=='update_wealth_needs' for _,name,_ in prepared):
                 if len(prepared)!=1:raise QueryLoopError('MODEL_OUTPUT_INVALID')
                 call_id,_,args=prepared[0]
