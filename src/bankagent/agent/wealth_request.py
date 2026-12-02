@@ -3,7 +3,7 @@ import re
 from datetime import date, timedelta
 from decimal import Decimal
 
-from bankagent.agent import wealth_dates, wealth_interview, wealth_purchase_time, wealth_qa
+from bankagent.agent import wealth_dates, wealth_interview, wealth_purchase_time, wealth_qa, wealth_plans
 from bankagent.banking.wealth import PRODUCT_BY_CODE, apply_preference, comparison, validate_profile
 from bankagent.banking.wealth_no_match import group_lines, report_text
 from bankagent.banking.wealth_reserve import alternatives, yuan
@@ -13,7 +13,7 @@ _CN = '零一二三四五六七八九'
 _DIGITS = r'[0-9零〇一二两三四五六七八九十百千万]+'
 _AMOUNT = re.compile(r'(?:我)?(?:现在|这次)?(?:有|手头有|打算投|准备投|计划投|想投|(?:预算|金额)(?:调整到|调整为|改为|改成|改到|降到|是|为)?)?'
                      r'(' + _DIGITS + r'(?:\.\d+)?万?)(?:块钱?|元|人民币)?(?:闲钱|用于理财)?')
-_SPENDING = re.compile(r'要用|需要用|就用|会用|得用|[月号日]用|要花|用钱|需要这笔钱|支出|到账|付(?:款|房租|学费)')
+_SPENDING = re.compile(r'要用|需要用|就用|会用|得用|[月号日]用|要花|用钱|需要这笔钱|支出|到账|[交付缴](?:款|房租|学费)')
 _MONTH = r'本月|这个月|下个?月|下下个?月'
 _DATE_CHANGE = r'提前到|提前至|推迟到|推迟至|延后到|延至|改到|改为|改成|调整到|调整为'
 _DATE = re.compile(r'(?:(?:(\d{4})年)?(' + _DIGITS + r')月|(' + _MONTH + r'))?(' + _DIGITS + r')[日号]')
@@ -113,6 +113,16 @@ def _parse(message, day, old):
     for clause in filter(None, (s.strip() for s in _SPLIT.split(text))):
         clause = re.sub(r'^(?:请帮我推荐理财产品|帮我推荐理财|请推荐理财|推荐理财)[：: ]*', '', clause)
         if not clause:
+            continue
+        expense = re.fullmatch(r'(.+?)(?:要|需要)?[交付缴](学费|房租|房款|医疗费|装修款)', clause)
+        if expense:
+            dated = _date_terms(expense[1], day, terms.get('month'))
+            if dated:
+                terms.update(dated, liquidity='固定日期', fund_purpose=expense[2])
+                continue
+        if re.fullmatch(r'(?:想|希望)?(?:比较)?稳(?:一点|一些|点)(?:、?到时候能取出的产品)?', clause):
+            # A preference for lower risk is not permission to lose principal.
+            terms['priority'] = '风险优先'
             continue
         if _RELAX_SAME_DAY.fullmatch(clause.removeprefix('我')):
             terms.pop('same_day', None)
@@ -328,6 +338,11 @@ def account_query(message):
 
 
 def handle(message, reference, owner, read, read_day, read_clock):
+    return wealth_plans.with_public_plan(wealth_plans.handle(
+        message, reference, owner, read, read_day, read_clock, _handle))
+
+
+def _handle(message, reference, owner, read, read_day, read_clock):
     reference = reference if reference.get('owner') == owner else {}
     old = reference.get('spending_request', {})
     if not old and reference.get('rows') and not reference.get('fixed'):
@@ -471,7 +486,7 @@ def handle(message, reference, owner, read, read_day, read_clock):
     active = bool(old.get('asking'))
     explicit_choice = wealth_qa.requested_preference(message) if old else None
     starts = (_SPENDING.search(message) and re.search(r'下个?月|本月|这个月|月底|[月日号]|\d{4}-\d{2}-\d{2}', message)
-              and (old or re.search(r'理财|投资|费率|费用(?:尽量低|优先|越低越好)', message))
+              and (old or re.search(r'理财|投资|比较|稳一点|费率|费用(?:尽量低|优先|越低越好)', message))
               and not re.search(r'为什么|为何|推荐理由', message))
     reserve_input = any(_EARLY_CASH.fullmatch(s.strip()) or s.strip() in _NO_RESERVE
                         or re.match(r'预留(?:改成|改为|调整到)', s.strip()) for s in _SPLIT.split(message))
@@ -592,6 +607,12 @@ def handle(message, reference, owner, read, read_day, read_clock):
         return ask('还需要确认「'+'、'.join(unknown)+'」的含义。请按实际情况补充说明。', terms, old.get('asking','clarify'))
     if proposed and not confirming_date and terms.get('need_on') != (reference.get('before_adjustment') or old).get('need_on'):
         return wealth_dates.reply(reference, '请单独选定并确认新的用钱日期。其他条件如需调整，可以另行说明。')
+    return screen_terms(terms, reference, owner, result, day, ask)
+
+
+def screen_terms(terms, reference, owner, result, day, ask):
+    """Shared deterministic comparison after text/model candidate validation."""
+    data = result['data']
     fixed = terms.get('liquidity','固定日期') == '固定日期'
     if fixed and not terms.get('need_on'):
         month = date.fromisoformat(terms['month']).strftime('%Y年%m月') if terms.get('month') else ''
@@ -605,7 +626,7 @@ def handle(message, reference, owner, read, read_day, read_clock):
         return ask(f'{prefix}{month}具体哪一天要用这笔钱？', terms, 'need_on')
     profile = data['profile']['answers'] if data.get('profile_valid') else {}
     answers = {**profile, **{k:v for k,v in terms.items() if k not in (
-        'asking','month','purchase_at','redeem_time','redeem_days','redeem_slots','redeem_exceptions','cash_reserve')}}
+        'asking','month','purchase_at','redeem_time','redeem_days','redeem_slots','redeem_exceptions','cash_reserve','fund_purpose')}}
     if fixed:
         answers.update(liquidity='固定日期', horizon_days=(date.fromisoformat(terms['need_on'])-day).days)
     if fixed and answers['horizon_days'] <= 0:

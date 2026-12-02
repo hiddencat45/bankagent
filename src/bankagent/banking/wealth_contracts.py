@@ -42,12 +42,20 @@ def lookup_terms(product, question):
     contract = contract_for(product)
     if contract is None:
         return '此份额的渠道条款尚待核实。'
+    question = question.replace('星期五', '周五').replace('礼拜五', '周五').replace('星期六', '周末').replace('周六', '周末')
     matches = retrieve_passages(product, question)
     if not matches:
         return '当前可查询风险、费用、起购门槛、持有期、申赎时间和到账规则。'
     lines = [f"{contract['channel']}代销 · {product['code']} · {contract['version_label']} {contract['version']}"]
     if '周五' in question and '周末' in question and '赎回' in question:
-        lines.append('按普通赎回规则，周五提交后需等后续交易日确认，因此不能按当周周末已经到账安排支出。')
+        if contract.get('cash_days_after_confirmation') is None:
+            lines.append('缺少该渠道到个人账户的到账时限，不能确定周末是否可用。管理人划款不等于个人实际到账。')
+        elif contract.get('confirmation_days', 0) > 0:
+            lines.append('按普通赎回规则，周五提交后需等后续交易日确认，因此不能按当周周末已经到账安排支出。'
+                         '下班后的具体时刻不改变这一结论；若要计算后续哪天可用，还需明确申请日期和时刻。')
+        else:
+            lines.append('仅凭当前资料不能确定周末是否可用，需核对具体申请日期、时刻及渠道到账安排。')
+        lines.append('申请提交、份额确认、管理人划款与个人实际到账是不同阶段。以下为普通赎回条款，不代表实际入账状态。')
     lines.extend(f"{p['locator']}　{p['text']}" for p in matches.values())
     return '\n'.join(lines)
 

@@ -35,10 +35,11 @@ DEMO_CUSTOMERS = {
 
 
 class Service:
-    def __init__(self, *, clock=None, authenticate=None, candidate_model=None,
+    def __init__(self, *, clock=None, analysis_clock=None, authenticate=None, candidate_model=None,
                  registry=None, phraser=None, query_model=None, database_path=None, allow_demo_customers=False):
         # 固定业务参考日，挑战仍随真实经过时间过期。
         started = datetime.now(SG_TZ)
+        self.analysis_clock = analysis_clock or clock or (lambda: datetime.now(SG_TZ))
         reference = datetime.combine(REFERENCE_DATE, datetime.min.time(), SG_TZ).replace(hour=12)
         if database_path is not None and clock is None:
             from bankagent.banking.storage import SQLiteStore
@@ -58,6 +59,7 @@ class Service:
         self.challenge_by_thread = {}
         self.saver = InMemorySaver()
         self.runtime = BankAgentRuntime(challenges=self.challenges, clock=self.clock,
+                                        analysis_clock=self.analysis_clock,
                                         candidate_model=self.candidate_model, registry=registry,
                                         phraser=phraser, query_model=query_model)
         self.graph = build_graph(self.runtime, checkpointer=self.saver)
@@ -260,11 +262,11 @@ class Service:
             yield frame('done', status_value='FAILED')
 
 
-def create_app(*, demo=False, clock=None, authenticate=None, candidate_model=None,
+def create_app(*, demo=False, clock=None, analysis_clock=None, authenticate=None, candidate_model=None,
                registry=None, allow_lan=False, phraser=None, query_model=None, database_path=None, local_login=False):
     if local_login and (demo or not database_path or allow_lan):
         raise ValueError('Local login requires a persistent local non-demo service')
-    service = Service(clock=clock, authenticate=authenticate,
+    service = Service(clock=clock, analysis_clock=analysis_clock, authenticate=authenticate,
                       candidate_model=candidate_model, registry=registry, phraser=phraser, query_model=query_model,
                       database_path=database_path, allow_demo_customers=demo and not allow_lan)
     app = FastAPI(title='有度 · 本地银行 Demo')

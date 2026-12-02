@@ -36,7 +36,7 @@ class Correction(BaseModel):
 
 def install_statements(app, service, store):
     ledger = StatementLedger(store)
-    domain = StatementTools(ledger, service.clock)
+    domain = StatementTools(ledger, service.analysis_clock)
     service.runtime.statement_tools = domain
     service.statement_ledger = ledger
     if service.runtime.query_agent:
@@ -92,7 +92,7 @@ def install_statements(app, service, store):
     def query(request: Request, filters: Filters):
         current = owner(request)
         try:
-            return analyze(*ledger.read(current.user_id, current.account_id), filters, service.clock().date())
+            return analyze(*ledger.read(current.user_id, current.account_id), filters, service.analysis_clock().date())
         except ValueError:
             raise ApiError('STATEMENT_QUERY_INVALID', '请核对日期范围。', 400) from None
 

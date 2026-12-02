@@ -73,6 +73,10 @@ _TOOL = {'type': 'function', 'function': {
 
 
 def receipt_context(state):
+    reference = state.get('wealth_reference') or {}
+    if (state.get('intent') == 'WEALTH_REQUEST' and reference.get('plans')
+            and (state.get('result') or {}).get('operation') == 'RECOMMEND_WEALTH'):
+        return reference
     receipts = state.get('query_results') or []
     for result in reversed([*receipts, state.get('result') or {}]):
         if result.get('operation') != 'RECOMMEND_WEALTH' or result.get('status') != 'COMPLETED':
@@ -117,6 +121,9 @@ def receipt_context(state):
             context['spending_request'] = terms
         if data.get('no_match'):
             context['no_match'] = data['no_match']
+        for key in ('plans', 'active_plan', 'plan_mode'):
+            if key in reference:
+                context[key] = reference[key]
         return context
     return None
 
@@ -285,7 +292,7 @@ def compare_contracts(reference, codes, question):
 
 def followup(message, reference, model):
     """Return None for a new task. Ordinals refer to displayed ranks, never catalog order."""
-    if not reference or not reference['rows'] or _NEW_TASK.search(message):
+    if not reference or not reference.get('rows') or _NEW_TASK.search(message):
         return None
     rows = {code: row for code, row in reference['rows'].items() if code in PRODUCT_BY_CODE}
     if not rows:
