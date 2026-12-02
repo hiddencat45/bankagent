@@ -1,5 +1,6 @@
 """Main-Agent tool observations, amount confirmation and independent plans."""
 from copy import deepcopy
+import json
 
 from test_api_http import chat, login, result
 from test_query_loop import Scripted, call, answer
@@ -27,6 +28,10 @@ def test_tool_plan_confirms_amount_then_compares_and_trials_without_bank_write(t
         data = result(confirmed)['data']
         assert data['request_answers']['budget_minor'] == 500000
         assert data['plan_context']['current']['conditions']['fund_purpose'] == '学费'
+        assert any(row['timeline']['paths'] for row in data['recommendations'])
+        observed = json.loads(next(m['content'] for m in reversed(model.requests[-1]) if m['role'] == 'tool'))
+        assert all('timeline' not in row and 'comparison_metrics' not in row for row in observed['data']['recommendations'])
+        assert observed['data']['recommendations'][0]['reasons'] == data['recommendations'][0]['reasons']
         before = deepcopy(reference(c, confirmed)['plans']['P1']['current'])
         trial = chat(c, auth, thread_id=thread, message='学费如果提前五天交，这两套安排有什么差异？')
         book = reference(c, trial)['plans']['P1']

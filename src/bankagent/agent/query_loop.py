@@ -8,7 +8,7 @@ from datetime import timedelta
 from bankagent.banking import bank_backend
 from bankagent.agent.scenarios import bills, REGISTRY
 from bankagent.agent import wealth_interview
-from bankagent.agent.wealth_tools import WealthTools, TOOLS as WEALTH_TOOLS, context_view
+from bankagent.agent.wealth_tools import WealthTools, TOOLS as WEALTH_TOOLS, context_view, model_observation
 
 
 def _tool(name, description, properties, required=()):
@@ -377,7 +377,8 @@ class QueryAgent:
                     wealth_ref = wealth_outcome.get('wealth_reference', wealth_ref)
                     result = wealth_outcome['result']
                     results.append(result)
-                    messages.append({'role': 'tool', 'tool_call_id': call_id, 'content': json.dumps(result, ensure_ascii=False)})
+                    messages.append({'role': 'tool', 'tool_call_id': call_id,
+                                     'content': json.dumps(model_observation(result), ensure_ascii=False)})
                     if outcome['status'] != 'COMPLETED':
                         self._tasks.pop(key, None)
                         return {**wealth_outcome, 'query_results': results}

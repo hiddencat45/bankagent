@@ -66,6 +66,9 @@ def test_desktop_product_question_plan_trial_and_adoption(tmp_path, monkeypatch)
         assert panel.context['mode'] == 'trial'
         assert panel.context['current']['conditions']['need_on'] == '2026-12-20'
         assert panel.context['trial']['conditions']['need_on'] == '2026-12-15'
+        panel.charts.select_code('5811225439')
+        assert panel.charts.timeline.data['deadline'] == '2026-12-15'
+        assert panel.charts.timeline.data['paths']
         assert len(panel.rows) > 0 and panel.card_box.count() > 0
         assert any('临时试算；当前已确认方案未改变' in label.text()
                    for label in window.conversation.findChildren(QLabel))
@@ -76,6 +79,8 @@ def test_desktop_product_question_plan_trial_and_adoption(tmp_path, monkeypatch)
         assert window.wealth_page.plan_tab.isChecked() and panel.isVisible()
         assert panel.historical and panel.view == 'current'
         assert panel.context['current']['conditions']['need_on'] == '2026-12-20'
+        panel.charts.select_code('5811225439')
+        assert panel.charts.timeline.data['deadline'] == '2026-12-20'
         assert not panel.edit.isEnabled() and not panel.adopt.isEnabled()
         panel.return_latest.click()
         assert not panel.historical and panel.view == 'trial' and panel.adopt.isEnabled()
@@ -94,6 +99,12 @@ def test_desktop_product_question_plan_trial_and_adoption(tmp_path, monkeypatch)
         window.resize(1040, 720)
         for _ in range(8):
             app.processEvents()
+        assert window.main_scroll.horizontalScrollBar().maximum() == 0
+        panel.chart_toggle.click()
+        panel.charts.setCurrentIndex(1)
+        for _ in range(8):
+            app.processEvents()
+        assert panel.charts.isVisible()
         assert window.main_scroll.horizontalScrollBar().maximum() == 0
         first_card = panel.card_box.itemAt(0).widget()
         assert all(label.height() > 0 for label in first_card.findChildren(QLabel))
@@ -129,6 +140,7 @@ def test_desktop_product_question_plan_trial_and_adoption(tmp_path, monkeypatch)
         window.wealth_nav.click()
         window.wealth_page.plan_tab.click()
         assert panel.context is None and panel.latest_context is None
+        assert panel.charts.rows == [] and not panel.chart_toggle.isChecked()
         assert window.wealth_page.start_interview.isVisible()
     finally:
         if window:

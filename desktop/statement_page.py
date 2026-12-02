@@ -2,9 +2,10 @@
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QComboBox, QLineEdit, QTableWidget, QTableWidgetItem, QHeaderView, QAbstractItemView,
-    QProgressBar, QMessageBox, QInputDialog, QCheckBox)
+    QMessageBox, QInputDialog, QCheckBox, QScrollArea, QLayout)
 from bankagent.banking.statements import CATEGORIES
 from desktop.statements import money
+from desktop.analysis_views import StatementCharts
 
 
 def label(value, name=None):
@@ -30,7 +31,17 @@ class StatementPage(QWidget):
         self.filters = {'period':'全部', 'limit':50}
         self.offset = 0
         self.allowed = False
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.content = QWidget()
+        self.scroll.setWidget(self.content)
+        outer.addWidget(self.scroll)
+        layout = QVBoxLayout(self.content)
+        layout.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         layout.setContentsMargins(8,12,8,12)
         layout.setSpacing(16)
         header = QHBoxLayout()
@@ -82,12 +93,10 @@ class StatementPage(QWidget):
         self.plan_button.clicked.connect(lambda:self.ask_about(for_plan=True))
         layout.addWidget(self.plan_button, 0, Qt.AlignmentFlag.AlignLeft)
         content = QHBoxLayout()
-        self.chart = QWidget()
-        self.chart.setMaximumWidth(250)
-        self.chart_layout = QVBoxLayout(self.chart)
-        self.chart_layout.setContentsMargins(0,0,12,0)
-        self.chart_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
-        content.addWidget(self.chart,1)
+        self.chart = StatementCharts()
+        self.chart.setMinimumWidth(280)
+        self.chart.setMaximumWidth(420)
+        content.addWidget(self.chart,2)
         self.table = QTableWidget(0,6)
         self.table.setObjectName('statementTable')
         self.table.setHorizontalHeaderLabels(['日期','商户 / 商品','分类','收支','金额（元）','分类与地点依据'])
@@ -147,10 +156,7 @@ class StatementPage(QWidget):
         self.sync_controls()
 
     def clear_chart(self):
-        while self.chart_layout.count():
-            item = self.chart_layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+        self.chart.set_data({})
 
     def show_data(self, payload):
         self.overview, data = payload['overview'], payload['analysis']
@@ -177,17 +183,7 @@ class StatementPage(QWidget):
         selected_categories = self.filters.get('categories') or []
         self.category.setCurrentIndex(max(0,self.category.findData(selected_categories[0] if len(selected_categories)==1 else None)))
         self.merchant.setText(self.filters.get('merchant') or '')
-        self.clear_chart()
-        self.chart_layout.addWidget(label('消费分类','sectionTitle'))
-        largest = max((abs(r['amount_minor']) for r in data.get('by_category',[])),default=1) or 1
-        for row in data.get('by_category',[]):
-            self.chart_layout.addWidget(label(row['category']+'  ¥ '+money(row['amount_minor'])))
-            bar = QProgressBar()
-            bar.setRange(0,1000)
-            bar.setValue(max(0,row['amount_minor'])*1000//largest)
-            bar.setFixedHeight(6)
-            bar.setTextVisible(False)
-            self.chart_layout.addWidget(bar)
+        self.chart.set_data(data)
         for key,value in self.metrics.items():
             value.setText('¥ '+money(data[key]) if key in data else '—')
         rows = data.get('rows',[])

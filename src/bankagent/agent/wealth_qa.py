@@ -93,7 +93,8 @@ def receipt_context(state):
         for row in data['recommendations']:
             code = row['product_code']
             rows[code] = {k: row.get(k) for k in ('recommendation_rank', 'comparison_group', 'reasons',
-                          'recommendation_reasons', 'tradeoffs', 'match_status', 'other_conditions')}
+                          'recommendation_reasons', 'tradeoffs', 'match_status', 'other_conditions', 'timeline',
+                          'comparison_metrics')}
             rows[code]['source'] = products[code]['source']
             rows[code]['peer'] = next((doc['code'] for doc in row.get('ranking_sources', [])
                                        if doc['code'] != code), None)

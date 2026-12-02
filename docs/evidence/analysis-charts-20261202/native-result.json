@@ -1,0 +1,25 @@
+{
+  "platform": "windows",
+  "screenshots": [
+    "statement-trend.png",
+    "statement-negative.png",
+    "statement-narrow.png",
+    "chat-timeline.png",
+    "plan-trial-timeline.png",
+    "plan-unverified.png",
+    "plan-fees.png",
+    "plan-holding.png",
+    "plan-narrow.png",
+    "product-comparison.png",
+    "product-holding.png"
+  ],
+  "verified": [
+    "full-filter-trend",
+    "negative-category",
+    "snapshot-switch",
+    "unknown-cash",
+    "product-fees-holding",
+    "1040px-no-horizontal-overflow",
+    "no-order"
+  ]
+}

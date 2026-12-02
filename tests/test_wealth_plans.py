@@ -72,9 +72,14 @@ def test_trial_adoption_and_previous_receipts(tmp_path, trial_phrase):
         def ask(text):
             return chat(c, auth, thread_id=opening[0][1]['thread_id'], message=text)
         before = reference(c, opening)['plans']['P1']['current']
+        old_timeline = before['rows']['5811225439']['timeline']
+        assert old_timeline['deadline'] == '2026-12-20' and old_timeline['paths']
+        assert before['rows']['5811225439']['comparison_metrics']['regular_fee_bps'] == 52
         trial = ask(trial_phrase)
         book = reference(c, trial)['plans']['P1']
         assert book['current'] == before and book['trial']['spending_request']['need_on'] == '2026-12-15'
+        assert book['trial']['rows']['5811225439']['timeline']['deadline'] == '2026-12-15'
+        assert result(trial)['data']['plan_context']['current']['products']
         assert '临时试算' in message(trial) and '未改变' in message(trial)
         assert result(trial)['data']['needs_deadline'] == '2026-12-15'
         assert '2026-12-20' in message(ask('当前方案'))

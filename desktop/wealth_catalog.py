@@ -290,8 +290,13 @@ class ProductCards(QWidget):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         content = QWidget()
-        grid = QGridLayout(content)
-        for col, product in enumerate(p for p in self.products if p['code'] in self.chosen):
+        from desktop.analysis_views import ProductComparison
+        selected = [p for p in self.products if p['code'] in self.chosen]
+        content_box = QVBoxLayout(content)
+        content_box.addWidget(ProductComparison(selected))
+        grid = QGridLayout()
+        content_box.addLayout(grid)
+        for col, product in enumerate(selected):
             doc = contract_for(product)
             values = [product['short_name'], '份额 ' + product['code'],
                       f"管理人 R{product['issuer_risk']}", '持有要求：' + hold_label(product),
