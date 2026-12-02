@@ -114,7 +114,7 @@ class StatementLedger:
             finally:
                 self._close(conn)
 
-    def correct(self, owner, account, record_id, category, merchant_rule=False):
+    def correct(self, owner, account, record_id, category, merchant_rule=False, as_expense=None):
         if category not in CATEGORIES:
             raise ValueError('请选择支持的标准分类')
         scope = owner, account
@@ -127,6 +127,12 @@ class StatementLedger:
                     row = next((r for r in rows if r['record_id'] == record_id), None)
                     if row is None:
                         raise ValueError('该记录不存在或不属于当前账户')
+                    if as_expense is not None:
+                        if row['kind'] != 'TRANSFER' or row['direction'] != 'OUT':
+                            raise ValueError('只有支出转账可以确认消费用途')
+                        if as_expense and category in ('转账','收入','待确认'):
+                            raise ValueError('请先明确这笔转账的消费分类')
+                        row['expense_confirmed'] = as_expense
                     row.update(category=category, category_basis='单笔人工纠正', category_confidence='high')
                     self._save(conn, scope, row)
                     if merchant_rule:

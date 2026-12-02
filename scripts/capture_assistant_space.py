@@ -51,22 +51,21 @@ def run(output, visible=False, scale=None, width=1280, height=850):
             window = PreviewWindow(service.start(), startup_customer='zhang-wei')
             window.resize(width, height); window.show()
             wait(lambda: not window.busy and window.snapshot is not None)
-            root = window.centralWidget()
-            assert root.rect().contains(window.orb.geometry())
-            assert root.childAt(window.orb.geometry().center()) is window.orb
-            capture('overview')
-            QTest.mouseClick(window.orb, Qt.MouseButton.LeftButton); settle()
+            assert window.workspace.currentWidget() is window.assistant_box
+            assert window.home_nav.isVisible() and not window.orb.isVisible()
+            capture('home')
+            QTest.mouseClick(window.home_nav, Qt.MouseButton.LeftButton); settle()
             assert window.assistant_box.welcome.isVisible() and not window.orb.isVisible()
             window.assistant_box.shortcut_buttons[1].click()
-            assert window.input.text() == '我想转账' and not window.busy and not window.pending
+            assert window.input.text() == '最近钱花在哪里了' and not window.busy and not window.pending
             window.input.setText('先留一份\n未发送的草稿')
-            window.ai_close.click(); window.orb.click()
+            window.account_nav.click(); window.home_nav.click()
             assert window.input.text() == '先留一份\n未发送的草稿'
             window.input.clear(); capture('welcome')
             # Historical demo sender has the predefined payees; do not modify Zhang Wei's data.
-            window.ai_close.click(); window.choose_context('customer', 'primary')
+            window.account_nav.click(); window.choose_context('customer', 'primary')
             wait(lambda: not window.busy and window.snapshot and window.snapshot['current_customer_ref'] == 'primary')
-            window.orb.click(); window.input.setText('本月账单')
+            window.home_nav.click(); window.input.setText('本月账单')
             QTest.keyClick(window.input, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
             wait(lambda: not window.busy and '消费合计' in window.conversation.toPlainText())
             assert not window.assistant_box.welcome.isVisible()
@@ -77,7 +76,7 @@ def run(output, visible=False, scale=None, width=1280, height=850):
             assert window.pages.currentIndex() == 2 and window.bills_page.rows
             assert not window.assistant_box.isVisible()
             capture('bills')
-            window.orb.click(); assert window.conversation.toPlainText() == transcript
+            window.home_nav.click(); assert window.conversation.toPlainText() == transcript
             window.input.setText('给张伟转40元'); window.submit.click()
             wait(lambda: not window.busy and window.pending is not None)
             old = dict(window.pending)
@@ -93,7 +92,7 @@ def run(output, visible=False, scale=None, width=1280, height=850):
                 bounds = control.rect().translated(control.mapTo(panel, QPoint(0, 0)))
                 assert panel.rect().contains(bounds), 'Confirmation action is clipped'
                 assert not scroll_bounds.intersects(bounds), f'Fixed actions overlap scrolling explanation: {scroll_bounds}, {bounds}'
-            window.ai_close.click(); window.orb.click()
+            window.account_nav.click(); window.home_nav.click()
             assert window.pending == old
             assert window.balance_value.text() == '¥ 5,000.00'
             window.edit.click()
@@ -107,14 +106,14 @@ def run(output, visible=False, scale=None, width=1280, height=850):
                 assert exc.code == 409
             window.amount.setText('30'); window.prepare_transfer.click()
             wait(lambda: not window.busy and window.pending is not None)
-            window.orb.click(); window.approve.click()
+            window.home_nav.click(); window.approve.click()
             wait(lambda: not window.busy and window.pending is None and window.balance_value.text() == '¥ 4,970.00')
             capture('receipt')
             links = [b for b in window.conversation.findChildren(QPushButton) if b.text().startswith('查看相关交易')]
             links[-1].click(); settle()
             assert window.bills_page.table.currentRow() >= 0
             assert window.bills_page.rows[window.bills_page.page*20 + window.bills_page.table.currentRow()]['amount_minor'] == 3000
-            window.orb.click(); window.send('给张伟转20元')
+            window.home_nav.click(); window.send('给张伟转20元')
             wait(lambda: not window.busy and window.pending is not None)
             window.reject.click(); wait(lambda: not window.busy and window.pending is None)
             assert window.balance_value.text() == '¥ 4,970.00'

@@ -31,6 +31,7 @@ class Correction(BaseModel):
     record_id: str
     category: str
     merchant_rule: bool = False
+    as_expense: bool | None = None
 
 
 def install_statements(app, service, store):

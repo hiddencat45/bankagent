@@ -54,9 +54,6 @@ class AssistantSpace(QFrame):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(20, 14, 20, 14)
         header = QHBoxLayout()
-        mark = QLabel(); mark.setPixmap(icon('brand', 28).pixmap(28, 28)); header.addWidget(mark)
-        brand = QLabel('来财'); brand.setObjectName('brand')
-        header.addWidget(brand)
         self.context = QLabel(); self.context.setObjectName('muted')
         self.context.setWordWrap(True)
         header.addStretch(1)
@@ -70,17 +67,21 @@ class AssistantSpace(QFrame):
         self.top_space = QWidget(); self.column.addWidget(self.top_space, 1)
         self.welcome = QWidget(); welcome = QVBoxLayout(self.welcome)
         title = QLabel('今天想了解什么？'); title.setObjectName('welcomeTitle'); title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        subtitle = QLabel('你可以查余额、看账单，也可以比较理财产品。')
+        subtitle = QLabel('拖入账单了解收支，也可以直接问理财产品和用钱安排。')
         subtitle.setObjectName('muted'); subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter); subtitle.setWordWrap(True)
         welcome.addWidget(title); welcome.addWidget(subtitle); self.column.addWidget(self.welcome)
+        self.dataset_hint = QLabel('还没有导入账单')
+        self.dataset_hint.setObjectName('datasetHint')
+        self.dataset_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        welcome.addWidget(self.dataset_hint,0,Qt.AlignmentFlag.AlignHCenter)
         self.column.addWidget(owner.conversation, 1)
         self.confirm_scroll = QScrollArea(); self.confirm_scroll.setWidgetResizable(True)
         self.confirm_scroll.setMaximumHeight(270); self.confirm_scroll.setMinimumHeight(240)
         self.column.addWidget(self.confirm_scroll)
         self.shortcuts = QWidget(); shortcuts = QHBoxLayout(self.shortcuts); shortcuts.addStretch()
         self.shortcut_buttons = []
-        for kind, label, prompt in [('ledger', '查看账单', '查看本月账单'),
-                              ('transfer', '转一笔钱', '我想转账'),
+        for kind, label, prompt in [('ledger', '分析我的账单', '查看导入账单'),
+                              ('overview', '最近钱花在哪', '最近钱花在哪里了'),
                               ('card', '比较理财产品', '帮我推荐理财产品')]:
             button = QPushButton(label); button.setObjectName('suggestion')
             button.setIcon(icon(kind))
@@ -121,7 +122,8 @@ class AssistantSpace(QFrame):
         owner.conversation.setMinimumHeight(40 if owner.pending else 140)
         owner.input.setFixedHeight(48 if owner.pending else 58 if active else 92)
         customer = owner.current_customer.text().removeprefix('当前演示客户：')
-        self.context.setText('本地模拟 · ' + owner.mode + '  /  ' + customer + ' · ' + owner.context_account.text())
+        mode = '在线 Agent' if owner.mode == '真实模型' else '离线演示 · 有限规则' if owner.mode == '离线规则' else owner.mode
+        self.context.setText(mode + '  /  ' + customer + ' · ' + owner.context_account.text())
         self.feedback.setText('正在处理，请稍候…' if owner.busy else
                               '结果待核对，请使用原操作的核对按钮。' if owner.uncertain else
                               '请核对下方操作；批准前不会执行。' if owner.pending else
