@@ -95,6 +95,7 @@ def run(output,visible=False,live_model=False):
             page.questionnaire.next.click();assert page.save.isVisible()
             assert page.questionnaire.grab().save(str(output/'questionnaire.png'))
             page.save.click();approve()
+            page.simulation_toggle.setChecked(True)
             page.tabs.setCurrentIndex(0);capture('products')
             if live_model:
                 w.toggle_assistant(True)

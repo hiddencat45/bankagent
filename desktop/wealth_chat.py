@@ -52,7 +52,7 @@ def render(chat, receipt, thread=None):
         text('资金计划 '+context['plan_id']+(' · 临时试算，当前方案未改变' if context['mode']=='trial' else ' · 当前方案'), 'wealthChatTitle')
         text(condition_text(selected))
         text('计算基准日 '+str(selected.get('computed_on'))+' · 用户确认的比较金额；未创建订单', 'wealthChatCaption')
-        action('查看完整资金计划 →', 'products')
+        action('查看完整资金计划 →', 'plan')
     if domain:
         text('条款依据' if operation == 'WEALTH_TERMS' else '资金计划核对', 'wealthChatName')
         if operation == 'WEALTH_TERMS':
