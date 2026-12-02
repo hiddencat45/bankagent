@@ -10,7 +10,7 @@ from test_api_http import chat, login, result
 from test_personal_statements import upload, commit, query, client as statement_client
 from test_query_loop import Scripted, call, answer
 from test_wealth_tools import ANSWERS
-from test_wealth_plans import reference
+from test_wealth_plans import reference, prepared
 from test_wealth_request import client, message
 
 
@@ -112,6 +112,60 @@ def test_category_proposal_requires_confirmation_and_rejects_stale_version(tmp_p
         rejected=api.post('/bank/statements/category',headers=auth,json=payload)
         assert rejected.status_code==400 and '数据已变化' in rejected.json()['message']
         assert query(api,auth)['dataset_version']==after['dataset_version']
+
+
+def test_viewing_confirmed_plan_preserves_other_unconfirmed_draft(tmp_path):
+    travel={**ANSWERS,'budget':'3000','fund_purpose':'旅游'}
+    model=Scripted(call('wealth_plan',{'answers':ANSWERS}),
+                   call('wealth_plan',{}),answer(),
+                   call('wealth_plan',{'action':'new','answers':travel}),
+                   call('wealth_plan',{'plan_id':'P1','action':'current'}),answer())
+    with client(tmp_path,model) as api:
+        auth=login(api)
+        opening=chat(api,auth,message='请比较这笔学费安排')
+        thread=opening[0][1]['thread_id']
+        chat(api,auth,thread_id=thread,message='确认金额')
+        second=chat(api,auth,thread_id=thread,message='另建一笔三千元旅游预算，其他条件相同')
+        draft=reference(api,second)['draft_plans']['P2']
+        viewed=chat(api,auth,thread_id=thread,message='查看P1当前方案')
+        assert reference(api,viewed)['draft_plans']['P2']==draft
+
+
+def test_legacy_plan_actions_reserve_draft_ids_and_resume_the_right_amount(tmp_path):
+    travel={**ANSWERS,'budget':'3000','fund_purpose':'旅游'}
+    model=Scripted(call('wealth_plan',{'action':'new','answers':travel}),
+                   call('wealth_plan',{'plan_id':'P1','action':'current'}),answer(),
+                   call('wealth_plan',{'plan_id':'P2'}),
+                   call('wealth_plan',{}),answer())
+    with client(tmp_path,model) as api:
+        auth=prepared(api)
+        opening=chat(api,auth,message='预算5000元，12月20日交学费，费用尽量低')
+        thread=opening[0][1]['thread_id']
+        def ask(text):
+            return chat(api,auth,thread_id=thread,message=text)
+        first=reference(api,opening)['plans']['P1']['current']
+        second=ask('另建一笔三千元旅游预算，其他条件相同')
+        draft=reference(api,second)['draft_plans']['P2']
+        ask('查看P1当前方案')
+        for text in ('当前方案','如果改成12月15日要用呢','取消试算','切换到P1'):
+            viewed=ask(text)
+            assert reference(api,viewed)['draft_plans']['P2']==draft
+            assert reference(api,viewed)['plans']['P1']['current']==first
+        ask('如果改成12月15日要用呢')
+        adopted=reference(api,ask('采用试算方案'))
+        assert adopted['draft_plans']['P2']==draft
+        assert adopted['plans']['P1']['previous']==first
+        first=adopted['plans']['P1']['current']
+        third=ask('另外一笔计划：我有8000元，12月25日交房租，费用尽量低')
+        book=reference(api,third)
+        assert book['active_plan']=='P3' and set(book['plans'])=={'P1','P3'}
+        assert book['draft_plans']['P2']==draft
+        resumed=ask('切换到P2')
+        assert '3,000' in message(resumed) and '确认金额' in message(resumed)
+        accepted=reference(api,ask('确认金额'))
+        assert accepted['plans']['P2']['current']['spending_request']['budget_minor']==300000
+        assert accepted['plans']['P1']['current']==first
+        assert accepted['plans']['P3']==book['plans']['P3']
 
 
 def test_reset_preserves_personal_data_and_rebinds_tools_and_analysis_clock():

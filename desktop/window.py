@@ -195,7 +195,8 @@ class BankWindow(QMainWindow):
             except VerificationRejected as exc:
                 kind_result, result = 'verification_rejected', str(exc)
             except ValueError as exc:
-                if kind in {'statement_page', 'statement_changed', 'statement_report'}:
+                if kind in {'statement_page', 'statement_changed', 'statement_report',
+                            'statement_preview', 'statement_imported'}:
                     kind_result, result = 'statement_error', str(exc)
                 else:
                     kind_result = ('customer_error' if kind == 'customer' else

@@ -153,6 +153,7 @@ class WealthTools:
                     raise ValueError('尚无可查看或采用的对应方案。')
                 outcome = wealth_plans.handle(phrase, ref, owner, read, day, clock, wealth_request._handle)
                 outcome = self.guard_statement_change(outcome, ref, message, context, thread, statement_tools)
+                outcome = wealth_plans.with_public_plan(outcome)
                 if outcome is not None and not outcome.get('result'):
                     outcome = reply(outcome.get('wealth_reference', ref), outcome['response'], status=outcome['status'])
                 return wealth_plans.with_public_plan(outcome)
@@ -173,8 +174,7 @@ class WealthTools:
             key, plan, pending = None, {}, {}
             ref = {'owner': owner, 'plans': plans}
         if key is None:
-            reserved = {*plans, *drafts}
-            key = f"P{max((int(k[1:]) for k in reserved), default=0)+1}"
+            key = wealth_plans.next_plan_id(plans, drafts)
         ref.update(active_plan=key, draft_plans=drafts)
         current = plan.get('current')
         mode = 'trial' if request.action == 'trial' else pending.get('mode', 'current')

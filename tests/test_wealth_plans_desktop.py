@@ -68,7 +68,11 @@ def test_desktop_product_question_plan_trial_and_adoption(tmp_path, monkeypatch)
         panel.version.setCurrentIndex(panel.version.findData('previous'))
         assert '2026-12-20' in panel.summary.text()
         ask('查看当前方案', '2026-12-15')
+        assert panel.version.currentData() == 'current'
+        assert '2026-12-15' in panel.summary.text()
         ask('查看上一方案', '2026-12-20')
+        assert panel.version.currentData() == 'previous'
+        assert '2026-12-20' in panel.summary.text()
         ask('为什么推荐第一款？', '条款依据')
         ask('停止理财推荐', '已停止理财推荐')
         ask('查询余额', '账户余额')

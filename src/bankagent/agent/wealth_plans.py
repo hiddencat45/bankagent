@@ -17,6 +17,10 @@ _NEW = re.compile(r'^(?:(?:新增|新建|再建)(?:一笔|一个)?|另外一笔)
 _ADOPT = re.compile(r'^(?:那)?(?:就按|采用|确认采用|确定采用|按)(.+?)(?:吧|执行|来比较)?$')
 
 
+def next_plan_id(plans, drafts):
+    return f"P{max((int(key[1:]) for key in {*plans, *drafts}), default=0)+1}"
+
+
 def difference(before, after):
     """JSON-compatible changes, using the exact old/new receipt and its evidence."""
     old, new = before['rows'], after['rows']
@@ -53,9 +57,10 @@ def inactive(reference):
     return {k: deepcopy(reference[k]) for k in ('owner', 'plans', 'active_plan') if k in reference} | {'plan_mode': 'current'}
 
 
-def _reply(reference, text, status='COMPLETED'):
+def _reply(reference, text, status='COMPLETED', *, view=None):
     return {'intent': 'WEALTH_EXPLANATION', 'status': status,
-            'wealth_reference': reference, 'response': text}
+            'wealth_reference': reference, 'response': text,
+            **({'plan_view': view} if view else {})}
 
 
 def _label(key, snapshot):
@@ -114,6 +119,7 @@ def handle(message, reference, owner, read, read_day, read_clock, screen):
     if direct is not None:
         return direct
     plans = reference.get('plans', {})
+    drafts = reference.get('draft_plans', {})
     key = reference.get('active_plan')
     plan = plans.get(key, {})
     current, trial = plan.get('current'), plan.get('trial')
@@ -122,6 +128,10 @@ def handle(message, reference, owner, read, read_day, read_clock, screen):
     switch = re.fullmatch(r'(?:切换到|查看|回到)(P\d+|.+?)(?:计划|方案)?', text)
     if (switch and (re.fullmatch(r'P\d+', switch[1]) or text.endswith(('计划', '方案')))
             and text not in ('查看当前方案', '查看原方案', '查看上一方案')):
+        if any(key == switch[1] or draft.get('terms', {}).get('fund_purpose') == switch[1]
+               for key, draft in drafts.items()):
+            # Pending amounts are resumed by the typed tool's confirmation flow.
+            return None
         chosen = [k for k,p in plans.items() if k == switch[1] or
                   p.get('current', {}).get('spending_request', {}).get('fund_purpose') == switch[1]]
         if len(chosen) != 1:
@@ -130,25 +140,28 @@ def handle(message, reference, owner, read, read_day, read_clock, screen):
         snapshot = plans[key].get('current')
         if not snapshot:
             return _reply(reference, '这笔计划还缺少比较条件。', 'NEEDS_CLARIFICATION')
-        restored = {**deepcopy(snapshot), 'plans': plans, 'active_plan': key, 'plan_mode': 'current'}
-        return _reply(restored, '已切回当前已确认方案。\n' + _label(key, snapshot))
+        restored = {**deepcopy(snapshot), 'plans': plans, 'draft_plans': drafts,
+                    'active_plan': key, 'plan_mode': 'current'}
+        return _reply(restored, '已切回当前已确认方案。\n' + _label(key, snapshot), view='current')
     if current and text in ('当前方案', '查看当前方案', '原方案', '查看原方案', '上一方案', '查看上一方案', '取消试算', '放弃试算'):
         if '上一' in text:
             previous = plan.get('previous')
             return _reply(reference, '尚无上一已确认方案。' if not previous else
                           '上一已确认方案（历史结果，未切换当前方案）：\n' + _label(key, previous)
-                          + '\n与当前方案的变化：\n' + _changes_text(difference(previous, current)))
+                          + '\n与当前方案的变化：\n' + _changes_text(difference(previous, current)),
+                          view='previous' if previous else 'current')
         if '试算' in text:
             plan.pop('trial', None)
-        restored = {**deepcopy(current), 'plans': plans, 'active_plan': key, 'plan_mode': 'current'}
-        return _reply(restored, '当前已确认方案保持不变。\n' + _label(key, current))
+        restored = {**deepcopy(current), 'plans': plans, 'draft_plans': drafts,
+                    'active_plan': key, 'plan_mode': 'current'}
+        return _reply(restored, '当前已确认方案保持不变。\n' + _label(key, current), view='current')
     hypothetical = _HYPOTHETICAL.match(text)
     adoption = _ADOPT.fullmatch(text) if trial else None
     if hypothetical:
         if not current:
             return _reply(reference, '请先说明这笔资金的金额和用钱日期，再比较调整后的方案。', 'NEEDS_CLARIFICATION')
         text = text[hypothetical.end():].strip(' ，,').removesuffix('呢')
-        reference = {**deepcopy(current), 'plans': plans, 'active_plan': key}
+        reference = {**deepcopy(current), 'plans': plans, 'draft_plans': drafts, 'active_plan': key}
         mode = 'trial'
     elif adoption:
         value = adoption[1]
@@ -160,13 +173,13 @@ def handle(message, reference, owner, read, read_day, read_clock, screen):
             pass
         if value not in ('试算方案', '这个方案', '新方案') and date_terms.get('need_on') != trial['spending_request'].get('need_on'):
             return _reply(reference, '请明确采用试算中的日期，或重新试算其他日期。', 'NEEDS_CLARIFICATION')
-        reference = {**deepcopy(trial), 'plans': plans, 'active_plan': key}
+        reference = {**deepcopy(trial), 'plans': plans, 'draft_plans': drafts, 'active_plan': key}
         # Rerun with the current authenticated business day/data, never adopt stale rows.
         text = '用钱日期改为' + trial['spending_request']['need_on']
         mode = 'adopt'
     elif new_plan:
-        key = f'P{len(plans) + 1}'
-        reference = {'owner': owner, 'rows': {}}
+        key = next_plan_id(plans, drafts)
+        reference = {'owner': owner, 'rows': {}, 'draft_plans': drafts}
         text = text[new_plan.end():]
         if not re.search(r'理财|比较|费[用率]', text):
             text = '推荐理财：' + text
@@ -174,7 +187,7 @@ def handle(message, reference, owner, read, read_day, read_clock, screen):
     elif trial and not reference.get('spending_request', {}).get('asking') and not reference.get('date_preview'):
         # A new explicit instruction applies to the current plan, not silently to a trial.
         if re.match(r'用钱日期|预算|金额|改成|改为|提前到|推迟到', text):
-            reference = {**deepcopy(current), 'plans': plans, 'active_plan': key}
+            reference = {**deepcopy(current), 'plans': plans, 'draft_plans': drafts, 'active_plan': key}
             mode = 'current'
     outcome = screen(text, reference, owner, read, read_day, read_clock)
     if outcome is None:
@@ -208,7 +221,7 @@ def record_outcome(outcome, reference, owner, key, plans, plan, current, mode, t
         doc = contract_for(PRODUCT_BY_CODE[code])
         if doc:
             row.update(channel=doc['channel'], version=doc['version'])
-    key = key or f'P{len(plans) + 1}'
+    key = key or next_plan_id(plans, reference.get('draft_plans', {}))
     changes = difference(current, snapshot) if current else []
     if mode == 'trial':
         plan['trial'] = snapshot
@@ -251,9 +264,10 @@ def with_public_plan(outcome):
     ref = outcome.get('wealth_reference') or {}
     key = ref.get('active_plan')
     plan = ref.get('plans', {}).get(key)
-    if not plan or not plan.get('current') or not outcome.get('result'):
+    if not plan or not plan.get('current') or not (outcome.get('result') or outcome.get('plan_view')):
         return outcome
     context = {'plan_id': key, 'mode': ref.get('plan_mode', 'current'),
+               **({'view': outcome['plan_view']} if outcome.get('plan_view') else {}),
                **{label: public_snapshot(plan.get(label)) for label in ('current', 'trial', 'previous')},
                'changes': deepcopy(plan.get('changes', []))}
     result = deepcopy(outcome.get('result') or {'operation': 'WEALTH_PLAN', 'status': outcome['status'],
