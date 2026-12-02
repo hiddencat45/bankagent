@@ -33,6 +33,13 @@ def test_desktop_product_question_plan_trial_and_adoption(tmp_path, monkeypatch)
         before = window.client.wealth()
         original_thread = window.thread
         window.wealth_nav.click()
+        for _ in range(8):
+            app.processEvents()
+        catalog = window.wealth_page.products
+        assert catalog.cards[0].geometry().bottom() < catalog.previous.geometry().top()
+        for card in catalog.cards:
+            from PySide6.QtWidgets import QPushButton
+            assert all(b.height() >= 20 for b in card.findChildren(QPushButton))
         product_index = next(i for i,p in enumerate(window.wealth_page.data['products']) if p['code']=='5811225439')
         window.wealth_page.products.selectRow(product_index)
         window.wealth_page.ask_product.click()
@@ -59,19 +66,40 @@ def test_desktop_product_question_plan_trial_and_adoption(tmp_path, monkeypatch)
         assert panel.context['mode'] == 'trial'
         assert panel.context['current']['conditions']['need_on'] == '2026-12-20'
         assert panel.context['trial']['conditions']['need_on'] == '2026-12-15'
-        assert panel.table.rowCount() > 0
+        assert len(panel.rows) > 0 and panel.card_box.count() > 0
         assert any('临时试算；当前已确认方案未改变' in label.text()
                    for label in window.conversation.findChildren(QLabel))
+        window.wealth_page.show_section(False)
+        window.home_nav.click()
+        next(b for b in window.conversation.findChildren(QPushButton)
+             if b.text() == '查看完整资金计划 →').click()
+        assert window.wealth_page.plan_tab.isChecked() and panel.isVisible()
+        window.open_wealth_receipt('orders', {})
+        assert window.wealth_page.simulation_toggle.isChecked()
+        assert window.wealth_page.tabs.currentIndex() == 3 and window.wealth_page.orders.isVisible()
+        window.wealth_page.simulation_toggle.setChecked(False)
+        window.open_wealth_receipt('plan', {})
         window.conversation.grab().save(str(tmp_path/'trial.png'))
-        ask('就按15日', '上一已确认方案已保留')
+        window.wealth_nav.click()
+        assert panel.isVisible() and panel.adopt.isEnabled()
+        window.resize(1040, 720)
+        for _ in range(8):
+            app.processEvents()
+        assert window.main_scroll.horizontalScrollBar().maximum() == 0
+        first_card = panel.card_box.itemAt(0).widget()
+        assert all(label.height() > 0 for label in first_card.findChildren(QLabel))
+        assert all(first_card.rect().contains(button.geometry()) for button in first_card.findChildren(QPushButton))
+        panel.adopt.click()
+        settle()
+        assert '上一已确认方案已保留' in window.conversation.toPlainText()
         assert panel.context['previous']['conditions']['need_on'] == '2026-12-20'
-        panel.version.setCurrentIndex(panel.version.findData('previous'))
+        panel.versions.setCurrentIndex(next(i for i in range(panel.versions.count()) if panel.versions.tabData(i)=='previous'))
         assert '2026-12-20' in panel.summary.text()
         ask('查看当前方案', '2026-12-15')
-        assert panel.version.currentData() == 'current'
+        assert panel.view == 'current'
         assert '2026-12-15' in panel.summary.text()
         ask('查看上一方案', '2026-12-20')
-        assert panel.version.currentData() == 'previous'
+        assert panel.view == 'previous'
         assert '2026-12-20' in panel.summary.text()
         ask('为什么推荐第一款？', '条款依据')
         ask('停止理财推荐', '已停止理财推荐')

@@ -104,6 +104,7 @@ def test_wealth_controls_purchase_redeem_and_restart_view(tmp_path,monkeypatch):
         assert calls[-1]==('RECOMMEND_WEALTH',{}) and w.pending is None
         monkeypatch.setattr(w.client,'form',original)
         w.show_page(3);w.toggle_assistant(False)
+        page.simulation_toggle.setChecked(True)
         page.tabs.setCurrentIndex(0);page.products.selectRow(0);page.buy_amount.setText('100')
         page.buy.click();settle('申购金额：100.00元')
         wait(lambda:page.orders.rowCount()==1)

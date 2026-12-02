@@ -27,7 +27,7 @@ def test_browse_without_interview_until_explicit_personal_action(page):
     assert not p.questionnaire.isVisible() and not calls
     p.set_data(deepcopy(p.data),('alice','account-a2'));app.processEvents()
     assert not p.questionnaire.isVisible() and not p.interview_events
-    p.products.select_buttons[1].click();assert p.products.currentRow()==1
+    p.products.selectRow(1);assert p.products.currentRow()==1
     p.buy_amount.setText('100');p.buy.click();assert p.interview_events==['start'] and not calls
     p.compare.click();assert p.interview_events==['start','start'] and not calls
     p.edit_profile.click();assert p.questionnaire.isVisible() and not calls
@@ -53,16 +53,16 @@ def test_query_terms_from_the_selected_desktop_product(page, monkeypatch):
 
 def test_catalog_paging_preserves_product_identity_and_selection(page):
     p,app=page;p.questionnaire.reject();cards=p.products
-    assert cards.rowCount()==len(PRODUCTS) and cards.box.count()==6
+    assert cards.rowCount()==len(PRODUCTS) and cards.box.count()==cards.columns
     cards.next.click();app.processEvents()
-    assert cards.page==1 and cards.box.count()==min(len(PRODUCTS)-6,6)
-    cards.select_buttons[9].click()
+    assert cards.page==1 and cards.box.count()==cards.columns
+    cards.selectRow(9)
     assert cards.currentRow()==9 and PRODUCTS[9]['short_name'] in p.product_text.text()
     p.set_data(deepcopy(p.data),p.actor);app.processEvents()
-    assert cards.currentRow()==9 and cards.page==1
+    assert cards.currentRow()==9 and cards.page==9//cards.columns
     cards.previous.click();app.processEvents()
-    assert cards.page==0 and cards.currentRow()==9  # Browsing does not change purchase selection.
-    cards.select_buttons[0].click();assert cards.currentRow()==0
+    assert cards.page==9//cards.columns-1 and cards.currentRow()==9  # Browsing does not change purchase selection.
+    cards.selectRow(0);assert cards.currentRow()==0
 
 
 def test_two_step_form_requires_answers_and_emits_only_confirmation_request(page):

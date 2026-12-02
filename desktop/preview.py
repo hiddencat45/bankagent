@@ -177,6 +177,7 @@ class PreviewWindow(BankWindow):
         self.wealth_page.interview_requested.connect(self.start_wealth_interview)
         self.wealth_page.plan_requested.connect(lambda:self.ask_about_product('帮我准备一笔资金计划。'))
         self.wealth_page.product_question_requested.connect(self.ask_about_product)
+        self.wealth_page.plan_reply_requested.connect(self.send_wealth_reply)
         self.wealth_page.refresh_requested.connect(self.load_accounts)
         self.wealth_page.geometry_changed.connect(lambda: QTimer.singleShot(0, self.fit_page))
         self.wealth_page.tabs.currentChanged.connect(lambda: QTimer.singleShot(0, lambda: self.main_scroll.verticalScrollBar().setValue(0)))
@@ -485,6 +486,9 @@ class PreviewWindow(BankWindow):
         self.toggle_assistant(False)
         page = self.wealth_page
         self.show_page(3)
+        page.show_section(destination == 'plan')
+        if destination in ('profile', 'holdings', 'orders', 'order'):
+            page.simulation_toggle.setChecked(True)
         page.tabs.setCurrentIndex({'profile': 1, 'holdings': 2, 'orders': 3, 'order': 3}.get(destination, 0))
         if destination == 'profile':
             page.open_profile()
@@ -510,6 +514,9 @@ class PreviewWindow(BankWindow):
         from bankagent.banking.wealth import OPERATIONS
         if receipt['operation'] in OPERATIONS:
             self.show_page(3)
+            self.wealth_page.show_section(bool((receipt.get('data') or {}).get('plan_context')))
+            if (receipt.get('data') or {}).get('order'):
+                self.wealth_page.simulation_toggle.setChecked(True)
             self.wealth_page.tabs.setCurrentIndex(3 if (receipt.get('data') or {}).get('order') else 0)
             return
         if receipt['operation'] in {'QUERY_BILLS', 'TRANSFER', 'BATCH_TRANSFER', 'PAY_BY_CARD'}:

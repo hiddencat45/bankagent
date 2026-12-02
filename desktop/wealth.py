@@ -6,7 +6,8 @@ from desktop.client import money
 from bankagent.banking.wealth import STATES, NOTICE
 from bankagent.banking.wealth_contracts import lookup_terms, contract_for
 from desktop.wealth_plan import PlanPanel
-from desktop.wealth_widgets import ProductCards,ProfileDialog,WEALTH_STYLE,text
+from desktop.wealth_widgets import ProfileDialog,WEALTH_STYLE,text
+from desktop.wealth_catalog import ProductCards
 from desktop.wealth_disclosures import disclosure
 
 
@@ -38,17 +39,29 @@ class WealthPage(QWidget):
     product_question_requested=Signal(str)
     refresh_requested=Signal()
     geometry_changed=Signal()
+    plan_reply_requested=Signal(str)
     def __init__(self):
         super().__init__(); self.data=None; self.actor=None; self.profile_stamp=None; self.buttons=[]
         self.available=False;self.setStyleSheet(WEALTH_STYLE)
         layout=QVBoxLayout(self); layout.setContentsMargins(0,0,0,0); layout.setSpacing(14)
-        heading=QHBoxLayout(); title=text('理财推荐','title');heading.addWidget(title);heading.addWidget(text('公开产品资料','wealthTag'))
-        self.simulation_toggle=QPushButton('模拟执行演示');self.simulation_toggle.setCheckable(True);heading.addWidget(self.simulation_toggle)
+        heading=QHBoxLayout(); self.title=text('产品浏览','title');heading.addWidget(self.title)
+        self.simulation_toggle=QPushButton('模拟演示');self.simulation_toggle.setCheckable(True);heading.addWidget(self.simulation_toggle)
         heading.addStretch(); self.refresh=QPushButton('刷新理财'); self.refresh.clicked.connect(self.refresh_requested.emit); heading.addWidget(self.refresh)
         self.refresh.setToolTip('刷新模拟账户与订单；公开收益为已核验快照，不随此按钮实时更新。')
-        layout.addLayout(heading)
-        layout.addWidget(text('浏览产品、查阅条款，或按自己的需求比较。','wealthHint'))
-        self.plan_panel=PlanPanel();layout.addWidget(self.plan_panel)
+        self.heading_bar=QWidget();self.heading_bar.setLayout(heading);heading.setContentsMargins(0,0,0,0)
+        layout.addWidget(self.heading_bar)
+        self.subtitle=text('先了解产品，再按用钱安排比较。','wealthHint');layout.addWidget(self.subtitle)
+        sections=QHBoxLayout();self.browse_tab=QPushButton('产品浏览');self.plan_tab=QPushButton('我的资金计划')
+        for button in (self.browse_tab,self.plan_tab):
+            button.setCheckable(True);button.setObjectName('wealthSectionTab');sections.addWidget(button)
+        sections.addStretch();layout.addLayout(sections)
+        self.browse_tab.clicked.connect(lambda:self.show_section(False))
+        self.plan_tab.clicked.connect(lambda:self.show_section(True))
+        self.plan_panel=PlanPanel()
+        self.plan_panel.context_changed.connect(lambda:self.show_section(True))
+        self.plan_panel.geometry_changed.connect(self.geometry_changed.emit)
+        self.plan_panel.reply_requested.connect(self.plan_reply_requested.emit)
+        self.plan_panel.question_requested.connect(self.product_question_requested.emit)
         self.demo_assets=QWidget();assets=QHBoxLayout(self.demo_assets);assets.setSpacing(14);self.asset_values={}
         for key,title in [('available_minor','可用资金（元）'),('holdings_minor','模拟持仓'),('frozen_minor','申购冻结'),('waiting_minor','赎回待到账')]:
             card=QFrame();card.setObjectName('wealthHero' if key=='available_minor' else 'wealthPanel')
@@ -60,15 +73,22 @@ class WealthPage(QWidget):
         self.summary=text('正在读取当前账户…','wealthCaption');layout.addWidget(self.summary)
         self.summary.hide();self.simulation_toggle.toggled.connect(self.summary.setVisible)
         intro=QFrame();intro.setObjectName('wealthPanel');row=QHBoxLayout(intro);row.setContentsMargins(18,12,18,12)
-        self.profile_hint=text('完善需求后，为你解释每款产品为什么匹配或不匹配。','wealthHint');row.addWidget(self.profile_hint,1)
+        self.intro=intro
+        self.profile_hint=text('已有明确的用钱日期？','wealthName');row.addWidget(self.profile_hint,1)
         self.start_interview=self.button('按资金计划比较',self.plan_requested.emit);row.addWidget(self.start_interview)
         self.edit_profile=self.button('用表单修改',self.open_profile);row.addWidget(self.edit_profile);layout.addWidget(intro)
+        self.edit_profile.hide();self.simulation_toggle.toggled.connect(self.edit_profile.setVisible)
+        self.start_interview.setObjectName('primary')
+        layout.addWidget(self.plan_panel)
         self.tabs=QTabWidget(); layout.addWidget(self.tabs)
         catalog=QWidget(); c=QVBoxLayout(catalog); c.setAlignment(Qt.AlignmentFlag.AlignTop); c.setSpacing(12)
         self.products=ProductCards()
+        self.products.ask_requested.connect(lambda index:self.catalog_action(index,self.ask_selected))
+        self.products.detail_requested.connect(lambda index:self.catalog_action(index,self.show_product_detail))
         self.products.geometryChanged.connect(self.fit_tab)
         self.products.itemSelectionChanged.connect(self.product_detail); c.addWidget(self.products)
         selected=QFrame();selected.setObjectName('wealthPanel');selection=QVBoxLayout(selected);selection.setContentsMargins(18,14,18,14)
+        selected.hide();self.simulation_toggle.toggled.connect(selected.setVisible)
         detail_row=QHBoxLayout();self.product_text=text('请选择产品','wealthHint');detail_row.addWidget(self.product_text,1)
         self.details=self.button('产品详情 ↗',self.show_product_detail);detail_row.addWidget(self.details);selection.addLayout(detail_row)
         self.ask_product=self.button('问这款',self.ask_selected);detail_row.addWidget(self.ask_product)
@@ -77,8 +97,6 @@ class WealthPage(QWidget):
         self.buy.hide();self.buy_amount.hide()
         self.simulation_toggle.toggled.connect(self.buy.setVisible);self.simulation_toggle.toggled.connect(self.buy_amount.setVisible)
         self.compare=self.button('比较匹配结果',self.compare_products); actions.addWidget(self.compare);actions.addStretch();selection.addLayout(actions);c.addWidget(selected)
-        c.addWidget(text('历史业绩不代表未来收益。各产品统计区间不同，不按数值高低排名；收益资料核验于 2026-11-01，来源见产品详情。','wealthCaption'))
-        c.addWidget(text('真实产品公开资料 · 非保本；当前微众在售、销售评级、费率与到账安排待核实。','wealthCaption'))
         self.tabs.addTab(catalog,'产品浏览')
         self.questionnaire=ProfileDialog(self);self.fields=self.questionnaire.fields;self.save=self.questionnaire.save
         self.questionnaire.submitted.connect(lambda fields:self.requested.emit('SAVE_WEALTH_PROFILE',fields))
@@ -109,8 +127,32 @@ class WealthPage(QWidget):
         self.advance=self.button('准备推进日期',lambda:self.requested.emit('ADVANCE_WEALTH_DEMO',{'days':self.days.currentText()})); row.addWidget(self.advance);demo_layout.addLayout(row);o.addWidget(demo)
         self.tabs.addTab(orders,'模拟订单')
         self.feedback=label('选择产品可查看详情和条款。'); layout.addWidget(self.feedback)
+        self.feedback.hide()
+        self.simulation_toggle.toggled.connect(self.show_simulation)
         self.tabs.currentChanged.connect(self.fit_tab)
+        self.show_simulation(False)
+        self.show_section(False)
+
+    def show_section(self, plans):
+        self.browse_tab.setChecked(not plans);self.plan_tab.setChecked(plans)
+        self.plan_panel.setVisible(plans);self.tabs.setVisible(not plans)
+        self.title.setText('我的资金计划' if plans else '产品浏览')
+        self.intro.setVisible(not plans or self.plan_panel.context is None)
+        self.heading_bar.setVisible(not plans);self.subtitle.setVisible(not plans)
         self.fit_tab()
+
+    def show_simulation(self, shown):
+        self.feedback.setVisible(shown)
+        for i in range(1,self.tabs.count()):self.tabs.setTabVisible(i,shown)
+        self.tabs.tabBar().setVisible(shown)
+        if not shown:self.tabs.setCurrentIndex(0)
+        else:self.show_section(False)
+        self.fit_tab()
+
+    def catalog_action(self, index, action):
+        if not self.available:return
+        self.products.selectRow(index)
+        action()
 
     def ask_selected(self):
         i=self.products.currentRow()
@@ -142,11 +184,14 @@ class WealthPage(QWidget):
 
     def set_available(self,enabled):
         self.available=enabled
+        self.products.set_available(enabled and self.data is not None)
+        self.plan_panel.set_available(enabled)
         for w in self.buttons+[self.buy_amount,self.sell_units,self.event,self.days,*self.fields.values()]:w.setEnabled(enabled and self.data is not None)
 
     def clear(self):
         self.questionnaire.reject()
         self.plan_panel.clear()
+        self.show_section(False)
         self.data=None; self.actor=None; self.profile_stamp=None
         for w in (self.products,self.lots,self.orders):w.setRowCount(0)
         for w in (self.product_text,self.order_text,self.buy_amount,self.sell_units):w.clear()
@@ -159,13 +204,12 @@ class WealthPage(QWidget):
 
     def set_data(self,data,actor):
         if actor!=self.actor:self.clear()
-        selected=self.products.currentRow(); oid=self.selected_order().get('order_id') if self.selected_order() else None
+        oid=self.selected_order().get('order_id') if self.selected_order() else None
         self.actor=actor; self.data=data
         for key,value in self.asset_values.items():value.setText(money(data[key]))
         self.summary.setText(f"演示日期 {data['day']}  ·  模拟净值1元，不计收益、亏损与费用。")
         recommendations={r['product_code']:r for r in data['recommendations']}
         self.products.populate(data['products'],recommendations)
-        self.products.selectRow(max(0,selected))
         names={p['code']:p['short_name'] for p in data['products']}
         fill(self.lots,[(names[l['product_code']],money(l['units_minor']),money(l['redeemable_minor']),l['unlock_on']) for l in data['lots']])
         if data['lots']:self.lots.selectRow(0)
@@ -182,12 +226,12 @@ class WealthPage(QWidget):
                 else:w.setCurrentIndex(w.findData(value))
             self.profile_stamp=profile['recorded_at']
         valid=data['profile_valid'];self.edit_profile.setText('账户需求表单')
-        self.profile_hint.setText('需求已确认 · 可查看每款产品的匹配理由。' if valid else '需求已过期。下次按个人条件比较时可更新。' if profile else '可以直接浏览产品，也可以按个人条件比较。')
+        self.profile_hint.setText('已有明确的用钱日期？')
         if profile:
             a=profile['answers'];self.profile_text.setText(f"总预算 {money(a['budget_minor'])} 元   ·   已确认可用闲钱 {money(a['free_cash_minor'])} 元\n用钱日期 {data.get('needs_deadline') or a.get('need_on') or '待确认'}\n\n"+
                 ' / '.join(a[k] for k in ('purpose','liquidity','loss','income','debt','experience','priority'))+f"\n\n有效期至 {profile['expires_on']}"+('（已过期）' if not valid else ''))
         self.feedback.setText('问卷已确认；当前结果仅为模拟筛选，不是正式投资建议。' if data['profile_valid'] else '选择产品可查看详情和条款。')
-        self.product_detail(); self.order_detail();self.fit_tab()
+        self.product_detail(); self.order_detail();self.set_available(self.available);self.fit_tab()
 
     def product_detail(self):
         i=self.products.currentRow()
