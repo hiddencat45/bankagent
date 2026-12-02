@@ -41,6 +41,11 @@ TOOLS = [
     }, ("question",)),
 ]
 SYSTEM = """你是模拟银行助手。先选择工具，不凭空回答个人余额、金额、交易或执行状态。
+个人微信/支付宝导入账单使用statement_overview、statement_query和statement_details；先核对数据覆盖，不能用模拟银行流水冒充个人账单。
+statement_context是此前导入账单的查询范围。追问inherit=true只传变化字段；去掉酒店可exclude_categories=[住宿]，保留已有范围。
+地点只能来自账单城市/地址或商户商品的明确地点。住宿分类不证明城市，needs_clarification时请用户补充行程日期。
+使用新数据版本重新查询，不用历史回答中的旧金额作为最新事实。工具错误是失败observation，可以澄清或更正参数，不能说查询成功。
+只有用户主动要求个性化推荐、填写理财需求或继续已开始的访谈时，才启动需求问答。用户只提金额、用钱日期或生活预算时先了解要办什么。直接办理查账、余额和产品资料查询。
 理财需求访谈用update_wealth_needs，每次仅提取用户明确说出的答案（可以多项），由服务端保留草稿并给出下一问。开场可传空answers。
 首次推荐先query_wealth了解已有需求；缺失、过期或用户要求填写/修改/完善需求时用update_wealth_needs；已有问卷自动复用，只问缺项。
 不要直接用prepare_save_wealth_profile猜满问卷。用户修改金额、日期、偏好时更新对应字段，重新核对完整摘要；问卷确认不等于申购授权。
@@ -78,6 +83,7 @@ class QueryLoopError(Exception):
 class QueryAgent:
     def __init__(self, model, clock, *, max_rounds=5, max_calls=12, time_limit=45, registry=None):
         self.external_read = None
+        self.statement_tools = None
         self.model, self.clock = model, clock
         self.max_rounds, self.max_calls, self.time_limit = max_rounds, max_calls, time_limit
         self._contexts = {}
@@ -137,6 +143,15 @@ class QueryAgent:
     def stop(self, context, thread):
         self._tasks.pop(self._key(context, thread), None)
 
+    def interviewing(self, context, thread):
+        task = self._tasks.get(self._key(context, thread))
+        return bool(task and 'wealth_draft' in task and not task.get('pending_call')
+                    and task['expires_at'] > self.clock())
+
+    def leave_wealth_interview(self, context, thread):
+        if self.interviewing(context, thread):
+            self.stop(context, thread)
+
     def interrupt_task(self, context, thread, detail=None):
         task = self._tasks.get(self._key(context, thread))
         if task and task.get('pending_call'):
@@ -148,6 +163,7 @@ class QueryAgent:
         # No identity, credentials, approval records or risk totals enter the model.
         messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": json.dumps({
             "message": message, "history": history, "current_query": current,
+            "statement_context": self.statement_tools.current(context, thread) if self.statement_tools else None,
             "business_date": self.clock().date().isoformat(),
             "pending_banking": {k: pending[k] for k in ("scenario", "intent", "missing_fields")} if pending else None,
         }, ensure_ascii=False)}]
@@ -164,6 +180,10 @@ class QueryAgent:
                 task.pop('draft', None)
             else:
                 self.interrupt_task(context, thread)
+                # Prior statement cards have already been delivered. Retain their
+                # observations for the clarification, but query the live dataset
+                # before presenting a new financial answer.
+                task['results'] = [r for r in task['results'] if not r['operation'].startswith('STATEMENT_')]
                 messages.append({'role': 'user', 'content': message})
         else:
             task = {'messages': messages, 'results': [], 'seen_ids': set(), 'calls_used': 0,
@@ -211,7 +231,13 @@ class QueryAgent:
                     # Financial numbers and order outcomes must not be reinterpreted
                     # by an unconstrained model (e.g. cents mistaken for yuan).
                     text = '已读取模拟业务结果，具体金额、筛选理由和订单状态见下方服务端回执。理财申请已提交不等于成交或到账；未核实真实渠道的在售和到账信息。'
-                return {"status": "COMPLETED", "result": results[-1], "query_results": results,
+                final_status = results[-1]['status'] if results[-1]['operation'].startswith('STATEMENT_') else 'COMPLETED'
+                if results[-1]['operation'].startswith('STATEMENT_'):
+                    from bankagent.banking.statement_analysis import summary
+                    text = summary(results[-1]['data'])
+                    if results[-1]['data'].get('needs_clarification'):
+                        final_status = 'NEEDS_CLARIFICATION'
+                return {"status": final_status, "result": results[-1], "query_results": results,
                         "operation": results[-1]["operation"], "response": text.strip()}
             if not isinstance(calls, list) or calls_used + len(calls) > self.max_calls:
                 raise QueryLoopError("QUERY_LIMIT_REACHED")
@@ -232,6 +258,13 @@ class QueryAgent:
                 if not isinstance(args, dict):
                     raise QueryLoopError("MODEL_OUTPUT_INVALID")
                 prepared.append((call["id"], function["name"], args))
+            if ('wealth_draft' not in task and not execution and
+                    any(name in {'update_wealth_needs','recommend_wealth'} for _,name,_ in prepared)):
+                hits = self.registry.match_intents(message)
+                # A plain account or catalogue query belongs to its registered read handler.
+                if hits and all(i in {'WEALTH_QUERY','BALANCE_QUERY','BILLS_QUERY'} for _,i,_ in hits):
+                    if not re.search(r'推荐|匹配|适合我|了解(?:我的)?理财需求|完善理财需求', message):
+                        return None
             if any(name=='update_wealth_needs' for _,name,_ in prepared):
                 if len(prepared)!=1:raise QueryLoopError('MODEL_OUTPUT_INVALID')
                 call_id,_,args=prepared[0]
@@ -311,6 +344,11 @@ class QueryAgent:
                 calls_used += 1
                 task["calls_used"] = calls_used
                 next_filters = current
+                if self.statement_tools and name.startswith('statement_'):
+                    result = self.statement_tools.run(name, args, context, thread)
+                    results.append(result)
+                    messages.append({'role':'tool', 'tool_call_id':call_id, 'content':json.dumps(result, ensure_ascii=False)})
+                    continue
                 if name == "get_balance":
                     if args:
                         raise QueryLoopError("MODEL_OUTPUT_INVALID")

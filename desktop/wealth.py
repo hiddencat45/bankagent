@@ -1,5 +1,5 @@
 """Native wealth workspace. Every write emits an ordinary confirmed bank form."""
-from PySide6.QtCore import Qt, Signal, QTimer
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QTabWidget,
     QTableWidget,QTableWidgetItem,QHeaderView,QAbstractItemView,QLineEdit,QComboBox,QPlainTextEdit,QSizePolicy,QFrame,QDialog)
 from desktop.client import money
@@ -37,13 +37,13 @@ class WealthPage(QWidget):
     geometry_changed=Signal()
     def __init__(self):
         super().__init__(); self.data=None; self.actor=None; self.profile_stamp=None; self.buttons=[]
-        self.onboarded=set();self.available=False;self.setStyleSheet(WEALTH_STYLE)
+        self.available=False;self.setStyleSheet(WEALTH_STYLE)
         layout=QVBoxLayout(self); layout.setContentsMargins(0,0,0,0); layout.setSpacing(14)
         heading=QHBoxLayout(); title=text('理财','title');heading.addWidget(title);heading.addWidget(text('模拟账户','wealthTag'))
         heading.addStretch(); self.refresh=QPushButton('刷新理财'); self.refresh.clicked.connect(self.refresh_requested.emit); heading.addWidget(self.refresh)
         self.refresh.setToolTip('刷新模拟账户与订单；公开收益为已核验快照，不随此按钮实时更新。')
         layout.addLayout(heading)
-        layout.addWidget(text('从了解自己的需求开始，让每一笔安排更清楚。','wealthHint'))
+        layout.addWidget(text('浏览产品、查阅条款，或按自己的需求比较。','wealthHint'))
         assets=QHBoxLayout();assets.setSpacing(14);self.asset_values={}
         for key,title in [('available_minor','可用资金（元）'),('holdings_minor','模拟持仓'),('frozen_minor','申购冻结'),('waiting_minor','赎回待到账')]:
             card=QFrame();card.setObjectName('wealthHero' if key=='available_minor' else 'wealthPanel')
@@ -97,22 +97,9 @@ class WealthPage(QWidget):
         self.days=QComboBox(); self.days.addItems(['1','7','14']); row.addWidget(self.days)
         self.advance=self.button('准备推进日期',lambda:self.requested.emit('ADVANCE_WEALTH_DEMO',{'days':self.days.currentText()})); row.addWidget(self.advance);demo_layout.addLayout(row);o.addWidget(demo)
         self.tabs.addTab(orders,'订单记录')
-        self.feedback=label('请先填写问卷，再比较产品。'); layout.addWidget(self.feedback)
+        self.feedback=label('选择产品可查看详情和条款。'); layout.addWidget(self.feedback)
         self.tabs.currentChanged.connect(self.fit_tab)
         self.fit_tab()
-
-    def maybe_onboard(self):
-        if not self.isVisible() or not self.available or not self.data or self.data['profile_valid']:return
-        key=(self.actor[0] or self.actor[1],(self.data.get('profile') or {}).get('expires_on'))
-        if key not in self.onboarded:
-            self.onboarded.add(key);self.interview_requested.emit()
-
-    def defer_onboarding(self):
-        if self.data and self.actor:
-            self.onboarded.add((self.actor[0] or self.actor[1], (self.data.get('profile') or {}).get('expires_on')))
-
-    def showEvent(self,event):
-        super().showEvent(event);QTimer.singleShot(0,self.maybe_onboard)
 
     def open_profile(self):
         if self.available and self.data and not self.questionnaire.isVisible():self.questionnaire.open()
@@ -137,7 +124,6 @@ class WealthPage(QWidget):
     def set_available(self,enabled):
         self.available=enabled
         for w in self.buttons+[self.buy_amount,self.sell_units,self.event,self.days,*self.fields.values()]:w.setEnabled(enabled and self.data is not None)
-        QTimer.singleShot(0,self.maybe_onboard)
 
     def clear(self):
         self.questionnaire.reject()
@@ -147,9 +133,9 @@ class WealthPage(QWidget):
         for w in self.fields.values():
             if isinstance(w,QLineEdit):w.clear()
             else:w.setCurrentIndex(0)
-        self.summary.setText('尚未读取当前账户理财数据。'); self.feedback.setText('请先填写问卷，再比较产品。')
+        self.summary.setText('尚未读取当前账户理财数据。'); self.feedback.setText('选择产品可查看详情和条款。')
         for value in self.asset_values.values():value.setText('—')
-        self.profile_text.setText('尚未确认理财需求。');self.profile_hint.setText('和来财聊聊需求，再比较产品。')
+        self.profile_text.setText('尚未确认理财需求。');self.profile_hint.setText('需要个性化比较时，可填写理财需求。')
 
     def set_data(self,data,actor):
         if actor!=self.actor:self.clear()
@@ -175,19 +161,19 @@ class WealthPage(QWidget):
                 if isinstance(w,QLineEdit):w.setText(str(value) if value is not None else '')
                 else:w.setCurrentIndex(w.findData(value))
             self.profile_stamp=profile['recorded_at']
-        valid=data['profile_valid'];self.edit_profile.setText('用表单修改')
-        self.profile_hint.setText('需求已确认 · 可查看每款产品的匹配理由。' if valid else '问卷已过期，请更新需求。' if profile else '还不了解你的需求 · 完成问卷后再进行匹配。')
+        valid=data['profile_valid'];self.edit_profile.setText('用表单修改' if profile else '填写需求')
+        self.profile_hint.setText('需求已确认 · 可查看每款产品的匹配理由。' if valid else '需求已过期。下次按个人条件比较时可更新。' if profile else '可以直接浏览产品，也可以按个人条件比较。')
         if profile:
             a=profile['answers'];self.profile_text.setText(f"总预算 {money(a['budget_minor'])} 元   ·   已确认可用闲钱 {money(a['free_cash_minor'])} 元\n用钱日期 {data.get('needs_deadline') or a.get('need_on') or '待确认'}\n\n"+
                 ' / '.join(a[k] for k in ('purpose','liquidity','loss','income','debt','experience','priority'))+f"\n\n有效期至 {profile['expires_on']}"+('（已过期）' if not valid else ''))
-        self.feedback.setText('问卷已确认；当前结果仅为模拟筛选，不是正式投资建议。' if data['profile_valid'] else '请填写或更新模拟需求问卷。')
+        self.feedback.setText('问卷已确认；当前结果仅为模拟筛选，不是正式投资建议。' if data['profile_valid'] else '选择产品可查看详情和条款。')
         self.product_detail(); self.order_detail();self.fit_tab()
 
     def product_detail(self):
         i=self.products.currentRow()
         if self.data is None or not 0<=i<len(self.data['products']):return
         p=self.data['products'][i]; r=next((r for r in self.data['recommendations'] if r['product_code']==p['code']),None)
-        self.product_text.setText('已选：'+p['short_name']+'\n'+('；'.join(r.get('recommendation_reasons') or r['reasons']) if r else '填写需求后，可查看匹配理由。'))
+        self.product_text.setText('已选：'+p['short_name']+'\n'+('；'.join(r.get('recommendation_reasons') or r['reasons']) if r else '可查看产品资料和合同条款。'))
 
     def show_product_detail(self):
         if not self.data or self.products.currentRow()<0:return
@@ -198,7 +184,8 @@ class WealthPage(QWidget):
         d=disclosure(p['code'])
         box.addWidget(text(d['value']+'%  '+d['metric'] if d.get('value') else d['metric'],'wealthName'))
         if d.get('value'):
-            box.addWidget(text(f"统计区间：{d['start']} 至 {d['end']}\n来源：{d['issuer']}官方披露 · 核验日期 {d['checked']}\n已保存的披露快照，不自动更新。",'wealthHint'))
+            origin = '官方净值，来财计算' if d.get('calculated') else '官方披露'
+            box.addWidget(text(f"统计区间：{d['start']} 至 {d['end']}\n来源：{d['issuer']}{origin} · 核验日期 {d['checked']}\n已保存的披露快照，不自动更新。",'wealthHint'))
             box.addWidget(text(d['note'],'wealthHint'))
             performance=QLabel('<a href="'+escape(d['source'],quote=True)+'">查看官方收益披露 ↗</a>');performance.setOpenExternalLinks(True);box.addWidget(performance)
         box.addWidget(text('过往业绩不代表未来表现，不是收益承诺；各产品统计区间不同。','wealthHint'))

@@ -308,17 +308,37 @@ def build_graph(runtime: BankAgentRuntime | None = None, *, checkpointer=None):
         离线模式收集全部关键词命中；模型模式只接受校验后的单一意图。
         已识别的多操作与否定表达仍由公共层阻止进入写操作。
         """
-        message = state["message"]
         thread = _thread_id(config)
+        context = TrustedContext(state['user_id'], state['account_id'], state['request_id'])
+        remainder = wealth_request.after_decline(state['message'])
+        if remainder is not None:
+            if rt.query_agent:
+                rt.query_agent.leave_wealth_interview(context, thread)
+            if not remainder:
+                return {'wealth_reference': {}, 'status':'COMPLETED', 'response':'好的，已停止理财推荐。'}
+            # Keep all other clauses, including any hesitation about a separate action.
+            fresh = {**state, 'message':remainder, 'wealth_reference':{}}
+            return {'wealth_reference': {}, **route_message(fresh, thread)}
+        if rt.query_agent and wealth_request.account_query(state['message']):
+            rt.query_agent.leave_wealth_interview(context, thread)
+        return route_message(state, thread)
+
+    def route_message(state, thread):
+        message = state["message"]
         pending = rt.pending_task(state["user_id"], state["account_id"], thread)
+        if rt.query_agent is None and not pending and getattr(rt, 'statement_tools', None):
+            scoped = rt.statement_tools.offline(message, TrustedContext(state['user_id'], state['account_id'], state['request_id']), thread)
+            if scoped is not None:
+                return scoped
         reference = state.get('wealth_reference') or {}
-        if not pending:
-            owner = [state['user_id'], state['account_id']]
-            context = TrustedContext(*owner, state['request_id'])
+        owner = [state['user_id'], state['account_id']]
+        context = TrustedContext(*owner, state['request_id'])
+        if not pending and not (rt.query_agent and rt.query_agent.interviewing(context, thread)):
             def read_recommendation():
                 return registry.execute('wealth', 'RECOMMEND_WEALTH', {}, context)
             scoped = wealth_request.handle(message, reference, owner, read_recommendation,
-                                          lambda: wealth_screening_day(context=context))
+                                          lambda: wealth_screening_day(context=context),
+                                          lambda: rt.clock().astimezone(SG_TZ).time())
             if scoped is not None:
                 return scoped
         request_choice = wealth_qa.requested_preference(message)
@@ -830,9 +850,13 @@ def build_graph(runtime: BankAgentRuntime | None = None, *, checkpointer=None):
                 update.update(status='NEEDS_CLARIFICATION', response=reference['prompt'])
         elif state.get('wealth_reference') and state.get('intent') != 'WEALTH_EXPLANATION':
             # A new topic clears the pronoun, but the card can still be reopened in its thread.
-            update['wealth_reference'] = {k:v for k,v in state['wealth_reference'].items()
-                                          if k not in ('focus', 'question', 'preference_id', 'prompt', 'spending_request',
-                                                       'no_match', 'before_adjustment', 'date_preview', 'catalog_timing')}
+            prior = state['wealth_reference']
+            kept = {k:v for k,v in prior.items() if k not in ('focus', 'question', 'preference_id', 'prompt',
+                                                               'before_adjustment', 'date_preview', 'catalog_timing')}
+            if (prior.get('spending_request', {}).get('asking')
+                    or state.get('risk_level') in ('YELLOW', 'RED') or state.get('operation') == 'SAVE_WEALTH_PROFILE'):
+                kept = {}
+            update['wealth_reference'] = kept
         return update
 
     builder.add_node("compose_response", finish_response)

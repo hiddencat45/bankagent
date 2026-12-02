@@ -216,6 +216,8 @@ class PreviewWindow(BankWindow):
         self.input.returnPressed.connect(lambda: self.send())
         self.submit.setObjectName('primary')
         self.assistant_box = AssistantSpace(self)
+        from desktop.statements import StatementController
+        self.statement_controller = StatementController(self)
         self.orb = AssistantOrb(root)
         self.orb.toggled.connect(self.toggle_assistant)
         layout.addLayout(columns, 1)
@@ -394,8 +396,6 @@ class PreviewWindow(BankWindow):
             return
         self.toggle_assistant(False)
         page = self.wealth_page
-        if destination != 'profile':
-            page.defer_onboarding()
         self.show_page(3)
         page.tabs.setCurrentIndex({'profile': 1, 'holdings': 2, 'orders': 3, 'order': 3}.get(destination, 0))
         if destination == 'profile':
@@ -813,6 +813,8 @@ class PreviewWindow(BankWindow):
         super().send(text)
 
     def receive(self, kind, result):
+        if hasattr(self, 'statement_controller') and self.statement_controller.receive(kind, result):
+            return
         if kind == 'ledger':
             self.busy = False
             if 'read_error' in result:

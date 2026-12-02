@@ -1,9 +1,17 @@
 """Verified public disclosures for display, never simulation valuations.
 
-Verified 2026-11-01 against each exact share class. Evidence and field mappings:
-docs/理财收益披露核验.md. Refreshing an account does not refresh these snapshots.
+Each snapshot is keyed by the issuer’s exact sales code and dated independently.
+See docs/理财收益披露核验.md for the evidence and field mappings.
 """
 from copy import deepcopy
+from datetime import datetime
+from decimal import Decimal
+import json
+from pathlib import Path
+
+
+_BOCOM = json.loads((Path(__file__).parent / 'data/bocom_performance_20261201.json').read_text('utf-8'))
+_PRODUCT_PAGE = 'https://www.bocommwm.com/BankCommSite/shtml/jylc/cn/2503328/2503403/list.shtml?channelId=2503328&c_fundcode='
 
 DISCLOSURES = {
     '2119987003A': dict(
@@ -40,6 +48,22 @@ DISCLOSURES = {
 
 def disclosure(code):
     """Unknown share classes never inherit another share class's performance."""
+    row = _BOCOM['shares'].get(code)
+    if row is not None:
+        start = datetime.strptime(row['d_setupdate'], '%Y%m%d').date().isoformat()
+        end = datetime.strptime(row['d_cdate'], '%Y%m%d').date().isoformat()
+        result = dict(start=start, end=end, issuer='交银理财', checked=_BOCOM['checked'],
+                      source=_PRODUCT_PAGE + code)
+        if row['fullmonth'] == '1':
+            return {**result, 'metric':'成立以来年化收益率', 'value':row['yieldratio'].removesuffix('%'),
+                    'note':f"交银理财按销售代码 {code} 披露，登记编码 {row['c_productcode']}。"}
+        first, last = row['nav_points']
+        opening = Decimal(first['f_netvalue'])
+        gain = (Decimal(last['f_totalnetvalue']) - Decimal(first['f_totalnetvalue'])) / opening * 100
+        return {**result, 'metric':'成立以来累计收益率（非年化）', 'value':f'{gain:.2f}', 'calculated':True,
+                'note':f"披露日成立未满一个月，管理人暂不展示年化收益率。来财按该份额的累计净值"
+                       f"（{last['f_totalnetvalue']} − {first['f_totalnetvalue']}）÷ 期初单位净值 "
+                       f"{opening} × 100% 计算区间累计收益率。"}
     result = deepcopy(DISCLOSURES.get(code, {}))
     result.update(metric=result.get('metric', '成立以来年化收益率' if result else '收益率待核实'),
                   checked='2026-11-01')

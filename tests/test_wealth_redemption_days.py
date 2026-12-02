@@ -59,7 +59,11 @@ def test_holiday_submission_follows_share_terms_and_rolls_only_once():
     status, reason = assess_deadline(PRODUCT_BY_CODE['2119987003A'],START,NEED,LATE,LATE,['2026-12-05'])
     assert status=='review' and '休市日提交' in reason
     status, reason = assess_deadline(CASH,START,date(2027,1,9),LATE,LATE,['周五'])
-    assert status=='review' and '日历' in reason
+    assert status == 'matched'
+    assert '机会是 2026-12-25 16:30' in reason and '最迟 2026-12-30 到账' in reason
+    assert '跨年后' in reason and '核实后续交易日历' in reason
+    status, reason = assess_deadline(CASH, START, date(2027,1,9), LATE, LATE, ['2027-01-08'])
+    assert status == 'review' and '日历' in reason
 
 
 def test_chat_preview_confirm_rerank_and_cancel_keep_same_days(tmp_path, monkeypatch, original_wealth_catalog):

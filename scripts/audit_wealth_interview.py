@@ -47,10 +47,10 @@ with TemporaryDirectory(dir=ROOT/'.desktop-tmp') as temp:
   wait(lambda:not w.busy and w.wealth_page.data is not None)
   assert w.mode=='真实模型'
   w.input.setText('保留尚未发送的草稿')
-  w.wealth_nav.click();wait(lambda:not w.busy and len(w.conversation.rows)>0)
+  w.wealth_nav.click();w.wealth_page.start_interview.click();wait(lambda:not w.busy and len(w.conversation.rows)>0)
   assert w.assistant_box.isVisible() and not w.wealth_page.questionnaire.isVisible()
   assert w.input.text()=='保留尚未发送的草稿'
-  report['turns'].append({'user':'首次进入理财自动开启需求对话','transcript_tail':latest()});save();capture('first-question')
+  report['turns'].append({'user':'点击和来财聊聊需求','transcript_tail':latest()});save();capture('first-question')
   send('我想拿一万元理财，已经扣除了生活开销、近期还款并留足应急备用金，没有借款也没有还款压力。')
   capture('question')
   send('2027年11月1日要用这笔钱，可以提前赎回并留出到账时间。')

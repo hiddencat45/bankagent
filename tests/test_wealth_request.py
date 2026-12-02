@@ -101,6 +101,21 @@ def test_short_deadline_empty_shortlist_and_unverified_windows(tmp_path):
         assert '0 款符合条件' in message(reply)
 
 
+def test_model_cannot_turn_browsing_or_checking_balance_into_an_interview(tmp_path):
+    model = Scripted(call('update_wealth_needs', {'answers':{}}, 'browse'),
+                     call('update_wealth_needs', {'answers':{}}, 'start'),
+                     call('update_wealth_needs', {'answers':{}}, 'balance'))
+    with client(tmp_path, model) as c:
+        auth = login(c)
+        assert result(chat(c, auth, message='理财产品有哪些'))['operation'] == 'QUERY_WEALTH'
+        first = chat(c, auth, message='我想了解理财需求')
+        assert first[-1][1]['status'] == 'NEEDS_CLARIFICATION'
+        thread = first[0][1]['thread_id']
+        balance = chat(c, auth, thread_id=thread, message='不想理财，只想查余额')
+        assert result(balance)['operation'] == 'GET_BALANCE'
+        assert c.get('/bank/wealth', headers=auth).json()['data']['profile'] is None
+
+
 def test_existing_model_interview_cannot_turn_a_month_into_a_guessed_date(tmp_path):
     model = Scripted(call('update_wealth_needs',{'answers':{'budget':'20000'}},'a'),
                      call('update_wealth_needs',{'answers':{'need_on':'2026-12-31','horizon_days':'31'}},'b'))

@@ -26,3 +26,48 @@ def test_other_share_cannot_inherit_return_and_lookup_cannot_mutate_snapshot():
     assert 'value' not in disclosure('YJ01251202')
     result=disclosure('2119987003A');result['value']='999'
     assert disclosure('2119987003A')['value']=='2.01'
+
+def test_expanded_shares_are_bound_to_issuer_records_and_show_the_correct_metric(monkeypatch):
+    from collections import Counter
+    from decimal import Decimal
+    from PySide6.QtWidgets import QApplication, QLabel
+    from bankagent.banking.wealth import PRODUCT_BY_CODE
+    from bankagent.banking.wealth_contracts import CATALOG_ADDITIONS
+    from desktop.wealth_product_card import ProductSummary
+
+    monkeypatch.setenv('QT_QPA_PLATFORM', 'offscreen')
+    app = QApplication.instance() or QApplication([])
+    snapshot = json.loads((Path(__file__).resolve().parents[1] /
+                           'desktop/data/bocom_performance_20261201.json').read_text('utf-8'))
+    assert set(snapshot['shares']) == set(CATALOG_ADDITIONS)
+    metrics = Counter()
+    for code, product in PRODUCT_BY_CODE.items():
+        d = disclosure(code)
+        card = ProductSummary(product)
+        assert card.findChild(QLabel, 'productYield').text() == d['value'] + '%'
+        assert card.findChild(QLabel, 'productMetric').text() == d['metric']
+        labels = [label.text() for label in card.findChildren(QLabel, 'productDate')]
+        assert f"{d['start']} 至 {d['end']}" in labels
+        card.deleteLater()
+        metrics[d['metric']] += 1
+        if code not in CATALOG_ADDITIONS:
+            continue
+        row = snapshot['shares'][code]
+        assert row['c_fundname'] == product['name']
+        assert row['c_productcode'] == CATALOG_ADDITIONS[code]['contract']['registration_code']
+        assert d['source'].endswith('c_fundcode=' + code) and d['checked'] == snapshot['checked']
+        assert d['start'].replace('-', '') == row['d_setupdate']
+        assert d['end'].replace('-', '') == row['d_cdate']
+        assert d['start'] <= d['end'] <= d['checked']
+        if row['fullmonth'] == '1':
+            assert d['value'] + '%' == row['yieldratio'] and '成立以来年化收益率' == d['metric']
+        else:
+            assert 'yieldratio' not in row and '来财按官方净值计算' in labels
+            first, last = row['nav_points']
+            assert (first['d_cdate'], last['d_cdate']) == (d['start'], d['end'])
+            assert Decimal(first['f_netvalue']) == Decimal(first['f_totalnetvalue']) == 1
+            assert Decimal(d['value']) == (Decimal(last['f_totalnetvalue']) - 1) * 100
+    assert metrics == {'成立以来年化收益率':62, '七日年化收益率':1, '成立以来累计收益率（非年化）':2}
+    assert disclosure('5811226841')['value'] == '0.02'
+    assert disclosure('5811226856')['value'] == '0.07'
+    app.processEvents()

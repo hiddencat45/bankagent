@@ -14,6 +14,8 @@ class StatementImport(BaseModel):
     # Incoming row ID -> existing row ID, or null for a distinct transaction.
     choices: dict[str, str | None] = Field(default_factory=dict, max_length=1000)
 
+    corrections: dict[str, str] = Field(default_factory=dict, max_length=1000)
+
     def digest(self):
         return hashlib.sha256(self.statement.model_dump_json().encode()).hexdigest()
 
@@ -62,14 +64,36 @@ def prepare_import(previous, request, digest):
         return None, {'review':pending}
     if len(set(mapped.values())) != len(mapped):
         raise ValueError('文件内两条流水对应了同一条历史记录，请分别核对。')
-    merged = list(prior.values())
+    merged = dict(prior)
+    explicit = {row.id: mapped[row.id] for row in incoming if not row.generated_id}
+    corrections = []
+    corrected = 0
     for row in incoming:
         target = mapped[row.id]
-        related = mapped.get(row.original_id, aliases.get(row.original_id, row.original_id))
+        related = explicit.get(row.original_id, aliases.get(row.original_id, row.original_id))
+        if related not in prior and row.original_id not in explicit:
+            related = mapped.get(row.original_id, related)
         if target in new_ids:
-            merged.append(row.model_copy(update={'id':target, 'original_id':related}))
-        elif related is not None and prior[target].original_id != related:
-            raise ValueError(f'{row.id} 的原消费关联与历史记录不一致，请核对。')
-    ledger = SavedStatement(currency='CNY', rows=merged, aliases=aliases)
+            merged[target] = row.model_copy(update={'id':target, 'original_id':related})
+            continue
+        saved = prior[target]
+        kind = row.kind or saved.kind
+        original = related if related is not None else saved.original_id
+        if (kind, original) == (saved.kind, saved.original_id):
+            continue
+        replacement = saved.model_copy(update={'kind':kind, 'original_id':original,
+                                      'amount_minor':abs(saved.signed_amount) if kind else saved.signed_amount})
+        token = hashlib.sha256((saved.model_dump_json() + replacement.model_dump_json()).encode()).hexdigest()
+        if request.corrections.get(row.id) != token:
+            corrections.append(dict(id=row.id, label=row.label, before=[saved.kind, saved.original_id],
+                                    after=[kind, original], token=token))
+        merged[target] = replacement
+        corrected += 1
+    ledger = SavedStatement(currency='CNY', rows=list(merged.values()), aliases=aliases)
     report = ledger.reconcile()
-    return ledger, {'report':report, 'added':len(new_ids), 'skipped':len(incoming)-len(new_ids)}
+    if corrections:
+        return None, {'corrections':corrections}
+    result = {'report':report, 'added':len(new_ids), 'skipped':len(incoming)-len(new_ids)-corrected}
+    if corrected:
+        result['corrected'] = corrected
+    return ledger, result
