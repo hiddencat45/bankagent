@@ -10,7 +10,8 @@ def test_drop_preview_cancel_confirm_chart_details_and_account_isolation(tmp_pat
     monkeypatch.setenv('QT_QPA_PLATFORM', 'offscreen')
     from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt, QTimer, QUrl
     from PySide6.QtGui import QDragEnterEvent, QDropEvent
-    from PySide6.QtWidgets import QApplication, QProgressBar, QPushButton, QTableWidget
+    from PySide6.QtWidgets import QApplication, QPushButton, QTableWidget
+    from desktop.analysis_views import StatementCharts
     from desktop.preview import PreviewWindow
     from desktop.statements import ImportDialog
     qt = QApplication.instance() or QApplication([])
@@ -66,7 +67,27 @@ def test_drop_preview_cancel_confirm_chart_details_and_account_isolation(tmp_pat
         assert previews == [5,5] and not decisions
         assert str(path) not in window.input.text()
         assert window.balance_value.text() == balance and window.wealth_page.data['orders'] == []
-        assert len(window.conversation.findChildren(QProgressBar)) == 3
+        charts = window.conversation.findChild(StatementCharts)
+        assert len(charts.categories.rows) == 3
+        assert sum(p['count'] for p in charts.trend.points) == 5
+        assert sum(p['cash_change_minor'] for p in charts.trend.points) == -74375
+        charts.setCurrentIndex(1)
+        charts.mode.setCurrentIndex(1)
+        qt.processEvents()
+        assert charts.trend.isVisible() and charts.trend.net
+        window.statement_nav.click()
+        wait(lambda:not window.busy and window.statement_page.data is not None)
+        page = window.statement_page
+        assert page.chart.trend.points == charts.trend.points
+        window.resize(1040, 720)
+        for _ in range(8):
+            qt.processEvents()
+        assert page.scroll.horizontalScrollBar().maximum() == 0
+        assert page.chart.geometry().bottom() < page.note.geometry().top()
+        assert page.scroll.verticalScrollBar().maximum() > 0
+        page.chart.setCurrentIndex(1)
+        assert page.chart.trend.isVisible()
+        window.home_nav.click()
         button = next(b for b in window.conversation.findChildren(QPushButton) if '明细与依据' in b.text())
         button.click()
         qt.processEvents()

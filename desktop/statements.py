@@ -4,11 +4,12 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog, QLabel,
-                              QPushButton, QProgressBar, QTableWidget, QTableWidgetItem, QVBoxLayout)
+                              QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
 from bankagent.banking.statement_analysis import summary
 from bankagent.banking.statement_files import MAX_FILE_BYTES
 from desktop.client import money as positive_money
+from desktop.analysis_views import StatementCharts
 
 
 def money(minor):
@@ -42,16 +43,10 @@ def render(chat, receipt):
     if 'net_expense_minor' in data:
         body.addWidget(chat.label(f"净消费 ¥ {money(data['net_expense_minor'])}  ·  "
                                  f"流入 ¥ {money(data['inflow_minor'])}  ·  流出 ¥ {money(data['outflow_minor'])}"))
-        largest = max((abs(r['amount_minor']) for r in data['by_category']), default=1) or 1
-        for row in data['by_category']:
-            body.addWidget(chat.label(row['category'] + '  ¥ '+money(row['amount_minor'])))
-            bar = QProgressBar()
-            bar.setRange(0, 1000)
-            bar.setValue(max(0, row['amount_minor'])*1000//largest)
-            bar.setTextVisible(False)
-            bar.setFixedHeight(6)
-            bar.setStyleSheet('QProgressBar {background:#efeeea;border:0;} QProgressBar::chunk {background:#789286;}')
-            body.addWidget(bar)
+        charts = StatementCharts()
+        charts.set_data(data)
+        body.addWidget(charts)
+        charts.currentChanged.connect(chat.fit_bubbles)
         if data.get('unknown_location_count'):
             body.addWidget(chat.label(f"另有 {data['unknown_location_count']} 条缺少地点依据，未归入这个城市。"))
         if data.get('unlinked_refund_count'):

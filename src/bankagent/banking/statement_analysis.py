@@ -74,6 +74,34 @@ def is_expense(row):
     return row['kind'] == 'EXPENSE' or (row['kind'] == 'TRANSFER' and row['direction'] == 'OUT' and row.get('expense_confirmed',False))
 
 
+def cash_trend(rows, start, end):
+    """Aggregate the entire filtered dataset, independently of detail pagination."""
+    span = (end - start).days + 1
+    step = 1 if span <= 62 else 7 if span <= 366 else (span + 59) // 60
+    points = []
+    for offset in range(0, span, step):
+        first = start + timedelta(days=offset)
+        last = start + timedelta(days=min(span - 1, offset + step - 1))
+        points.append({'start': first.isoformat(), 'end': last.isoformat(), 'count': 0,
+                       'inflow_minor': 0, 'outflow_minor': 0, 'cash_change_minor': 0,
+                       'net_expense_minor': 0})
+    for row in rows:
+        index = (date.fromisoformat(row['occurred_at'][:10]) - start).days // step
+        point = points[index]
+        point['count'] += 1
+        if row['direction'] == 'IN':
+            point['inflow_minor'] += row['amount_minor']
+        elif row['direction'] == 'OUT':
+            point['outflow_minor'] += row['amount_minor']
+        if is_expense(row):
+            point['net_expense_minor'] += row['amount_minor']
+        elif row['kind'] == 'REFUND' and row.get('refund_of'):
+            point['net_expense_minor'] -= row['amount_minor']
+    for point in points:
+        point['cash_change_minor'] = point['inflow_minor'] - point['outflow_minor']
+    return {'bucket_days': step, 'points': points}
+
+
 def analyze(version, rows, filters, today):
     start, end = date_range(filters, today, rows)
     purchases = {(r['source'], r['source_record_id']): r for r in rows if is_expense(r) and r['source_record_id']}
@@ -149,6 +177,7 @@ def analyze(version, rows, filters, today):
             'unlinked_refund_count': sum(r['record_id'] in unlinked for r in selected),
             'transfer_count': sum(r['kind'] == 'TRANSFER' and not is_expense(r) for r in selected),
             'unknown_location_count': unknown_location, 'by_category': categories, 'rows': details,
+            'cash_trend': cash_trend(selected, start, end),
             'has_more': filters.offset+len(details) < len(selected),
             'scope_note': '日期含两端；未经用户确认为消费的转账按资金移动处理；只扣除可关联原消费的退款。净流入不等于可投资金额。'}
 

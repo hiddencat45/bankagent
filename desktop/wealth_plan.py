@@ -7,6 +7,7 @@ from desktop.statements import money
 from desktop.wealth_catalog import text, panel, metric, hold_label, fee_label
 from bankagent.banking.wealth import PRODUCT_BY_CODE
 from bankagent.banking.wealth_contracts import contract_for
+from desktop.analysis_views import PlanCharts
 
 STATUS = {'matched': '符合条件', 'excluded': '不符合条件', 'review': '待核实'}
 
@@ -66,6 +67,14 @@ class PlanPanel(QWidget):
         row.addWidget(self.adopt)
         banner.addLayout(row)
         layout.addWidget(self.trial_banner)
+        self.chart_toggle = QPushButton('查看图表分析：费用、持有期与申赎时间轴')
+        self.chart_toggle.setCheckable(True)
+        self.charts = PlanCharts()
+        self.charts.hide()
+        self.chart_toggle.toggled.connect(self.charts.setVisible)
+        self.chart_toggle.toggled.connect(lambda _: QTimer.singleShot(0, self.refresh_geometry))
+        layout.addWidget(self.chart_toggle)
+        layout.addWidget(self.charts)
         self.body = QBoxLayout(QBoxLayout.Direction.LeftToRight)
         self.body.setSpacing(20)
         left = QWidget()
@@ -178,6 +187,7 @@ class PlanPanel(QWidget):
             if self.historical:
                 self.trial_text.setText('这是当时的试算记录。请返回当前计划核对最新条件，不能从历史回执采用方案。')
         self.rows = sorted(snapshot['products'], key=lambda r: (r.get('recommendation_rank') or 999, r['product_code']))
+        self.charts.set_rows(self.rows)
         self.groups.blockSignals(True)
         first = None
         for index, (status, name) in enumerate(STATUS.items()):
@@ -272,6 +282,7 @@ class PlanPanel(QWidget):
             toggle.setEnabled(bool(row))
         self.source.clear()
         self.evidence_title.setText(PRODUCT_BY_CODE[row['product_code']]['short_name'] if row else '选择产品查看依据')
+        self.charts.select_code(row['product_code'] if row else None)
         if not row:
             return
         reasons = list(dict.fromkeys(row.get('recommendation_reasons', []) + row.get('reasons', []) + row.get('notes', [])))
@@ -317,6 +328,8 @@ class PlanPanel(QWidget):
         self.historical = False
         self.return_latest.hide()
         self.rows = []
+        self.charts.set_rows([])
+        self.chart_toggle.setChecked(False)
         self.view = 'current'
         self.heading.setText('我的资金计划')
         self.versions.blockSignals(True)

@@ -82,6 +82,16 @@ def comparison_receipt(receipt, day):
     return receipt
 
 
+def model_observation(value):
+    """Keep chart snapshots in UI receipts without repeating them in model context."""
+    if isinstance(value, dict):
+        return {key: model_observation(item) for key, item in value.items()
+                if key not in ('timeline', 'comparison_metrics')}
+    if isinstance(value, list):
+        return [model_observation(item) for item in value]
+    return value
+
+
 class WealthTools:
     def __init__(self, clock):
         self.clock = clock

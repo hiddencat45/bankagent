@@ -162,7 +162,14 @@ def screened_products(answers, day, *, purchase_at=None, redeem_time=None, redee
     for product in PRODUCTS:
         assessment = assess_deadline(product, start, deadline, stamp.time() if stamp else None,
                                      clock, redeem_days, redeem_slots, redeem_exceptions) if deadline else None
-        results.append(screen(product, answers, start, contract_assessment=assessment))
+        row = screen(product, answers, start, contract_assessment=assessment)
+        row['comparison_metrics'] = {key: product.get(key) for key in
+                                    ('code', 'short_name', 'regular_fee_bps', 'hold_days', 'source')}
+        if deadline:
+            from bankagent.banking.wealth_timeline import build_timeline
+            row['timeline'] = build_timeline(product, start, deadline, assessment,
+                stamp.time() if stamp else None, clock, redeem_days, redeem_slots, redeem_exceptions)
+        results.append(row)
     return results
 
 

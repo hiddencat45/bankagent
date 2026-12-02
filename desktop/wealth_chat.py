@@ -5,6 +5,7 @@ from PySide6.QtWidgets import QFrame, QWidget, QVBoxLayout, QHBoxLayout, QPushBu
 from desktop.client import money
 from desktop.contract_reader import local_contract_button
 from desktop.wealth_product_card import ProductSummary, ProductRiskNote
+from desktop.analysis_views import PlanCharts
 from bankagent.banking.wealth import OPERATIONS, STATES
 from bankagent.banking.wealth_contracts import redemption_days_label, redemption_slots_label, redemption_exceptions_label
 from bankagent.banking.wealth_no_match import GROUPS
@@ -55,6 +56,15 @@ def render(chat, receipt, thread=None):
         text(condition_text(selected))
         text('计算基准日 '+str(selected.get('computed_on'))+' · 用户确认的比较金额；未创建订单', 'wealthChatCaption')
         action('查看完整资金计划 →', 'plan', {'context': context})
+        charts = PlanCharts()
+        charts.set_rows(selected['products'])
+        charts.hide()
+        toggle = QPushButton('展开费用、持有期与申赎时间轴')
+        toggle.setCheckable(True)
+        toggle.toggled.connect(charts.setVisible)
+        toggle.toggled.connect(chat.fit_bubbles)
+        body.addWidget(toggle)
+        body.addWidget(charts)
     if domain:
         text('条款依据' if operation == 'WEALTH_TERMS' else '资金计划核对', 'wealthChatName')
         if operation == 'WEALTH_TERMS':
