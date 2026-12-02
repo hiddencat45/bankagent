@@ -53,7 +53,8 @@ class PlanPanel(QWidget):
         for key, name in (('current', '当前已确认方案'), ('trial', '临时试算（尚未采用）'), ('previous', '上一已确认方案')):
             if context.get(key):
                 self.version.addItem(name, key)
-        self.version.setCurrentIndex(max(0, self.version.findData('trial' if context['mode'] == 'trial' else 'current')))
+        selected = context.get('view') or ('trial' if context['mode'] == 'trial' else 'current')
+        self.version.setCurrentIndex(max(0, self.version.findData(selected)))
         self.version.blockSignals(False)
         self.show()
         self.refresh()

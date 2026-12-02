@@ -344,6 +344,12 @@ def build_graph(runtime: BankAgentRuntime | None = None, *, checkpointer=None):
             scoped = wealth_request.handle(message, reference, owner, read_recommendation,
                                           lambda: rt.analysis_clock().date(),
                                           lambda: rt.analysis_clock().astimezone(SG_TZ).time())
+            # Unknown wording goes to the main Agent's typed plan tool instead of
+            # trapping a valid request in the legacy parser's restatement prompt.
+            if rt.query_agent and scoped and scoped.get('intent') == 'WEALTH_REQUEST':
+                proposed = (scoped.get('wealth_reference') or {}).get('spending_request', {})
+                if proposed.get('asking') in {'restate', 'clarify'}:
+                    scoped = None
             if scoped is not None:
                 if rt.query_agent:
                     scoped = rt.query_agent.wealth_tools.guard_statement_change(

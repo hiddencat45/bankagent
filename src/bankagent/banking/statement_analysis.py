@@ -163,6 +163,19 @@ def summary(data):
             return f"本次查看 {data['count']} 条明细，数据版本 {data['dataset_version']}。"
         return f"当前已导入 {data['count']} 条记录，数据版本 {data['dataset_version']}。"
     amount = data['net_expense_minor']
+    filters = data.get('filters') or {}
+    scope = []
+    if filters.get('categories'):
+        scope.append('类别：'+'、'.join(filters['categories']))
+    if filters.get('exclude_categories'):
+        scope.append('排除类别：'+'、'.join(filters['exclude_categories']))
+    if filters.get('merchant'):
+        scope.append('商户：'+filters['merchant'])
+    if filters.get('city'):
+        scope.append('有地点依据的城市：'+filters['city'])
+    if filters.get('amount_gt_minor') is not None:
+        scope.append(f"单笔金额大于 {Decimal(filters['amount_gt_minor'])/100:,.2f} 元")
+    scope_text = ('筛选范围：'+'；'.join(scope)+'。\n') if scope else ''
     categories = '；'.join(f"{r['category']} {Decimal(r['amount_minor'])/100:,.2f} 元" for r in data['by_category'])
     return (f"{data['start']} 至 {data['end']}，本次筛选 {data['count']} 条记录，"
-            f"净消费 {Decimal(amount)/100:,.2f} 元。\n" + (categories+'。\n' if categories else '') + data['scope_note'])
+            f"净消费 {Decimal(amount)/100:,.2f} 元。\n" + scope_text + (categories+'。\n' if categories else '') + data['scope_note'])

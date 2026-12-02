@@ -53,7 +53,12 @@ TOOLS[1]['function']['parameters']['properties']['answers'] = {
 
 
 def reply(reference, text, *, status='NEEDS_CLARIFICATION', data=None, operation='WEALTH_PLAN'):
-    result = {'operation': operation, 'status': status, 'data': {'explanation': text, **(data or {})}, 'error_code': None}
+    ident = (reference.get('tool_draft') or {}).get('plan_id')
+    if ident and operation == 'WEALTH_PLAN':
+        purpose = reference['tool_draft']['terms'].get('fund_purpose') or '未指定用途'
+        text = f'资金计划 {ident}（{purpose}）· 待确认条件\n'+text
+    result = {'operation': operation, 'status': status, 'data': {'explanation': text,
+              **({'draft_plan_id': ident} if ident else {}), **(data or {})}, 'error_code': None}
     return {'status': status, 'intent': 'WEALTH_EXPLANATION', 'operation': operation,
             'wealth_reference': reference, 'result': result, 'response': text}
 
@@ -61,6 +66,7 @@ def reply(reference, text, *, status='NEEDS_CLARIFICATION', data=None, operation
 def context_view(reference):
     """Only conversational conditions, never owner identity or bank balances."""
     return {k: deepcopy(reference[k]) for k in ('active_plan', 'plan_mode', 'tool_draft', 'product_focus') if k in reference} | {
+        'draft_plans': {key: deepcopy(value['terms']) for key, value in reference.get('draft_plans', {}).items()},
         'plans': {key: {label: value.get('spending_request', {}) for label, value in plan.items()
                         if label in ('current', 'trial', 'previous')} for key, plan in reference.get('plans', {}).items()}}
 
@@ -119,10 +125,18 @@ class WealthTools:
                     'source': contract['source'], 'passages': passages})
             request = PlanRequest.model_validate(args)
             if request.plan_id:
-                if request.plan_id not in ref.get('plans', {}):
+                if request.plan_id not in ref.get('plans', {}) and request.plan_id not in ref.get('draft_plans', {}):
                     raise ValueError('该资金计划不存在，请核对计划编号。')
-                snapshot = ref['plans'][request.plan_id].get('current', {})
-                ref = {**deepcopy(snapshot), 'owner': owner, 'plans': ref['plans'], 'active_plan': request.plan_id}
+                if request.plan_id != ref.get('active_plan'):
+                    snapshot = ref.get('plans', {}).get(request.plan_id, {}).get('current', {})
+                    drafts = ref.get('draft_plans', {})
+                    purpose = (drafts.get(request.plan_id, {}).get('terms') or snapshot.get('spending_request') or {}).get('fund_purpose')
+                    if not re.search(r'(?<![A-Za-z0-9])'+re.escape(request.plan_id)+r'(?![0-9])', message) and not (purpose and purpose in message):
+                        raise ValueError('当前计划未改变。切换时请明确计划编号或用途，再核对该计划金额。')
+                    ref = {**deepcopy(snapshot), 'owner': owner, 'plans': ref.get('plans', {}),
+                           'draft_plans': drafts, 'active_plan': request.plan_id}
+                    if request.plan_id in drafts:
+                        ref['tool_draft'] = deepcopy(drafts[request.plan_id])
             key = ref.get('active_plan')
             plan = ref.get('plans', {}).get(key, {})
             if request.action in ('adopt', 'current', 'previous', 'cancel_trial'):
@@ -139,6 +153,7 @@ class WealthTools:
                     raise ValueError('尚无可查看或采用的对应方案。')
                 outcome = wealth_plans.handle(phrase, ref, owner, read, day, clock, wealth_request._handle)
                 outcome = self.guard_statement_change(outcome, ref, message, context, thread, statement_tools)
+                outcome = wealth_plans.with_public_plan(outcome)
                 if outcome is not None and not outcome.get('result'):
                     outcome = reply(outcome.get('wealth_reference', ref), outcome['response'], status=outcome['status'])
                 return wealth_plans.with_public_plan(outcome)
@@ -151,12 +166,16 @@ class WealthTools:
         if receipt['status'] != 'COMPLETED' or day is None:
             return reply(ref, '当前账户无法读取产品比较。', status='REJECTED')
         plans = ref.get('plans', {})
+        drafts = deepcopy(ref.get('draft_plans', {}))
         key = ref.get('active_plan')
         plan = plans.get(key, {})
         pending = ref.get('tool_draft', {})
         if request.action == 'new':
-            key, plan, pending = f'P{len(plans)+1}', {}, {}
-            ref = {'owner': owner, 'plans': plans, 'active_plan': key}
+            key, plan, pending = None, {}, {}
+            ref = {'owner': owner, 'plans': plans}
+        if key is None:
+            key = wealth_plans.next_plan_id(plans, drafts)
+        ref.update(active_plan=key, draft_plans=drafts)
         current = plan.get('current')
         mode = 'trial' if request.action == 'trial' else pending.get('mode', 'current')
         if current and re.search(r'如果|假如|假设|要是|试算|先看看', message):
@@ -219,7 +238,8 @@ class WealthTools:
         explicit = re.fullmatch(r'(?:确认|就按)(?:比较金额)?\s*([0-9]+(?:\.[0-9]{1,2})?)\s*元[。！! ]*', message.strip())
         if not changed and pending.get('awaiting_amount') == amount and (affirmative or explicit and int(Decimal(explicit[1])*100) == amount):
             confirmed = amount
-        draft_state = {'terms': terms, 'mode': mode, 'confirmed_minor': confirmed, 'statement_reference': cash}
+        draft_state = {'plan_id': key, 'terms': terms, 'mode': mode, 'confirmed_minor': confirmed, 'statement_reference': cash}
+        drafts[key] = draft_state
         ref = {**ref, 'owner': owner, 'tool_draft': draft_state}
         cash_text = ''
         if cash:

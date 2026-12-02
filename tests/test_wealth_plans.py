@@ -114,7 +114,9 @@ def test_two_plans_are_isolated_and_stop_allows_other_query(tmp_path):
         second = ask('另外一笔计划：我有8000元，12月25日交房租，费用尽量低')
         before = reference(c, second)['plans']['P2']['current']
         assert reference(c, second)['plans']['P1']['current'] == first
-        assert 'P1' in message(ask('切换到P1'))
+        switched = ask('切换到P1')
+        assert 'P1' in message(switched)
+        assert result(switched)['data']['plan_context']['plan_id'] == 'P1'
         ask('如果改为12月15日')
         adopted = ask('采用试算方案')
         assert reference(c, adopted)['plans']['P2']['current'] == before

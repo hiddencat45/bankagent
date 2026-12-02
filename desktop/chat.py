@@ -18,6 +18,7 @@ class ChatView(QScrollArea):
     wealth_opened = Signal(str, dict)
     reply_requested = Signal(str)
     statement_opened = Signal(dict)
+    statement_correction_requested = Signal(dict)
     def __init__(self):
         super().__init__()
         self.setWidgetResizable(True)
@@ -265,6 +266,9 @@ class ChatView(QScrollArea):
             note = bubble.findChild(QLabel, 'statementDatasetState')
             if note is not None:
                 note.setText('账单依据已变化；这是历史分析，请重新查询。' if old < self.statement_version else '')
+                if old < self.statement_version:
+                    for button in bubble.findChildren(QPushButton, 'confirmStatementCategory'):
+                        button.setEnabled(False)
 
     def clear(self):
         for row, _ in self.rows:

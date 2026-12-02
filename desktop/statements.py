@@ -29,6 +29,16 @@ def render(chat, receipt):
     body.addWidget(chat.label('', 'statementDatasetState'))
     if data.get('needs_clarification'):
         return body
+    if data.get('category_proposal'):
+        proposal = data['category_proposal']
+        row = data['subject']
+        body.addWidget(chat.label(f"{row['occurred_at'][:16]} · ¥ {money(row['amount_minor'])} · 当前分类 {row['category']}"))
+        button = QPushButton('确认分类')
+        button.setObjectName('confirmStatementCategory')
+        button.clicked.connect(lambda:chat.statement_correction_requested.emit(dict(proposal)))
+        body.addWidget(button)
+        body.addWidget(chat.label('确认后账单数据版本更新，旧分析会标为历史结果。', 'speaker'))
+        return body
     if 'net_expense_minor' in data:
         body.addWidget(chat.label(f"净消费 ¥ {money(data['net_expense_minor'])}  ·  "
                                  f"流入 ¥ {money(data['inflow_minor'])}  ·  流出 ¥ {money(data['outflow_minor'])}"))

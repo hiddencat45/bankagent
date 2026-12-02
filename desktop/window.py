@@ -194,6 +194,16 @@ class BankWindow(QMainWindow):
                 kind_result, result = 'customer_busy', None
             except VerificationRejected as exc:
                 kind_result, result = 'verification_rejected', str(exc)
+            except ValueError as exc:
+                if kind in {'statement_page', 'statement_changed', 'statement_report',
+                            'statement_preview', 'statement_imported'}:
+                    kind_result, result = 'statement_error', str(exc)
+                else:
+                    kind_result = ('customer_error' if kind == 'customer' else
+                                   'decision_error' if kind == 'decision' else 'error')
+                    result = ('会话建立失败，请点击「重新连接」重试。' if kind == 'connect' else
+                              '提交后的结果尚未确认。请重试原决定核对结果，勿另建同一笔业务。' if kind == 'decision' else
+                              '连接或响应异常，结果尚未确认。请新建对话或重新连接后重试；不会自动重发。')
             except Exception:
                 kind_result = ('customer_error' if kind == 'customer' else
                                'decision_error' if kind == 'decision' else 'error')
