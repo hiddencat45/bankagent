@@ -187,10 +187,14 @@ class Service:
             raise
 
     def stream(self, cfg, graph_input, previous, base):
+        from bankagent.agent.progress import current, checkpoint, QueryCancelled
         def frame(name, **kw):
             return events.format_sse(name, getattr(events, name)(**base, **kw))
-        yield frame('status', step='started', status_value='PROCESSING')
+        progress = current()
+        yield frame('status', step='started', status_value='PROCESSING',
+                    **({'cancellable': progress.cancellable} if progress else {}))
         try:
+            checkpoint()
             retry = graph_input is _RETRY_EXECUTION
             form = graph_input is _FORM_SUBMISSION
             if form:
@@ -209,7 +213,7 @@ class Service:
                 state = previous  # 相同决定重放已完成结果，不再执行图。
             else:
                 for _ in self.graph.stream(None if retry or form else graph_input, cfg, stream_mode='updates'):
-                    pass
+                    checkpoint()
                 snapshot = self.graph.get_state(cfg)
                 state = snapshot.values
                 waiting = [i for task in snapshot.tasks for i in task.interrupts]
@@ -247,7 +251,12 @@ class Service:
                 yield frame('error', code=code, message_text=state.get('response') or '业务服务暂时不可用，请稍后重试。')
             else:
                 if state.get('response'):
-                    yield frame('message', text=state['response'], date_replies=date_replies(state))
+                    if progress:
+                        for paragraph in state['response'].split('\n'):
+                            if paragraph.strip():
+                                yield frame('message', text=paragraph, stream_phase='segment', source='backend')
+                    yield frame('message', text=state['response'], date_replies=date_replies(state),
+                                **({'stream_phase': 'final'} if progress else {}))
             if status != 'FAILED' or state.get('query_results'):
                 for result in state.get("query_results") or ([result] if result else []):
                     if result['operation'] == 'GET_BALANCE' and result['data']:
@@ -257,6 +266,13 @@ class Service:
                     yield frame('card', card_type='result', payload=result)
             yield frame('status', step='finished', status_value=status)
             yield frame('done', status_value=status)
+        except QueryCancelled:
+            if self.runtime.query_agent and isinstance(graph_input, dict):
+                self.runtime.query_agent.stop(TrustedContext(graph_input['user_id'],
+                    graph_input['account_id'], graph_input['request_id']), base['thread_id'])
+            yield frame('message', text='已停止本次查询。可以继续提出其他问题。', stream_phase='final')
+            yield frame('status', step='finished', status_value='REJECTED')
+            yield frame('done', status_value='REJECTED')
         except Exception:
             yield frame('error', code='BACKEND_UNAVAILABLE', message_text='办理中断，请核对结果后重试当前确认操作。')
             yield frame('done', status_value='FAILED')
@@ -271,6 +287,8 @@ def create_app(*, demo=False, clock=None, analysis_clock=None, authenticate=None
                       database_path=database_path, allow_demo_customers=demo and not allow_lan)
     app = FastAPI(title='有度 · 本地银行 Demo')
     app.state.service = service
+    from bankagent.api.streaming import install_cancel, response as live_response
+    install_cancel(app, service)
     from bankagent.api.external_data import install_external
     install_external(app, service, database_path)
     if local_login:
@@ -526,6 +544,8 @@ def create_app(*, demo=False, clock=None, analysis_clock=None, authenticate=None
         except (ValueError, UnicodeDecodeError):
             raise ApiError('INVALID_REQUEST', '请求体必须是 JSON。', 400) from None
         prepared = prepare(request.headers.get('authorization'), payload)
+        if request.headers.get('x-bankagent-stream') == '1':
+            return live_response(service, prepared)
         released = False
         def release():
             nonlocal released

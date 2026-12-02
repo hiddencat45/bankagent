@@ -9,6 +9,7 @@ from desktop.client import QueryClient, query_result, business_confirmation, mon
 
 class Delivery(QObject):
     completed = Signal(str, object)
+    progress = Signal(str, object)
 
 
 class BankWindow(QMainWindow):
@@ -29,6 +30,9 @@ class BankWindow(QMainWindow):
         self.closed = threading.Event()
         self.delivery = Delivery(self)
         self.delivery.completed.connect(self.receive)
+        self.delivery.progress.connect(self.receive_progress)
+        self._stream_identity = None
+        self.last_query = None
         self.setWindowTitle('来财 · 个人理财助手')
         self.resize(1080, 760)
         self.setMinimumSize(760, 560)
@@ -310,7 +314,49 @@ class BankWindow(QMainWindow):
         self.input.clear()
         self.status.setText('正在查询，请稍候…')
         thread = self.thread
-        self.run('query', lambda: self.client.query(text, thread))
+        self.last_query = text
+        self._stream_identity = None
+        if hasattr(self, 'assistant_box'):
+            self.assistant_box.progress.begin()
+        def query():
+            if hasattr(self.client, 'query_stream'):
+                return self.client.query_stream(text, thread, self.delivery.progress.emit)
+            return self.client.query(text, thread)
+        self.run('query', query)
+
+    def receive_progress(self, event, data):
+        if event == 'cancel_result':
+            if hasattr(self, 'assistant_box') and self.busy and data['identity'] == self._stream_identity:
+                self.assistant_box.progress.summary.setText(data['text'])
+            return
+        if not self.busy:
+            return
+        if event == 'status' and data.get('step') == 'started':
+            self._stream_identity = {key: data[key] for key in ('thread_id', 'request_id')}
+        if hasattr(self, 'assistant_box'):
+            self.assistant_box.progress.frame(event, data)
+
+    def stop_query(self):
+        if not self.busy or not self._stream_identity:
+            return
+        identity = dict(self._stream_identity)
+        if hasattr(self, 'assistant_box'):
+            self.assistant_box.progress.stopping()
+        def stop():
+            try:
+                self.client.cancel_query(identity)
+                text = '已请求停止，正在等待后端结束…'
+            except Exception as exc:
+                text = str(exc) if isinstance(exc, ValueError) else '停止请求未确认，仍在等待实际结果。'
+            if not self.closed.is_set():
+                self.delivery.progress.emit('cancel_result', {'identity':identity, 'text':text})
+        threading.Thread(target=stop, daemon=True).start()
+
+    def retry_query(self):
+        if self.busy or self.pending or self.uncertain or not self.last_query:
+            return
+        self.blocked = False
+        self.send(self.last_query)
 
     def decide(self, decision, otp=None, totp=None):
         if self.busy or self.pending is None or decision not in {'approve', 'reject'}:

@@ -416,6 +416,8 @@ class PreviewWindow(BankWindow):
         self.input.setFocus()
 
     def new_chat(self):
+        if not self.busy and self.pending is None and not self.uncertain:
+            self.assistant_box.progress.reset()
         if self.busy or self.pending or self.uncertain:
             return
         super().new_chat()
@@ -914,6 +916,12 @@ class PreviewWindow(BankWindow):
         super().send(text)
 
     def receive(self, kind, result):
+        if kind in {'query', 'error'} and hasattr(self, 'assistant_box'):
+            self._stream_identity = None
+            if kind == 'error':
+                self.assistant_box.progress.failed()
+            else:
+                self.assistant_box.progress.text.clear()
         if kind == 'statement_page':
             self.busy = False
             self.statement_page.show_data(result)
@@ -942,6 +950,7 @@ class PreviewWindow(BankWindow):
         if not hasattr(self, 'pages'):
             return
         if kind in {'connect', 'customer', 'customer_error'}:
+            self.assistant_box.progress.reset()
             self.statement_page.clear()
             self.assistant_box.dataset_hint.setText('尚未读取当前账单')
             self.wealth_page.clear()

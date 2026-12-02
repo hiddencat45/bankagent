@@ -388,7 +388,10 @@ def build_graph(runtime: BankAgentRuntime | None = None, *, checkpointer=None):
                     "MODEL_OUTPUT_INVALID": "模型返回了无法使用的查询，本次没有执行资金操作，请重新描述。",
                     "MODEL_UNAVAILABLE": "模型暂时不可用，请稍后重试。",
                 }[exc.code]}
-            except Exception:
+            except Exception as exc:
+                from bankagent.agent.progress import QueryCancelled
+                if isinstance(exc, QueryCancelled):
+                    raise
                 return {**_failed(""), "response": "查询服务暂时不可用，请稍后重试。"}
             if outcome is not None:
                 return outcome
@@ -743,7 +746,10 @@ def build_graph(runtime: BankAgentRuntime | None = None, *, checkpointer=None):
             )
 
         try:
-            result = registry.execute(scenario_name, operation, raw_params, context)
+            from bankagent.agent.progress import call, QueryCancelled
+            result = call(operation.lower(), lambda: registry.execute(scenario_name, operation, raw_params, context))
+        except QueryCancelled:
+            raise
         except GraphBubbleUp:
             raise
         except Exception:
