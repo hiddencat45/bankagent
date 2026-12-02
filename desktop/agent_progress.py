@@ -26,12 +26,7 @@ class AgentProgress(QWidget):
         self.details = QLabel()
         self.details.setWordWrap(True)
         self.details.setTextFormat(Qt.TextFormat.PlainText)
-        self.text = QLabel()
-        self.text.setTextFormat(Qt.TextFormat.PlainText)
-        self.text.setWordWrap(True)
-        self.text.setMaximumHeight(180)
         layout.addWidget(self.details)
-        layout.addWidget(self.text)
         self.details_toggle.toggled.connect(self.details.setVisible)
         self.stop.clicked.connect(self.stop_requested)
         self.retry.clicked.connect(self.retry_requested)
@@ -40,7 +35,6 @@ class AgentProgress(QWidget):
 
     def reset(self):
         self.steps = {}
-        self.text.clear()
         self.summary.clear()
         self.details.clear()
         self.details.hide()
@@ -71,12 +65,7 @@ class AgentProgress(QWidget):
             self.steps[item.get('id')] = line
             self.summary.setText(line)
             self.details.setText('\n'.join(self.steps.values()))
-        if event == 'message' and data.get('stream_phase') in {'preview','segment'}:
-            self.text.setText((self.text.text()+'\n'+data['text']).strip()[-4000:])
-        if event == 'message' and data.get('stream_phase') == 'final':
-            self.text.clear()
         if event == 'done':
-            self.text.clear()
             self.stop.hide()
             self.summary.setText('查询已停止' if data['status'] == 'REJECTED' else
                                  '查询未完成' if data['status'] == 'FAILED' else '本轮处理结束')
@@ -84,7 +73,6 @@ class AgentProgress(QWidget):
 
     def failed(self):
         self.stop.hide()
-        self.text.clear()
         self.summary.setText('连接中断，本轮结果未完整接收')
         self.retry.show()
 

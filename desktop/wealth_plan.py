@@ -28,6 +28,8 @@ class PlanPanel(QWidget):
     def __init__(self):
         super().__init__()
         self.context = None
+        self.latest_context = None
+        self.historical = False
         self.rows = []
         self.view = 'current'
         self.allowed = False
@@ -38,6 +40,9 @@ class PlanPanel(QWidget):
         header = QHBoxLayout()
         self.heading = text('我的资金计划', 'wealthSection')
         header.addWidget(self.heading, 1)
+        self.return_latest = QPushButton('返回当前计划')
+        self.return_latest.clicked.connect(lambda: self.set_context(self.latest_context))
+        header.addWidget(self.return_latest)
         self.edit = QPushButton('修改条件')
         self.edit.clicked.connect(lambda: self.question_requested.emit('我想调整这笔资金计划的条件：'))
         header.addWidget(self.edit)
@@ -130,7 +135,11 @@ class PlanPanel(QWidget):
         layout.addWidget(self.summary)
         self.clear()
 
-    def set_context(self, context):
+    def set_context(self, context, *, historical=False):
+        self.historical = historical and context != self.latest_context
+        if not historical:
+            self.latest_context = context
+        self.return_latest.setVisible(self.historical and self.latest_context is not None)
         self.context = context
         self.versions.blockSignals(True)
         while self.versions.count():
@@ -153,6 +162,8 @@ class PlanPanel(QWidget):
         snapshot = self.context[self.view]
         terms = snapshot['conditions']
         self.heading.setText((terms.get('fund_purpose') or '我的') + '资金计划 · ' + self.context['plan_id'])
+        if self.historical:
+            self.heading.setText(self.heading.text() + '（历史回执，只读）')
         while self.metrics.count():
             self.metrics.takeAt(0).widget().deleteLater()
         for title, value in [('比较金额', '¥ ' + money(terms['budget_minor'])),
@@ -164,6 +175,8 @@ class PlanPanel(QWidget):
         if self.view == 'trial':
             self.trial_text.setText('正在试算：' + (self.context['current']['conditions'].get('need_on') or '未指定日期')
                                     + ' → ' + (terms.get('need_on') or '未指定日期') + '\n原方案保持不变，采用后才更新。')
+            if self.historical:
+                self.trial_text.setText('这是当时的试算记录。请返回当前计划核对最新条件，不能从历史回执采用方案。')
         self.rows = sorted(snapshot['products'], key=lambda r: (r.get('recommendation_rank') or 999, r['product_code']))
         self.groups.blockSignals(True)
         first = None
@@ -292,14 +305,17 @@ class PlanPanel(QWidget):
 
     def set_available(self, allowed):
         self.allowed = allowed
-        self.edit.setEnabled(allowed and bool(self.context))
+        self.edit.setEnabled(allowed and bool(self.context) and not self.historical)
         for button in (self.adopt, self.discard):
-            button.setEnabled(allowed and self.view == 'trial' and bool(self.context and self.context.get('trial')))
+            button.setEnabled(allowed and not self.historical and self.view == 'trial' and bool(self.context and self.context.get('trial')))
         for button in getattr(self, 'action_buttons', []):
             button.setEnabled(allowed)
 
     def clear(self):
         self.context = None
+        self.latest_context = None
+        self.historical = False
+        self.return_latest.hide()
         self.rows = []
         self.view = 'current'
         self.heading.setText('我的资金计划')
