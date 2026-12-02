@@ -47,6 +47,9 @@ SYSTEM = """你是模拟银行助手。先选择工具，不凭空回答个人�
 wealth_context包含当前/试算/上一方案与待确认金额。只提取本轮明确的条件，不重复已有回答；假设使用trial，明确采用才能adopt。
 账单只提供现金流参考，不代表可投资金额。用户主动想联系账单与理财时先查正确范围，再以use_statement_reference=true调用wealth_plan。
 个人微信/支付宝导入账单使用statement_overview、statement_query和statement_details；先核对数据覆盖，不能用模拟银行流水冒充个人账单。
+账单回答先直接回答本轮问题，再用两三句解释主要构成、判断依据或不确定项，不逐项复述数据字段。使用纯文本，不写Markdown标记。金额使用display_amounts中的元，分类金额除以100，不自行估算或计算未提供的占比。
+语义支出检索用keywords展开少量相关词（如出行用品可查询行李箱、背包、旅行用品），明确说明匹配依据；没有命中就说明未找到，不推断购买用途或城市。
+用户询问未分类记录时先查询categories=[待确认]，读取商户、商品和平台分类依据，再用statement_category_proposal提出一笔候选。没有足够依据时询问用途，不猜分类。未经点击确认不得说已经修改。
 statement_context是此前导入账单的查询范围。追问inherit=true只传变化字段；去掉酒店可exclude_categories=[住宿]，保留已有范围。
 地点只能来自账单城市/地址或商户商品的明确地点。住宿分类不证明城市，needs_clarification时请用户补充行程日期。
 使用新数据版本重新查询，不用历史回答中的旧金额作为最新事实。工具错误是失败observation，可以澄清或更正参数，不能说查询成功。
@@ -224,8 +227,16 @@ class QueryAgent:
                 from bankagent.agent.progress import checkpoint, QueryCancelled, activity
                 checkpoint()
                 with activity('model'):
+                    stream_options = {}
+                    from bankagent.agent.model_providers import OpenAICompatibleModel
+                    if (results and results[-1]['operation'] == 'STATEMENT_QUERY'
+                            and results[-1]['status'] == 'COMPLETED'
+                            and not results[-1]['data'].get('needs_clarification')
+                            and isinstance(self.model, OpenAICompatibleModel)):
+                        from bankagent.agent.statement_reply import StatementStream
+                        stream_options['on_delta'] = StatementStream(results).feed
                     answer = self.model.complete_tools(deepcopy(messages), deepcopy(self.tools),
-                        require_tool=not results, timeout=remaining)
+                        require_tool=not results, timeout=remaining, **stream_options)
                 checkpoint()
             except QueryCancelled:
                 self.stop(context, thread)
@@ -255,7 +266,8 @@ class QueryAgent:
                 final_status = results[-1]['status'] if results[-1]['operation'].startswith('STATEMENT_') else 'COMPLETED'
                 if results[-1]['operation'].startswith('STATEMENT_'):
                     from bankagent.banking.statement_analysis import summary
-                    text = summary(results[-1]['data'])
+                    from bankagent.agent.statement_reply import grounded_reply
+                    text = grounded_reply(text, results)
                     if results[-1]['data'].get('needs_clarification'):
                         final_status = 'NEEDS_CLARIFICATION'
                 if wealth_outcome and results[-1] is wealth_outcome.get('result'):
@@ -387,7 +399,8 @@ class QueryAgent:
                     from bankagent.agent.progress import call
                     result = call(name, lambda: self.statement_tools.run(name, args, context, thread))
                     results.append(result)
-                    messages.append({'role':'tool', 'tool_call_id':call_id, 'content':json.dumps(result, ensure_ascii=False)})
+                    from bankagent.agent.statement_reply import observation
+                    messages.append({'role':'tool', 'tool_call_id':call_id, 'content':json.dumps(observation(result), ensure_ascii=False)})
                     continue
                 if name == "get_balance":
                     if args:

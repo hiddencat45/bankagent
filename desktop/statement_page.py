@@ -242,7 +242,7 @@ class StatementPage(QWidget):
         conditions = []
         if self.data.get('start'):
             conditions.append(f"{self.data['start']} 至 {self.data['end']}")
-        for field,prefix in (('categories','分类'),('exclude_categories','排除分类'),('city','地点'),('merchant','商户')):
+        for field,prefix in (('categories','分类'),('exclude_categories','排除分类'),('city','地点'),('merchant','商户'),('keywords','相关词任一匹配')):
             value = self.filters.get(field)
             if value:
                 conditions.append(prefix+'：'+('、'.join(value) if isinstance(value,list) else value))

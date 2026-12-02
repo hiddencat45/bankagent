@@ -31,7 +31,9 @@ class StatementCharts(QTabWidget):
         box = QVBoxLayout(category)
         box.setContentsMargins(0, 4, 0, 0)
         box.addWidget(scroll(self.categories))
-        box.addWidget(note('绿：净消费 · 蓝：当期关联退款超过消费\n各类共用零轴；长度表示金额，不是占比。'))
+        self.category_note = note('蓝色表示本期关联退款超过消费。')
+        self.category_note.hide()
+        box.addWidget(self.category_note)
         self.addTab(category, '消费分类')
         trend = QWidget()
         box = QVBoxLayout(trend)
@@ -49,12 +51,19 @@ class StatementCharts(QTabWidget):
         self.setMinimumHeight(250)
         self.setMaximumHeight(330)
         self.data = {}
+        self.currentChanged.connect(self.resize_chart)
 
     def set_data(self, data):
         self.data = data
+        self.category_note.setVisible(any(row['amount_minor'] < 0 for row in data.get('by_category', [])))
         self.categories.set_rows([{'label': r['category'], 'value': r['amount_minor'],
                                    'text': '¥ ' + amount(r['amount_minor'])} for r in data.get('by_category', [])])
         self.refresh_trend()
+        self.resize_chart()
+
+    def resize_chart(self):
+        height = 320 if self.currentIndex() else min(320, max(160, 65+48*len(self.data.get('by_category', []))))
+        self.setFixedHeight(height)
 
     def refresh_trend(self):
         trend = self.data.get('cash_trend') or {}

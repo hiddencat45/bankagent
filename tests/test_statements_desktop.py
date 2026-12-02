@@ -10,7 +10,7 @@ def test_drop_preview_cancel_confirm_chart_details_and_account_isolation(tmp_pat
     monkeypatch.setenv('QT_QPA_PLATFORM', 'offscreen')
     from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt, QTimer, QUrl
     from PySide6.QtGui import QDragEnterEvent, QDropEvent
-    from PySide6.QtWidgets import QApplication, QPushButton, QTableWidget
+    from PySide6.QtWidgets import QApplication, QPushButton, QTableWidget, QLabel
     from desktop.analysis_views import StatementCharts
     from desktop.preview import PreviewWindow
     from desktop.statements import ImportDialog
@@ -24,10 +24,19 @@ def test_drop_preview_cancel_confirm_chart_details_and_account_isolation(tmp_pat
     timer = QTimer()
 
     def confirm():
-        dialog = qt.activeModalWidget()
+        dialog = window.statement_controller.review if window else None
         if isinstance(dialog, ImportDialog):
             previews.append(dialog.preview['records'])
-            dialog.confirm() if decisions.pop(0) else dialog.reject()
+            assert qt.activeModalWidget() is None
+            if decisions.pop(0):
+                window.busy = True
+                dialog.confirm()
+                assert window.statement_controller.review is dialog
+                assert window.client.statement_request('/query', {})['count'] == 0
+                window.busy = False
+                dialog.confirm()
+            else:
+                dialog.reject()
 
     def wait(predicate):
         until = time.monotonic()+25
@@ -59,11 +68,15 @@ def test_drop_preview_cancel_confirm_chart_details_and_account_isolation(tmp_pat
         timer.timeout.connect(confirm)
         timer.start(20)
         drop()
+        assert not window.busy and window.statement_controller.path == path
+        assert window.client.statement_request('/query', {})['count'] == 0
+        window.send('查看导入账单')
         wait(lambda:not window.busy and len(previews)==1)
         assert window.client.statement_request('/query', {})['count'] == 0
         drop()
+        window.send('查看导入账单')
         wait(lambda:not window.busy and '543.75' in window.conversation.toPlainText())
-        assert '离线演示' in window.status.text()
+        assert '离线演示' in window.assistant_box.context.text()
         assert previews == [5,5] and not decisions
         assert str(path) not in window.input.text()
         assert window.balance_value.text() == balance and window.wealth_page.data['orders'] == []
@@ -95,8 +108,18 @@ def test_drop_preview_cancel_confirm_chart_details_and_account_isolation(tmp_pat
         assert table.isVisible() and table.rowCount() == 5
         assert any('规则' in table.item(i,4).text() for i in range(table.rowCount()))
         window.send('查看导入账单')
-        wait(lambda:not window.busy and '离线演示：当前展示全部导入账单' in window.conversation.toPlainText())
+        wait(lambda:not window.busy and '这份账单的支出主要在' in window.conversation.toPlainText())
         assert window.pending is None
+        old_thread = window.thread
+        window.new_chat()
+        assert window.thread is None and window.recent_chats.items
+        batch = window.client.statement_overview()['imports'][0]['id']
+        window.latest_statement_version = window.client.statement_delete_batch(batch)['version']
+        window.recent_chats.restore(window.recent_chats.items[0])
+        assert window.thread == old_thread
+        assert '543.75' in window.conversation.toPlainText()
+        assert window.statement_controller.path is None
+        assert any('依据已变化' in note.text() for note in window.conversation.findChildren(QLabel, 'statementDatasetState'))
         original_account = window.snapshot['current_account_ref']
         other = next(a['account_ref'] for a in window.snapshot['accounts'] if a['account_ref'] != original_account)
         window.choose_context('account',other)

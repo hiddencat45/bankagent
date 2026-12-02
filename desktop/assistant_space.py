@@ -12,7 +12,7 @@ class MessageInput(QPlainTextEdit):
     def __init__(self):
         super().__init__()
         self.setAccessibleName('业务请求')
-        self.setPlaceholderText('帮我看看这个月的钱花在哪里了……')
+        self.setPlaceholderText('说说你想了解什么，也可以附上文件一起问…')
         self.setFixedHeight(92)
 
     def dragEnterEvent(self, event):
@@ -60,19 +60,19 @@ class AssistantSpace(QFrame):
         for button in (owner.new, owner.ai_expand, owner.ai_close):
             button.setObjectName('quietAction'); header.addWidget(button)
         outer.addLayout(header)
-        outer.addWidget(self.context)
         center_row = QHBoxLayout(); center_row.addStretch()
         self.center = QWidget(); self.center.setObjectName('conversationCenter'); self.center.setMaximumWidth(880)
         self.column = QVBoxLayout(self.center); self.column.setContentsMargins(0, 0, 0, 0); self.column.setSpacing(14)
         self.top_space = QWidget(); self.column.addWidget(self.top_space, 1)
         self.welcome = QWidget(); welcome = QVBoxLayout(self.welcome)
         title = QLabel('今天想了解什么？'); title.setObjectName('welcomeTitle'); title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        subtitle = QLabel('拖入账单了解收支，也可以直接问理财产品和用钱安排。')
+        subtitle = QLabel('聊聊消费、理财，或你接下来的用钱安排。')
         subtitle.setObjectName('muted'); subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter); subtitle.setWordWrap(True)
         welcome.addWidget(title); welcome.addWidget(subtitle); self.column.addWidget(self.welcome)
         self.dataset_hint = QLabel('还没有导入账单')
         self.dataset_hint.setObjectName('datasetHint')
         self.dataset_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.dataset_hint.hide()
         welcome.addWidget(self.dataset_hint,0,Qt.AlignmentFlag.AlignHCenter)
         self.column.addWidget(owner.conversation, 1)
         from desktop.agent_progress import AgentProgress
@@ -94,15 +94,36 @@ class AssistantSpace(QFrame):
             shortcuts.addWidget(button); self.shortcut_buttons.append(button)
         shortcuts.addStretch(); self.column.addWidget(self.shortcuts)
         composer = QFrame(); composer.setObjectName('composer'); compose = QVBoxLayout(composer)
+        self.attachment_row = QWidget()
+        self.attachment_layout = QHBoxLayout(self.attachment_row)
+        self.attachment_layout.setContentsMargins(8, 4, 8, 0)
+        self.attachment_name = QLabel()
+        self.remove_attachment = QPushButton('×')
+        self.remove_attachment.setAccessibleName('移除附件')
+        self.remove_attachment.setObjectName('quietAction')
+        self.attachment_layout.addWidget(self.attachment_name)
+        self.attachment_layout.addStretch()
+        self.attachment_layout.addWidget(self.remove_attachment)
+        self.attachment_row.hide()
+        compose.addWidget(self.attachment_row)
         compose.addWidget(owner.input)
-        self.diagnostics = QPushButton('操作详情'); self.diagnostics.setObjectName('quietAction'); self.diagnostics.setCheckable(True)
-        self.diagnostics.toggled.connect(owner.history.setVisible)
+        self.attachment_notice = QLabel('文件先在本机解析；在线分析仅发送必要的脱敏摘要与相关明细。')
+        self.attachment_notice.setObjectName('muted')
+        self.attachment_notice.setWordWrap(True)
+        self.attachment_notice.hide()
+        compose.addWidget(self.attachment_notice)
+        self.diagnostics = QPushButton('处理过程'); self.diagnostics.setObjectName('quietAction'); self.diagnostics.setCheckable(True)
+        self.diagnostics.toggled.connect(self.progress.details_toggle.setChecked)
+        self.diagnostics.toggled.connect(lambda _:self.sync())
         footer = QHBoxLayout(); hint = QLabel('Enter 换行 · Ctrl+Enter 发送'); hint.setObjectName('muted')
-        self.import_statements = QPushButton('导入账单')
+        self.import_statements = QPushButton('＋')
+        self.import_statements.setAccessibleName('添加附件')
         self.import_statements.setObjectName('quietAction')
-        self.import_statements.setToolTip('拖入微信/支付宝 CSV、XLSX 或标准 JSON，核对后导入')
+        self.import_statements.setToolTip('添加微信/支付宝 CSV、XLSX 或标准 JSON，与问题一起发送')
         footer.addWidget(self.import_statements)
-        footer.addWidget(hint); footer.addStretch(); footer.addWidget(self.diagnostics); footer.addWidget(owner.submit); compose.addLayout(footer)
+        owner.input.setToolTip('Enter 换行 · Ctrl+Enter 发送')
+        self.diagnostics.hide()
+        footer.addWidget(self.context); footer.addStretch(); footer.addWidget(self.diagnostics); footer.addWidget(owner.submit); compose.addLayout(footer)
         self.column.addWidget(composer)
         self.feedback = QLabel(); self.feedback.setObjectName('muted'); self.feedback.setWordWrap(True)
         self.column.addWidget(self.feedback)
@@ -117,7 +138,9 @@ class AssistantSpace(QFrame):
 
     def sync(self):
         owner = self.owner
-        self.progress.setVisible(bool(self.progress.summary.text()) and owner.pending is None)
+        self.progress.setVisible(bool(self.progress.summary.text()) and owner.pending is None and
+                                 (owner.busy or self.diagnostics.isChecked() or self.progress.retry.isVisible()))
+        self.diagnostics.setVisible(bool(self.progress.steps) and not owner.busy)
         self.column.setSpacing(8 if owner.pending else 14)
         active = bool(owner.conversation.rows) or owner.pending is not None
         for widget in (self.welcome, self.shortcuts, self.top_space, self.bottom_space):
@@ -127,9 +150,8 @@ class AssistantSpace(QFrame):
         owner.confirm_actions.setVisible(owner.pending is not None)
         owner.conversation.setMinimumHeight(40 if owner.pending else 140)
         owner.input.setFixedHeight(48 if owner.pending else 58 if active else 92)
-        customer = owner.current_customer.text().removeprefix('当前演示客户：')
         mode = '在线 Agent' if owner.mode == '真实模型' else '离线演示 · 有限规则' if owner.mode == '离线规则' else owner.mode
-        self.context.setText(mode + '  /  ' + customer + ' · ' + owner.context_account.text())
+        self.context.setText(mode)
         self.feedback.setText(('' if self.progress.isVisible() else '正在处理，请稍候…') if owner.busy else
                               '结果待核对，请使用原操作的核对按钮。' if owner.uncertain else
                               '请核对下方操作；批准前不会执行。' if owner.pending else
@@ -138,3 +160,4 @@ class AssistantSpace(QFrame):
         for button in self.shortcut_buttons:
             button.setEnabled(owner.input.isEnabled())
         self.import_statements.setEnabled(owner.input.isEnabled() and owner.pending is None)
+        self.remove_attachment.setEnabled(not owner.busy)

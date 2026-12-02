@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog, QLabel,
-                              QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
+                              QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QHBoxLayout)
 
 from bankagent.banking.statement_analysis import summary
 from bankagent.banking.statement_files import MAX_FILE_BYTES
@@ -19,14 +19,28 @@ def money(minor):
 def render(chat, receipt):
     if not receipt['operation'].startswith('STATEMENT_'):
         return None
-    body = chat.bubble('assistant', 'statementReport')
+    if chat.rows and chat.rows[-1][1].objectName() == 'assistantBubble':
+        bubble = chat.rows[-1][1]
+        bubble.setObjectName('statementReport')
+        body = bubble.layout()
+    else:
+        body = chat.bubble('assistant', 'statementReport')
     data = receipt.get('data') or {}
     if receipt['status'] != 'COMPLETED':
         body.addWidget(chat.label(data.get('message', '账单查询未完成，请重新查询。')))
         return body
-    body.addWidget(chat.label(summary(data), 'statementSummary'))
+    if 'net_expense_minor' not in data:
+        body.addWidget(chat.label(summary(data), 'statementSummary'))
+    else:
+        body.addWidget(chat.label(f"{data['start']} 至 {data['end']} · {data['count']} 笔记录", 'speaker'))
     body.parentWidget().setProperty('statementVersion', data['dataset_version'])
-    body.addWidget(chat.label(f"账单数据版本 {data['dataset_version']} · 金额由本地程序计算", 'speaker'))
+    basis = chat.label(summary(data) + f"\n账单数据版本 {data['dataset_version']} · 金额由本地程序计算", 'speaker')
+    basis.hide()
+    evidence = QPushButton('数据依据')
+    evidence.setObjectName('quietAction')
+    evidence.setCheckable(True)
+    evidence.toggled.connect(basis.setVisible)
+    evidence.toggled.connect(chat.fit_bubbles)
     body.addWidget(chat.label('', 'statementDatasetState'))
     if data.get('needs_clarification'):
         return body
@@ -41,8 +55,7 @@ def render(chat, receipt):
         body.addWidget(chat.label('确认后账单数据版本更新，旧分析会标为历史结果。', 'speaker'))
         return body
     if 'net_expense_minor' in data:
-        body.addWidget(chat.label(f"净消费 ¥ {money(data['net_expense_minor'])}  ·  "
-                                 f"流入 ¥ {money(data['inflow_minor'])}  ·  流出 ¥ {money(data['outflow_minor'])}"))
+        body.addWidget(chat.label(f"净消费  ¥ {money(data['net_expense_minor'])}", 'statementMetric'))
         charts = StatementCharts()
         charts.set_data(data)
         body.addWidget(charts)
@@ -51,6 +64,9 @@ def render(chat, receipt):
             body.addWidget(chat.label(f"另有 {data['unknown_location_count']} 条缺少地点依据，未归入这个城市。"))
         if data.get('unlinked_refund_count'):
             body.addWidget(chat.label(f"{data['unlinked_refund_count']} 条退款尚未关联原消费，未从消费分类中扣减。"))
+    actions = QHBoxLayout()
+    actions.setContentsMargins(0, 0, 0, 0)
+    body.addLayout(actions)
     rows = data.get('rows', [])
     if rows:
         table = QTableWidget(len(rows), 5)
@@ -64,18 +80,54 @@ def render(chat, receipt):
         table.setMinimumHeight(160)
         table.setMaximumHeight(380)
         table.setVisible(False)
-        button = QPushButton(f'查看本页 {len(rows)} 条明细与依据')
+        button = QPushButton(f'明细与依据（{len(rows)}）')
+        button.setObjectName('quietAction')
         button.setCheckable(True)
         button.toggled.connect(table.setVisible)
         button.toggled.connect(chat.fit_bubbles)
-        body.addWidget(button)
+        actions.addWidget(button)
         body.addWidget(table)
         if data.get('has_more'):
             body.addWidget(chat.label('还有更多记录，可以继续问下一页；汇总包含全部匹配记录。'))
+    actions.addWidget(evidence)
+    body.addWidget(basis)
     if 'filters' in data:
-        detail = QPushButton('打开完整账单分析 →')
+        detail = QPushButton('完整分析 ↗')
+        detail.setObjectName('quietAction')
         detail.clicked.connect(lambda:chat.statement_opened.emit(data['filters']))
-        body.addWidget(detail)
+        actions.addWidget(detail)
+        followups = []
+        if any(row['category'] == '待确认' for row in data.get('by_category', [])):
+            followups.append('看看这个范围里待确认分类的记录，先解释依据')
+        known = next((row['category'] for row in data.get('by_category', [])
+                      if row['category'] != '待确认' and row['amount_minor'] > 0), None)
+        if known:
+            followups.append(f'只看刚才范围里的{known}明细')
+        if data.get('has_more'):
+            followups.append('继续看刚才查询的下一页明细')
+        for prompt in followups[:2]:
+            button = QPushButton(prompt)
+            button.setObjectName('statementFollowup')
+            # Bind the source card's scope, even if another query has since run.
+            scope = {**data['filters'], 'start':data['start'], 'end':data['end']}
+            if '下一页' in prompt:
+                scope['offset'] = scope.get('offset', 0) + scope.get('limit', 30)
+            else:
+                scope['offset'] = 0
+            conditions = [f"{scope['start']}至{scope['end']}"]
+            for key, label in (('categories','分类'), ('exclude_categories','排除分类'),
+                               ('merchant','商户'), ('city','有依据的地点'), ('keywords','相关词任一匹配')):
+                if scope.get(key):
+                    value = scope[key]
+                    conditions.append(label+'：'+('、'.join(value) if isinstance(value, list) else value))
+            if scope.get('amount_gt_minor') is not None:
+                conditions.append('单笔大于'+money(scope['amount_gt_minor'])+'元')
+            if '下一页' in prompt:
+                conditions.append(f"从第{scope['offset']+1}条开始，每页{scope.get('limit',30)}条")
+            question = '请重新查询导入账单，替换当前筛选为：'+'；'.join(conditions)+'。'+prompt
+            button.clicked.connect(lambda checked=False, value=question: chat.reply_requested.emit(value))
+            body.addWidget(button)
+    actions.addStretch()
     return body
 
 
@@ -84,7 +136,6 @@ class ImportDialog(QDialog):
         super().__init__(parent)
         self.preview = preview
         self.setWindowTitle('确认导入账单')
-        self.resize(680, 380)
         layout = QVBoxLayout(self)
         source = {'wechat':'微信', 'alipay':'支付宝', 'standard':'标准账单'}.get(preview['source'], preview['source'])
         label = QLabel(f"{source} · {preview.get('start', '')} 至 {preview.get('end', '')}\n"
@@ -92,6 +143,8 @@ class ImportDialog(QDialog):
                        f"预计新增 {preview['added']} 条，已有 {preview['skipped']} 条。")
         label.setWordWrap(True)
         layout.addWidget(label)
+        if preview.get('unknown_category_count'):
+            layout.addWidget(QLabel(f"{preview['unknown_category_count']} 笔分类待确认，可以先分析，稍后再核对。"))
         self.choices = {}
         for item in preview.get('review', []):
             row = item['record']
@@ -106,13 +159,18 @@ class ImportDialog(QDialog):
         self.error = QLabel()
         layout.addWidget(self.error)
         actions = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        actions.button(QDialogButtonBox.StandardButton.Ok).setText('确认导入')
+        actions.button(QDialogButtonBox.StandardButton.Ok).setText('使用这份账单')
+        actions.button(QDialogButtonBox.StandardButton.Ok).setObjectName('primary')
         actions.button(QDialogButtonBox.StandardButton.Cancel).setText('取消')
+        actions.button(QDialogButtonBox.StandardButton.Cancel).setObjectName('quietAction')
         actions.accepted.connect(self.confirm)
         actions.rejected.connect(self.reject)
         layout.addWidget(actions)
 
     def confirm(self):
+        if getattr(self, 'can_confirm', None) and not self.can_confirm():
+            self.error.setText('请等待当前操作结束，再使用这份账单。')
+            return
         if any(c.currentData() == 'unselected' for c in self.choices.values()):
             self.error.setText('请核对疑似重复记录；日期金额相同也可能是两笔不同交易。')
             return
@@ -126,9 +184,56 @@ class StatementController(QObject):
         owner.input.filesDropped.connect(self.open_files)
         owner.assistant_box.import_statements.clicked.connect(self.choose)
         self.preview = None
+        self.path = None
+        self.question = None
+        self.review = None
+        self.notice = None
+        owner.assistant_box.remove_attachment.clicked.connect(self.clear)
+
+    def clear(self):
+        self.path = None
+        self.question = None
+        self.preview = None
+        self.notice = None
+        if self.review is not None:
+            self.review.hide()
+            self.review.setEnabled(False)
+            self.review = None
+        self.owner.assistant_box.attachment_row.hide()
+        self.owner.assistant_box.attachment_notice.hide()
+
+    def submit(self, question):
+        owner = self.owner
+        if owner.busy or owner.pending or self.path is None:
+            return
+        if self.review is not None:
+            self.review.hide()
+            self.review.setEnabled(False)
+            self.review = None
+        self.question = question.strip() or '帮我分析这份账单，钱主要花在哪里？'
+        try:
+            payload = {'filename':self.path.name,
+                       'content_base64':base64.b64encode(self.path.read_bytes()).decode()}
+        except OSError:
+            owner.status.setText('附件已无法读取，请重新选择。')
+            return
+        owner.conversation.add_message('user', self.question+'\n附件：'+self.path.name)
+        owner.input.clear()
+        owner.assistant_box.attachment_row.hide()
+        owner.assistant_box.attachment_notice.hide()
+        owner.status.setText('正在本机识别附件…')
+        owner.assistant_box.progress.reset()
+        owner.run('statement_preview', lambda: owner.client.statement_request('/preview', payload))
+
+    def failed(self):
+        if self.question:
+            self.owner.input.setText(self.question)
+            self.question = None
+            self.owner.assistant_box.attachment_row.show()
+            self.owner.assistant_box.attachment_notice.show()
 
     def choose(self):
-        paths, _ = QFileDialog.getOpenFileNames(self.owner, '导入微信或支付宝原始账单', '', '账单 (*.csv *.xlsx *.json)')
+        paths, _ = QFileDialog.getOpenFileNames(self.owner, '添加附件', '', '账单 (*.csv *.xlsx *.json)')
         self.open_files(paths)
 
     def open_files(self, paths):
@@ -143,16 +248,24 @@ class StatementController(QObject):
             return
         path = Path(paths[0])
         try:
+            if path.suffix.lower() not in {'.csv', '.xlsx', '.json'}:
+                raise ValueError('暂时支持微信/支付宝 CSV、XLSX 和标准 JSON。')
             if path.stat().st_size > MAX_FILE_BYTES:
                 raise ValueError('账单文件大小不能超过 8 MB')
-            payload = {'filename':path.name, 'content_base64':base64.b64encode(path.read_bytes()).decode()}
-        except (OSError, ValueError):
-            owner.status.setText('无法读取账单，请检查文件权限和大小（上限 8 MB）。')
+        except OSError:
+            owner.status.setText('无法读取附件，请检查文件权限。')
+            return
+        except ValueError as exc:
+            owner.status.setText(str(exc))
             return
         owner.toggle_assistant(True)
-        self.preview = None
-        owner.status.setText('正在识别账单格式并核对记录…')
-        owner.run('statement_preview', lambda: owner.client.statement_request('/preview', payload))
+        self.clear()
+        self.path = path
+        owner.assistant_box.attachment_name.setText('附件 · '+path.name)
+        owner.assistant_box.attachment_row.show()
+        owner.assistant_box.attachment_notice.show()
+        owner.input.setFocus()
+        owner.status.setText('附件已添加，写下问题后发送。')
 
     def receive(self, kind, data):
         if not kind.startswith('statement_'):
@@ -162,17 +275,61 @@ class StatementController(QObject):
         owner.controls()
         if kind == 'statement_preview' or data.get('review'):
             self.preview = {**(self.preview or {}), **data}
+            body = owner.conversation.bubble('assistant', 'statementImport')
             dialog = ImportDialog(self.preview, owner)
-            if dialog.exec() == QDialog.DialogCode.Accepted:
+            dialog.setParent(body.parentWidget())
+            dialog.setWindowFlags(Qt.WindowType.Widget)
+            body.addWidget(dialog)
+            dialog.show()
+            self.review = dialog
+            dialog.can_confirm = lambda:not (owner.busy or owner.pending or owner.uncertain or owner.blocked)
+            owner.status.setText('附件已识别，请核对后继续。')
+            def confirm():
+                if self.review is not dialog:
+                    return
+                if owner.busy or owner.pending or owner.uncertain or owner.blocked:
+                    dialog.show()
+                    return
                 payload = {'preview_id':self.preview['preview_id'],
                            'decisions':{key:combo.currentData() for key,combo in dialog.choices.items()}}
+                self.review = None
+                dialog.setEnabled(False)
+                dialog.hide()
+                self.notice = QLabel('附件已确认，正在准备回答…')
+                body.addWidget(self.notice)
                 owner.run('statement_imported', lambda:owner.client.statement_request('/confirm', payload))
-            else:
-                owner.status.setText('已取消导入，原有账单保持不变。')
+            def cancel():
+                if self.review is not dialog:
+                    return
+                self.review = None
+                owner.input.setText(self.question or '')
+                self.question = None
+                owner.assistant_box.attachment_row.show()
+                owner.assistant_box.attachment_notice.show()
+                body.addWidget(QLabel('此次未使用附件。'))
+                owner.status.setText('已取消使用附件，账单未改变。可以修改问题或移除附件。')
+            dialog.accepted.connect(confirm)
+            dialog.rejected.connect(cancel)
+            owner.assistant_box.sync()
+            owner.conversation.fit_bubbles()
         elif kind == 'statement_imported':
-            owner.conversation.add_message('assistant', f"已导入 {data['added']} 条记录，跳过 {data['skipped']} 条已有记录。"
-                                           f"当前账单版本 {data['version']}。可以继续问分类、时间范围和明细。")
-            owner.run('statement_report', lambda:owner.client.statement_request('/query', {}))
+            question = self.question
+            if self.notice is not None:
+                bubble = self.notice.parentWidget()
+                chat = owner.conversation
+                row = next((row for row, item in chat.rows if item is bubble), None)
+                if row is not None:
+                    chat.rows.remove((row, bubble))
+                    chat.stack.removeWidget(row)
+                    row.hide()
+                    row.deleteLater()
+            self.clear()
+            owner.conversation.mark_statement_version(data['version'])
+            owner.latest_statement_version = data['version']
+            owner.statement_page.data = None
+            owner.status.setText(f"附件已就绪 · 新增{data['added']}笔，已有{data['skipped']}笔")
+            if question:
+                owner.continue_attachment(question)
         elif kind == 'statement_report':
             receipt = {'operation':'STATEMENT_QUERY', 'status':'COMPLETED', 'data':data, 'error_code':None}
             owner.conversation.add_receipt(receipt, summary(data), owner.thread)

@@ -34,7 +34,12 @@ class ChatView(QScrollArea):
         self.stack.addStretch()
         self.rows = []
         self.transcript = []
+        self.entries = []
         self.live_reply = None
+        self.stream_timer = QTimer(self)
+        self.stream_timer.setSingleShot(True)
+        self.stream_timer.setInterval(30)
+        self.stream_timer.timeout.connect(self.flush_stream)
         self.statement_version = 0
         self.placeholder = QLabel('可问余额、查询交易，或描述要办理的业务。\n写操作仍需明确确认。')
         self.placeholder.setWordWrap(True)
@@ -130,7 +135,7 @@ class ChatView(QScrollArea):
             bubble.setMaximumWidth(width)
             # Wrapped QLabel size hints otherwise collapse a long reply into a narrow column.
             bubble.setMinimumWidth(min(width, 120 if bubble.objectName() == 'userBubble' else
-                                       620 if bubble.objectName() == 'assistantBubble' else 480))
+                                       620 if bubble.objectName() in {'assistantBubble','statementReport'} else 480))
             bubble.layout().invalidate()
             bubble.setMinimumHeight(max(bubble.minimumSizeHint().height(),
                                         bubble.layout().totalHeightForWidth(bubble.width())))
@@ -148,17 +153,27 @@ class ChatView(QScrollArea):
             label = self.label('', 'streamReply')
             body.addWidget(label)
             self.live_reply = {'body': body, 'label': label, 'phase': phase, 'text': ''}
-            body.itemAt(0).widget().setText('来财 · 正在接收回复')
+            body.itemAt(0).widget().setText('来财')
         live = self.live_reply
         # Backend segments describe the complete reply, not extra model points.
         if live['phase'] != phase:
+            if live['phase'] == 'preview' and phase == 'segment':
+                return  # Final backend segments duplicate the model preview; final will reconcile once.
             live.update(phase=phase, text='')
-        live['text'] += ('\n' if live['text'] else '') + data['text']
+        live['text'] += ('\n\n' if phase == 'segment' and live['text'] else '') + data['text']
+        if not self.stream_timer.isActive():
+            self.stream_timer.start()
+
+    def flush_stream(self):
+        if self.live_reply is None:
+            return
+        live = self.live_reply
         live['label'].setText(live['text'])
         self.fit_bubbles()
         QTimer.singleShot(0, self.fit_bubbles)
 
     def discard_stream(self):
+        self.stream_timer.stop()
         if self.live_reply is None:
             return
         bubble = self.live_reply['body'].parentWidget()
@@ -172,12 +187,16 @@ class ChatView(QScrollArea):
     def add_message(self, role, value, error=False, display_name=None, date_replies=(), thread=None):
         if not value:
             return
+        reused_label = None
         for button in self.findChildren(QPushButton,'wealthQuickReply'):button.setEnabled(False)
         style = 'errorBubble' if error else 'userBubble' if role == 'user' else 'assistantBubble'
         if role == 'assistant' and self.live_reply is not None:
             body = self.live_reply['body']
+            self.stream_timer.stop()
+            if not error and '\n条款依据 · ' not in value:
+                reused_label = self.live_reply['label']
             self.live_reply = None
-            while body.count() > 1:
+            while reused_label is None and body.count() > 1:
                 widget = body.takeAt(1).widget()
                 widget.hide()
                 widget.deleteLater()
@@ -216,6 +235,8 @@ class ChatView(QScrollArea):
                                        version=version[1] if version else None))
             else:
                 body.addWidget(self.label(value))
+        elif reused_label is not None:
+            reused_label.setText(value)
         else:
             body.addWidget(self.label(value))
         if role=='assistant' and not error:
@@ -230,8 +251,11 @@ class ChatView(QScrollArea):
                     button.clicked.connect(lambda checked=False,text=reply:self.reply_requested.emit(text))
                 body.addWidget(button)
         self.transcript.append(('你：' if role == 'user' else '来财：') + value)
+        self.entries.append(('message', role, value, display_name, tuple(date_replies), thread))
 
     def add_receipt(self, receipt, summary, thread=None):
+        from copy import deepcopy
+        self.entries.append(('receipt', deepcopy(receipt), summary, thread))
         from desktop.statements import render as render_statement
         statement = render_statement(self, receipt)
         if statement is not None:
@@ -301,8 +325,12 @@ class ChatView(QScrollArea):
                 self.add_message('assistant', value, error=event == 'error',
                                  date_replies=data.get('date_replies', ()), thread=data.get('thread_id'))
         self.discard_stream()
+        has_statement_report = any(event == 'card' and data.get('type') == 'result'
+            and data['payload']['operation'] == 'STATEMENT_QUERY' for event, data in events)
         for event, data in events:
             if event == 'card' and data.get('type') == 'result':
+                if has_statement_report and data['payload']['operation'] == 'STATEMENT_OVERVIEW':
+                    continue
                 self.add_receipt(data['payload'], summarize(data['payload']), data.get('thread_id'))
 
     def mark_statement_version(self, version):
@@ -324,6 +352,7 @@ class ChatView(QScrollArea):
         self.rows.clear()
         self.live_reply = None
         self.transcript.clear()
+        self.entries.clear()
         self.statement_version = 0
         self.follow_tail = True
         self.placeholder.show()
