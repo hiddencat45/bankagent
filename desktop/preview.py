@@ -425,6 +425,7 @@ class PreviewWindow(BankWindow):
             return
         super().new_chat()
         self.wealth_page.plan_panel.clear()
+        self.wealth_page.show_section(False)
         if hasattr(self, 'conversation'):
             self.conversation.clear(); self.input.clear(); self.assistant_box.sync()
 
@@ -486,6 +487,12 @@ class PreviewWindow(BankWindow):
         self.toggle_assistant(False)
         page = self.wealth_page
         self.show_page(3)
+        if destination == 'plan':
+            panel = page.plan_panel
+            if payload.get('context'):
+                panel.set_context(payload['context'], historical=True)
+            elif panel.latest_context:
+                panel.set_context(panel.latest_context)
         page.show_section(destination == 'plan')
         if destination in ('profile', 'holdings', 'orders', 'order'):
             page.simulation_toggle.setChecked(True)
@@ -936,8 +943,6 @@ class PreviewWindow(BankWindow):
             self._stream_identity = None
             if kind == 'error':
                 self.assistant_box.progress.failed()
-            else:
-                self.assistant_box.progress.text.clear()
         if kind == 'statement_page':
             self.busy = False
             self.statement_page.show_data(result)

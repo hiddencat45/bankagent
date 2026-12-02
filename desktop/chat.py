@@ -34,6 +34,7 @@ class ChatView(QScrollArea):
         self.stack.addStretch()
         self.rows = []
         self.transcript = []
+        self.live_reply = None
         self.statement_version = 0
         self.placeholder = QLabel('可问余额、查询交易，或描述要办理的业务。\n写操作仍需明确确认。')
         self.placeholder.setWordWrap(True)
@@ -138,12 +139,56 @@ class ChatView(QScrollArea):
         super().resizeEvent(event)
         self.fit_bubbles()
 
+    def stream_frame(self, event, data):
+        if event != 'message' or data.get('stream_phase') not in {'preview', 'segment'}:
+            return
+        phase = data['stream_phase']
+        if self.live_reply is None:
+            body = self.bubble('assistant', 'assistantBubble')
+            label = self.label('', 'streamReply')
+            body.addWidget(label)
+            self.live_reply = {'body': body, 'label': label, 'phase': phase, 'text': ''}
+            body.itemAt(0).widget().setText('来财 · 正在接收回复')
+        live = self.live_reply
+        # Backend segments describe the complete reply, not extra model points.
+        if live['phase'] != phase:
+            live.update(phase=phase, text='')
+        live['text'] += ('\n' if live['text'] else '') + data['text']
+        live['label'].setText(live['text'])
+        self.fit_bubbles()
+        QTimer.singleShot(0, self.fit_bubbles)
+
+    def discard_stream(self):
+        if self.live_reply is None:
+            return
+        bubble = self.live_reply['body'].parentWidget()
+        row = next(row for row, item in self.rows if item is bubble)
+        self.rows.remove((row, bubble))
+        self.stack.removeWidget(row)
+        row.hide()
+        row.deleteLater()
+        self.live_reply = None
+
     def add_message(self, role, value, error=False, display_name=None, date_replies=(), thread=None):
         if not value:
             return
         for button in self.findChildren(QPushButton,'wealthQuickReply'):button.setEnabled(False)
-        body = self.bubble(role, 'errorBubble' if error else
-                           'userBubble' if role == 'user' else 'assistantBubble', display_name)
+        style = 'errorBubble' if error else 'userBubble' if role == 'user' else 'assistantBubble'
+        if role == 'assistant' and self.live_reply is not None:
+            body = self.live_reply['body']
+            self.live_reply = None
+            while body.count() > 1:
+                widget = body.takeAt(1).widget()
+                widget.hide()
+                widget.deleteLater()
+            body.itemAt(0).widget().setText('来财')
+            bubble = body.parentWidget()
+            bubble.setObjectName(style)
+            bubble.style().unpolish(bubble)
+            bubble.style().polish(bubble)
+            QTimer.singleShot(0, self.fit_bubbles)
+        else:
+            body = self.bubble(role, style, display_name)
         visible, _, source = value.rpartition('\n')
         if role == 'assistant' and '\n条款依据 · ' in visible and source.startswith('https://'):
             from bankagent.banking.wealth_contracts import CONTRACTS
@@ -255,6 +300,7 @@ class ChatView(QScrollArea):
                     continue
                 self.add_message('assistant', value, error=event == 'error',
                                  date_replies=data.get('date_replies', ()), thread=data.get('thread_id'))
+        self.discard_stream()
         for event, data in events:
             if event == 'card' and data.get('type') == 'result':
                 self.add_receipt(data['payload'], summarize(data['payload']), data.get('thread_id'))
@@ -276,6 +322,7 @@ class ChatView(QScrollArea):
             row.hide()
             row.deleteLater()
         self.rows.clear()
+        self.live_reply = None
         self.transcript.clear()
         self.statement_version = 0
         self.follow_tail = True
@@ -283,4 +330,5 @@ class ChatView(QScrollArea):
 
     def toPlainText(self):
         """Accessible transcript of visible messages and business receipts."""
-        return '\n'.join(self.transcript)
+        partial = ['来财（回答尚未完成）：' + self.live_reply['text']] if self.live_reply else []
+        return '\n'.join([*self.transcript, *partial])

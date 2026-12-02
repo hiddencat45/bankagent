@@ -74,11 +74,20 @@ def test_desktop_product_question_plan_trial_and_adoption(tmp_path, monkeypatch)
         next(b for b in window.conversation.findChildren(QPushButton)
              if b.text() == '查看完整资金计划 →').click()
         assert window.wealth_page.plan_tab.isChecked() and panel.isVisible()
+        assert panel.historical and panel.view == 'current'
+        assert panel.context['current']['conditions']['need_on'] == '2026-12-20'
+        assert not panel.edit.isEnabled() and not panel.adopt.isEnabled()
+        panel.return_latest.click()
+        assert not panel.historical and panel.view == 'trial' and panel.adopt.isEnabled()
+        trial_link = [b for b in window.conversation.findChildren(QPushButton)
+                      if b.text() == '查看完整资金计划 →'][-1]
         window.open_wealth_receipt('orders', {})
         assert window.wealth_page.simulation_toggle.isChecked()
         assert window.wealth_page.tabs.currentIndex() == 3 and window.wealth_page.orders.isVisible()
         window.wealth_page.simulation_toggle.setChecked(False)
         window.open_wealth_receipt('plan', {})
+        assert not window.wealth_page.simulation_toggle.isChecked()
+        assert not window.wealth_page.demo_assets.isVisible()
         window.conversation.grab().save(str(tmp_path/'trial.png'))
         window.wealth_nav.click()
         assert panel.isVisible() and panel.adopt.isEnabled()
@@ -93,6 +102,11 @@ def test_desktop_product_question_plan_trial_and_adoption(tmp_path, monkeypatch)
         settle()
         assert '上一已确认方案已保留' in window.conversation.toPlainText()
         assert panel.context['previous']['conditions']['need_on'] == '2026-12-20'
+        trial_link.click()
+        assert panel.historical and panel.view == 'trial'
+        assert not panel.adopt.isEnabled() and not panel.discard.isEnabled()
+        panel.return_latest.click()
+        assert not panel.historical and panel.context['current']['conditions']['need_on'] == '2026-12-15'
         panel.versions.setCurrentIndex(next(i for i in range(panel.versions.count()) if panel.versions.tabData(i)=='previous'))
         assert '2026-12-20' in panel.summary.text()
         ask('查看当前方案', '2026-12-15')
@@ -101,6 +115,9 @@ def test_desktop_product_question_plan_trial_and_adoption(tmp_path, monkeypatch)
         ask('查看上一方案', '2026-12-20')
         assert panel.view == 'previous'
         assert '2026-12-20' in panel.summary.text()
+        latest_card = window.conversation.rows[-1][1]
+        assert any('上一方案（历史结果）' in label.text() for label in latest_card.findChildren(QLabel))
+        assert any('2026-12-20' in label.text() for label in latest_card.findChildren(QLabel))
         ask('为什么推荐第一款？', '条款依据')
         ask('停止理财推荐', '已停止理财推荐')
         ask('查询余额', '账户余额')
@@ -108,6 +125,11 @@ def test_desktop_product_question_plan_trial_and_adoption(tmp_path, monkeypatch)
         assert after['orders'] == before['orders'] == []
         assert after['available_minor'] == before['available_minor']
         assert after['profile'] is None
+        window.new_chat()
+        window.wealth_nav.click()
+        window.wealth_page.plan_tab.click()
+        assert panel.context is None and panel.latest_context is None
+        assert window.wealth_page.start_interview.isVisible()
     finally:
         if window:
             window.close()

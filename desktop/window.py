@@ -345,6 +345,7 @@ class BankWindow(QMainWindow):
             self._stream_identity = {key: data[key] for key in ('thread_id', 'request_id')}
         if hasattr(self, 'assistant_box'):
             self.assistant_box.progress.frame(event, data)
+            self.conversation.stream_frame(event, data)
 
     def stop_query(self):
         if not self.busy or not self._stream_identity:

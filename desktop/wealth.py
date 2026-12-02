@@ -134,6 +134,8 @@ class WealthPage(QWidget):
         self.show_section(False)
 
     def show_section(self, plans):
+        if plans and self.simulation_toggle.isChecked():
+            self.simulation_toggle.setChecked(False)
         self.browse_tab.setChecked(not plans);self.plan_tab.setChecked(plans)
         self.plan_panel.setVisible(plans);self.tabs.setVisible(not plans)
         self.title.setText('我的资金计划' if plans else '产品浏览')
