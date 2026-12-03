@@ -21,6 +21,7 @@ class StatementPage(QWidget):
     requested = Signal(dict)
     correction_requested = Signal(dict)
     deletion_requested = Signal(str)
+    clear_requested = Signal()
     import_requested = Signal()
     ask_requested = Signal(str)
 
@@ -135,6 +136,10 @@ class StatementPage(QWidget):
         self.delete.clicked.connect(self.delete_selected)
         batches.addWidget(self.batches,1)
         batches.addWidget(self.delete)
+        self.clear_all = QPushButton('清空账单')
+        self.clear_all.setObjectName('quietAction')
+        self.clear_all.clicked.connect(self.confirm_clear)
+        batches.addWidget(self.clear_all)
         layout.addLayout(batches)
         self.sync_controls()
 
@@ -217,6 +222,7 @@ class StatementPage(QWidget):
         self.plan_button.setEnabled(self.allowed and has_data)
         self.correct.setEnabled(self.allowed and self.table.currentRow() >= 0)
         self.delete.setEnabled(self.allowed and self.batches.count() > 0)
+        self.clear_all.setEnabled(self.allowed)
         self.previous.setEnabled(self.allowed and has_data and self.offset > 0)
         self.next.setEnabled(self.allowed and has_data and bool(self.data.get('has_more')))
 
@@ -288,3 +294,12 @@ class StatementPage(QWidget):
             QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)
         if answer == QMessageBox.StandardButton.Yes:
             self.deletion_requested.emit(self.batches.currentData())
+
+    def confirm_clear(self):
+        if not self.allowed:
+            return
+        choice = QMessageBox.question(self, '清空当前账户账单',
+            '删除当前账户的全部导入记录与个人分类规则？此操作不可撤销。\n不会影响模拟余额、转账记录或公开理财资料。',
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+        if choice == QMessageBox.StandardButton.Yes:
+            self.clear_requested.emit()

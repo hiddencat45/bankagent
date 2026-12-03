@@ -93,7 +93,8 @@ def render(chat, receipt):
     body.addWidget(basis)
     if 'filters' in data:
         detail = QPushButton('完整分析 ↗')
-        detail.setObjectName('quietAction')
+        detail.setObjectName('statementFullAnalysis')
+        detail.setStyleSheet('background:transparent;color:#6e7b67;')
         detail.clicked.connect(lambda:chat.statement_opened.emit(data['filters']))
         actions.addWidget(detail)
         followups = []

@@ -96,7 +96,7 @@ class PreviewWindow(BankWindow):
         self.recent_toggle = QPushButton('最近会话 ▾')
         self.recent_toggle.setObjectName('quietAction')
         self.recent_toggle.setCheckable(True)
-        self.recent_toggle.setToolTip('最近会话保留在本次本地运行中；关闭程序后不恢复。')
+        self.recent_toggle.setToolTip('保存在本机的最近会话')
         self.recent_list = QWidget()
         recent_layout = QVBoxLayout(self.recent_list)
         recent_layout.setContentsMargins(0, 0, 0, 0)
@@ -240,6 +240,7 @@ class PreviewWindow(BankWindow):
         self.statement_page.requested.connect(self.load_personal_statements)
         self.statement_page.correction_requested.connect(self.correct_statement)
         self.statement_page.deletion_requested.connect(self.delete_statement_batch)
+        self.statement_page.clear_requested.connect(self.clear_personal_statements)
         self.statement_page.ask_requested.connect(self.ask_about_statements)
         self.workspace.addWidget(self.statement_page)
         columns.addWidget(self.workspace, 1)
@@ -316,6 +317,9 @@ class PreviewWindow(BankWindow):
         action.setEnabled(self.reconnect.isEnabled())
         action.triggered.connect(self.reconnect.click)
         menu.addAction('切换演示客户').triggered.connect(lambda:self.show_context_menu('customer',self.more_actions))
+        menu.addSeparator()
+        menu.addAction('管理本地账单').triggered.connect(self.open_statements)
+        menu.addAction('清空本地会话').triggered.connect(self.recent_chats.request_clear)
         menu.popup(self.more_actions.mapToGlobal(self.more_actions.rect().bottomLeft()))
 
     def update_context(self):
@@ -425,6 +429,11 @@ class PreviewWindow(BankWindow):
         if not self.busy and self.pending is None and not self.uncertain:
             self.run('statement_changed',lambda:self.client.statement_delete_batch(batch))
 
+    def clear_personal_statements(self):
+        if not self.busy and not self.pending and not self.uncertain:
+            self.statement_controller.clear()
+            self.run('statement_changed', self.client.statement_clear)
+
     def ask_about_statements(self, message):
         self.toggle_assistant(True)
         self.input.setText(message)
@@ -444,6 +453,7 @@ class PreviewWindow(BankWindow):
             return
         self.recent_chats.save()
         super().new_chat()
+        self._replacement_question = None
         self.last_query = None
         self.statement_controller.clear()
         self.wealth_page.plan_panel.clear()
@@ -742,6 +752,8 @@ class PreviewWindow(BankWindow):
                 result = self.client.workspace_overview()
                 if hasattr(self.client,'statement_overview'):
                     result['statement_overview'] = self.client.statement_overview()
+                if hasattr(self.client,'conversation_list'):
+                    result['conversations'] = self.client.conversation_list()
                 if hasattr(self.client, 'wealth'):
                     try:
                         result['wealth'] = self.client.wealth()
@@ -758,6 +770,9 @@ class PreviewWindow(BankWindow):
 
     def controls(self):
         super().controls()
+        if self.busy and getattr(self, '_can_replace_query', False) and self._stream_identity:
+            self.input.setEnabled(True)
+            self.submit.setEnabled(True)
         if not hasattr(self, 'prepare_transfer'):
             return
         editable = bool(self.snapshot and self.client.token) and not self.busy and self.pending is None and not self.uncertain and not self.blocked
@@ -809,6 +824,21 @@ class PreviewWindow(BankWindow):
             self.status.text() not in {'账户已更新','账单已更新 · 当前账户实际账本'})
         self.status.style().unpolish(self.status)
         self.status.style().polish(self.status)
+        if not self.busy and getattr(self, '_replacement_question', None):
+            QTimer.singleShot(0, self.dispatch_replacement)
+
+    def dispatch_replacement(self):
+        if self.busy or not getattr(self, '_replacement_question', None):
+            return
+        question, self._replacement_question = self._replacement_question, None
+        if self.pending or self.uncertain or not getattr(self,'_replacement_can_send',False):
+            self.input.setText(question)
+            self.status.setText('新问题已保留为草稿，请先处理当前确认或核对上次请求。')
+            return
+        draft = self.input.text()
+        self.blocked = False  # The queued question came only from a cancellable read request.
+        self.send(question)
+        self.input.setText(draft)
 
     def prepare_wealth_form(self, action, fields):
         if self.busy or self.blocked or self.pending or self.uncertain or not self.client.token:
@@ -949,6 +979,13 @@ class PreviewWindow(BankWindow):
 
     def send(self, text=None):
         value = text if text is not None else self.input.text()
+        if self.busy:
+            if value.strip() and getattr(self, '_can_replace_query', False) and self._stream_identity:
+                self._replacement_question = value.strip()
+                self._replacement_can_send = False
+                self.input.clear()
+                self.stop_query()
+            return
         if self.statement_controller.path is not None and not self.busy:
             self.statement_controller.submit(value)
             return
@@ -963,6 +1000,23 @@ class PreviewWindow(BankWindow):
         super().send(question)
 
     def receive(self, kind, result):
+        if kind in {'query','error'} and getattr(self,'_replacement_question',None):
+            self._replacement_can_send = (kind == 'query' and isinstance(result,list)
+                and bool(result) and result[-1][0] == 'done'
+                and result[-1][1].get('status') in {'COMPLETED','REJECTED','NEEDS_CLARIFICATION'})
+        if kind == 'conversations_cleared':
+            self.busy = False
+            self.recent_chats.clear()
+            # Detach before new_chat so it cannot re-save the deleted turn.
+            self.thread = None
+            self.new_chat()
+            self.status.setText('已清空当前账户的本地会话。')
+            self.controls()
+            return
+        if kind == 'conversation_restored':
+            self.busy = False
+            self.recent_chats.restored(result)
+            return
         if kind == 'statement_error':
             self.busy = False
             self.statement_controller.failed()
@@ -1008,6 +1062,7 @@ class PreviewWindow(BankWindow):
         if not hasattr(self, 'pages'):
             return
         if kind in {'connect', 'customer', 'customer_error'}:
+            self._replacement_question = None
             self.recent_chats.clear()
             self.statement_controller.clear()
             self.assistant_box.progress.reset()
@@ -1045,6 +1100,7 @@ class PreviewWindow(BankWindow):
             changed = self.actor != actor
             self.actor, self.snapshot = actor, result
             if changed:
+                self._replacement_question = None
                 self.latest_statement_version = 0
                 self.statement_controller.clear()
                 self.recent_chats.refresh()
@@ -1054,6 +1110,8 @@ class PreviewWindow(BankWindow):
                 self.bills_page.select_tab(False)
             if result.get('statement_overview'):
                 self.set_statement_overview(result['statement_overview'])
+            if 'conversations' in result:
+                self.recent_chats.load(result['conversations'])
             if result.get('bill_error'):
                 self.bills_page.clear(result['bill_error'])
             else:
