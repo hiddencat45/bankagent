@@ -1,29 +1,41 @@
 """Statement attachments and trusted charts, sharing the main conversation."""
 import base64
+from html import escape
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog, QLabel,
-                              QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QHBoxLayout)
+                              QPushButton, QTableWidget, QTableWidgetItem, QHeaderView, QVBoxLayout, QHBoxLayout)
 
 from bankagent.banking.statement_analysis import summary
+from bankagent.banking.statement_presentation import METRIC_LABELS, metric_is_present
 from bankagent.banking.statement_files import MAX_FILE_BYTES
 from desktop.client import money as positive_money
-from desktop.analysis_views import StatementCharts
+from desktop.charts import BarChart, TrendChart, amount
 
 
 def money(minor):
     return ('-' if minor < 0 else '') + positive_money(abs(minor))
 
 
-def render(chat, receipt):
+def presentation(data):
+    view = data.get('view','auto')
+    if view in {'summary','categories','trend','details'}:
+        return view
+    if 'rows' in data and 'net_expense_minor' not in data:
+        return 'details'
+    return 'categories' if len(data.get('by_category',[])) > 1 else 'summary'
+
+
+def render(chat, receipt, body=None):
     if not receipt['operation'].startswith('STATEMENT_'):
         return None
-    if chat.rows and chat.rows[-1][1].objectName() == 'assistantBubble':
+    has_reply = body is None and bool(chat.rows and chat.rows[-1][1].objectName() == 'assistantBubble')
+    if has_reply:
         bubble = chat.rows[-1][1]
         bubble.setObjectName('statementReport')
         body = bubble.layout()
-    else:
+    elif body is None:
         body = chat.bubble('assistant', 'statementReport')
     data = receipt.get('data') or {}
     if receipt['status'] != 'COMPLETED':
@@ -32,7 +44,9 @@ def render(chat, receipt):
     if 'net_expense_minor' not in data:
         body.addWidget(chat.label(summary(data), 'statementSummary'))
     else:
-        body.addWidget(chat.label(f"{data['start']} 至 {data['end']} · {data['count']} 笔记录", 'speaker'))
+        source = ' / '.join({'wechat':'微信','alipay':'支付宝','standard':'标准账单'}.get(value,value)
+                            for value in data.get('sources',[])) or '导入账单'
+        body.addWidget(chat.label(f"{source} · {data['start']} 至 {data['end']} · 匹配 {data['count']} 笔", 'speaker'))
     body.parentWidget().setProperty('statementVersion', data['dataset_version'])
     basis = chat.label(summary(data) + f"\n账单数据版本 {data['dataset_version']} · 金额由本地程序计算", 'speaker')
     basis.hide()
@@ -54,45 +68,68 @@ def render(chat, receipt):
         body.addWidget(button)
         body.addWidget(chat.label('确认后账单数据版本更新，旧分析会标为历史结果。', 'speaker'))
         return body
-    if 'net_expense_minor' in data:
-        body.addWidget(chat.label(f"净消费  ¥ {money(data['net_expense_minor'])}", 'statementMetric'))
-        charts = StatementCharts()
-        charts.set_data(data)
-        body.addWidget(charts)
-        charts.currentChanged.connect(chat.fit_bubbles)
+    view = presentation(data)
+    if 'net_expense_minor' in data and data['count']:
+        answered = has_reply and any(metric_is_present(data,label.accessibleDescription())
+            for label in body.parentWidget().findChildren(QLabel) if label.accessibleDescription())
+        if view == 'categories' or (view == 'summary' and not answered):
+            metric = data.get('metric','net_expense_minor') if view == 'summary' else 'net_expense_minor'
+            body.addWidget(chat.label(f"{METRIC_LABELS[metric]}  ¥ {money(data[metric])}", 'statementMetric'))
+        if view == 'categories' and data.get('by_category'):
+            chart = BarChart([{'label':row['category'], 'value':row['amount_minor'],
+                              'text':'¥ '+amount(row['amount_minor'])} for row in data['by_category']])
+            chart.setObjectName('categoryChart')
+            body.addWidget(chart)
+            if any(row['amount_minor'] < 0 for row in data['by_category']):
+                body.addWidget(chat.label('蓝色表示本期关联退款超过消费。','speaker'))
+        elif view == 'trend' and data.get('cash_trend'):
+            chart = TrendChart()
+            chart.set_data(data['cash_trend']['points'])
+            body.addWidget(chart)
+            body.addWidget(chat.label(f"每 {data['cash_trend']['bucket_days']} 天汇总 · 绿：流入 · 橙：流出（含资金转移）",'speaker'))
         if data.get('unknown_location_count'):
             body.addWidget(chat.label(f"另有 {data['unknown_location_count']} 条缺少地点依据，未归入这个城市。"))
         if data.get('unlinked_refund_count'):
             body.addWidget(chat.label(f"{data['unlinked_refund_count']} 条退款尚未关联原消费，未从消费分类中扣减。"))
+    elif 'net_expense_minor' in data:
+        body.addWidget(chat.label('当前范围没有匹配的记录，可以调整时间或筛选条件。'))
     actions = QHBoxLayout()
     actions.setContentsMargins(0, 0, 0, 0)
     body.addLayout(actions)
     rows = data.get('rows', [])
     if rows:
-        table = QTableWidget(len(rows), 5)
-        table.setHorizontalHeaderLabels(['日期', '商户/说明', '分类', '金额（元）', '分类与地点依据'])
+        table = QTableWidget(len(rows), 4)
+        table.setHorizontalHeaderLabels(['日期', '商户/说明', '分类', '金额（元）'])
+        table.verticalHeader().hide()
+        table.setShowGrid(False)
         table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         for i,row in enumerate(rows):
             for j,value in enumerate((row['occurred_at'][:10], row['merchant'] or row['description'], row['category'],
-                                      money(row['amount_minor']), row['category_basis']+'；'+(row['location_basis'] or '地点待核实'))):
-                table.setItem(i, j, QTableWidgetItem(value))
+                                      {'IN':'+','OUT':'−','NEUTRAL':''}[row['direction']]+money(row['amount_minor']))):
+                item = QTableWidgetItem(value)
+                tooltip = row['merchant']+'\n'+row['description']+'\n'+row['category_basis']+'；'+(row['location_basis'] or '地点待核实')
+                item.setToolTip('<qt>'+escape(tooltip).replace('\n','<br>')+'</qt>')
+                if j == 3:
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                table.setItem(i, j, item)
         table.resizeColumnsToContents()
-        table.setMinimumHeight(160)
-        table.setMaximumHeight(380)
-        table.setVisible(False)
+        table.horizontalHeader().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
+        table.setFixedHeight(min(280,45+table.verticalHeader().defaultSectionSize()*len(rows)))
+        table.setVisible(view == 'details')
         button = QPushButton(f'明细与依据（{len(rows)}）')
         button.setObjectName('quietAction')
         button.setCheckable(True)
+        button.setChecked(view == 'details')
         button.toggled.connect(table.setVisible)
         button.toggled.connect(chat.fit_bubbles)
         actions.addWidget(button)
         body.addWidget(table)
         if data.get('has_more'):
-            body.addWidget(chat.label('还有更多记录，可以继续问下一页；汇总包含全部匹配记录。'))
+            body.addWidget(chat.label(f"此处展示 {len(rows)} / {data['count']} 笔，汇总包含全部匹配记录。",'speaker'))
     actions.addWidget(evidence)
     body.addWidget(basis)
     if 'filters' in data:
-        detail = QPushButton('完整分析 ↗')
+        detail = QPushButton('查看完整分析 ↗')
         detail.setObjectName('statementFullAnalysis')
         detail.setStyleSheet('background:transparent;color:#6e7b67;')
         detail.clicked.connect(lambda:chat.statement_opened.emit(data['filters']))
@@ -102,7 +139,7 @@ def render(chat, receipt):
             followups.append('看看这个范围里待确认分类的记录，先解释依据')
         known = next((row['category'] for row in data.get('by_category', [])
                       if row['category'] != '待确认' and row['amount_minor'] > 0), None)
-        if known:
+        if known and view == 'categories':
             followups.append(f'只看刚才范围里的{known}明细')
         if data.get('has_more'):
             followups.append('继续看刚才查询的下一页明细')

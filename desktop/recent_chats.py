@@ -46,9 +46,11 @@ class RecentChats:
         self.refresh()
 
     def restored(self, data):
+        from desktop.chat import presented_receipts
         history = data['history'] + ([{'role':'assistant','text':data['response']}] if data['response'] else [])
         entries = [('message',row['role'],row['text'],None,(),data['thread_id']) for row in history]
-        entries += [('receipt',result,self.owner.summarize(result),data['thread_id']) for result in data['results']]
+        entries += [('receipt',result,self.owner.summarize(result),data['thread_id'],intermediate)
+                    for result,intermediate in presented_receipts(data['results'])]
         self.restore({'actor':self.owner.actor,'thread':data['thread_id'],'entries':entries,
             'history':'\n'.join(row['text'] for row in history), 'draft':'', 'scroll':0,
             'last_query':next((row['text'] for row in reversed(history) if row['role']=='user'),None),

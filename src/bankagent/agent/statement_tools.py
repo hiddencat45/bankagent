@@ -1,6 +1,7 @@
 """Read tools for the main Agent; trusted filters and observations stay local."""
 from copy import deepcopy
 from datetime import timedelta
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from bankagent.banking.statement_analysis import Filters, analyze, overview, summary
@@ -9,6 +10,9 @@ from bankagent.banking.statements import CATEGORIES, public_row
 
 class Query(Filters):
     inherit: bool = False
+    view: Literal['auto','summary','categories','trend','details'] = 'auto'
+    metric: Literal['net_expense_minor','expense_minor','cash_change_minor','inflow_minor',
+                    'outflow_minor','linked_refund_minor'] = 'net_expense_minor'
 
 
 class Details(BaseModel):
@@ -29,7 +33,10 @@ class StatementTools:
         schemas = (
             ('statement_overview', '读取当前用户导入账单的数据覆盖、记录数和数据版本。没有数据就请用户导入，不使用模拟银行流水替代。',
              {'type':'object', 'properties':{}, 'additionalProperties':False}),
-            ('statement_query', '查询已导入微信、支付宝和标准账单。Python 精确统计消费、关联退款及现金流，返回分类图表和明细。'
+            ('statement_query', '查询已导入微信、支付宝和标准账单。Python 精确统计消费、关联退款及现金流。'
+             '按用户问题选view：只问金额用summary，钱花在哪里或分类比较用categories，收支随时间变化用trend，查看交易明细用details；不确定用auto。'
+             'view只控制展示，不改变统计；每次按当前问题选择，不沿用上次图表。trend是收支现金流，不是账户余额或可投资金额。'
+             '只问金额时metric指定要回答的指标：净消费net_expense_minor、消费支出expense_minor、总流入inflow_minor、总流出outflow_minor、净流入cash_change_minor、关联退款linked_refund_minor。'
              '追问inherit=true只传变化字段；categories=null清除分类。period支持全部、本月、上月、最近、近N天；'
              '明确起止日期用start/end（含两端），不能猜行程日期。city仅按账单明确地点筛选，缺证据返回needs_clarification。'
              '仅在用户要求时排除分类；净消费已由Python区分资金移动，不要为了计算消费自行排除转账或收入。全部、不限制等表达要清除对应旧筛选条件。'
@@ -62,11 +69,13 @@ class StatementTools:
                 filters = self.current(context, thread) if parsed.inherit else {}
                 if parsed.inherit and filters is None:
                     raise ValueError('当前没有可沿用的账单范围，请先说明时间或查询全部账单')
-                values = parsed.model_dump(exclude_unset=True, exclude={'inherit'})
+                values = parsed.model_dump(exclude_unset=True, exclude={'inherit','view','metric'})
                 if 'period' in values and not {'start','end'} & values.keys():
                     filters = {k:v for k,v in filters.items() if k not in ('start', 'end')}
                 filters = Filters.model_validate({**filters, **values})
                 data = analyze(version, rows, filters, self.clock().date())
+                data['view'] = parsed.view
+                data['metric'] = parsed.metric
                 self.contexts[(context.user_id, context.account_id, thread)] = {
                     'filters': filters.model_dump(mode='json'), 'expires': self.clock()+timedelta(minutes=30)}
             elif name == 'statement_details':

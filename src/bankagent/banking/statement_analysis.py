@@ -177,6 +177,7 @@ def analyze(version, rows, filters, today):
     details = [public_row(r) for r in selected[filters.offset:filters.offset+filters.limit]]
     categories = [{'category': c, 'amount_minor': n} for c,n in sorted(groups.items(), key=lambda pair:-pair[1])]
     return {'dataset_version': version, 'count': len(selected), 'start': str(start), 'end': str(end),
+            'sources':sorted({r['source'] for r in selected}),
             'currency': 'CNY', 'filters': filters.model_dump(mode='json'), 'expense_minor': expense,
             'linked_refund_minor': refund, 'net_expense_minor': expense-refund,
             'inflow_minor': inflow, 'outflow_minor': outflow, 'cash_change_minor': inflow-outflow,

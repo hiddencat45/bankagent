@@ -18,6 +18,63 @@ def results():
     return [{'operation':'STATEMENT_QUERY', 'status':'COMPLETED', 'data':data}]
 
 
+def test_natural_numeric_wording_keeps_binding_and_markdown(results):
+    valid = '这份账单的净消费为**543.75元**。\n- 住宿：500元\n- 餐饮是35.50元'
+    assert grounded_reply(valid,results) == valid
+    wrong = '住宿净消费为**35.50元**。'
+    assert wrong not in grounded_reply(wrong,results)
+
+
+def test_provider_scope_and_count_clause_can_stream_without_losing_bindings(results,monkeypatch):
+    text = '这份账单的净消费是 **543.75元**，统计范围是2026-10-01至2026-10-04，共5条记录。'
+    assert grounded_reply(text,results) == text
+    emitted = []
+    monkeypatch.setattr('bankagent.agent.progress.validated_segment',emitted.append)
+    stream = StatementStream(results)
+    stream.feed({'content':text[:20]},SimpleNamespace(calls={}))
+    stream.feed({'content':text[20:]},SimpleNamespace(calls={}))
+    assert emitted == [text]
+    assert grounded_reply('当前已导入5条记录。',results) != '当前已导入5条记录。'
+
+
+def test_filtered_amount_cannot_be_claimed_as_whole_statement(results):
+    data = results[0]['data']
+    data.update(net_expense_minor=3550,by_category=[{'category':'餐饮','amount_minor':3550}],
+                filters={**data['filters'],'categories':['餐饮']})
+    text = '这份账单的净消费为35.50元。'
+    assert grounded_reply(text,results) != text
+    assert grounded_reply('本次净消费为35.50元。',results) == '本次净消费为35.50元。'
+
+
+def test_summary_cannot_answer_with_an_unrequested_metric(results):
+    results[0]['data'].update(view='summary',metric='inflow_minor')
+    text = grounded_reply('净消费543.75元。',results)
+    assert '总流入' in text and '100.00' in text and '543.75' not in text
+
+
+def test_empty_overview_reaches_import_guidance(tmp_path):
+    model = Scripted(call('statement_overview',{}),answer('还没有导入账单，可以把微信或支付宝账单拖进对话。'))
+    with client(tmp_path,model) as api:
+        frames = chat(api,login(api),message='我还没上传过账单，要怎么开始？')
+        assert frames[-1][1]['status'] == 'COMPLETED'
+        assert not any(name=='error' for name,_ in frames)
+        assert any(name=='message' and '拖进对话' in data['text'] for name,data in frames)
+
+
+def test_bad_prose_fallback_respects_requested_view(results):
+    data = results[0]['data']
+    data['view'] = 'summary'
+    text = grounded_reply('净消费99999元。',results)
+    assert '543.75' in text and '99999' not in text
+    assert '住宿' not in text and '数据版本' not in text and len(text) < 60
+    data['view'] = 'details'
+    text = grounded_reply('',results)
+    assert str(len(data['rows'])) in text and '明细' in text and '543.75' not in text
+    data.update(view='summary',metric='inflow_minor')
+    text = grounded_reply('总流入99999元。',results)
+    assert '100.00' in text and '总流入' in text and '543.75' not in text
+
+
 @pytest.mark.parametrize('wrong', [
     '住宿消费35.50元，餐饮消费500元。',
     '这份账单实际一共花了600元。',
