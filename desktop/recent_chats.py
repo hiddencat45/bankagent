@@ -17,6 +17,7 @@ class RecentChats:
         item = {'actor':owner.actor, 'thread':owner.thread, 'title':(messages[0] if messages else '对话')[:22],
                 'entries':deepcopy(owner.conversation.entries), 'draft':owner.input.text(),
                 'history':owner.history.toPlainText(), 'last_query':owner.last_query,
+                'wealth_context':deepcopy(owner.wealth_page.plan_panel.latest_context),
                 'scroll':owner.conversation.verticalScrollBar().value()}
         self.items = [item]+[saved for saved in self.items if saved['thread'] != owner.thread]
         self.items = self.items[:5]
@@ -48,6 +49,10 @@ class RecentChats:
         self.save()
         owner.statement_controller.clear()
         owner.thread, owner.last_query = item['thread'], item['last_query']
+        panel = owner.wealth_page.plan_panel
+        panel.clear()
+        if item.get('wealth_context'):
+            panel.set_context(deepcopy(item['wealth_context']))
         owner.history.setPlainText(item['history'])
         owner.input.setText(item['draft'])
         latest = max(owner.conversation.statement_version, getattr(owner, 'latest_statement_version', 0))

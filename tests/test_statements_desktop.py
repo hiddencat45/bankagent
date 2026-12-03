@@ -1,12 +1,14 @@
 """Real HTTP/SQLite and Qt file drops; synthetic data, no live model."""
 import time
+import pytest
 
 from desktop.app import LocalService
 from test_desktop import offline_env
 from test_personal_statements import CSV
 
 
-def test_drop_preview_cancel_confirm_chart_details_and_account_isolation(tmp_path, monkeypatch):
+@pytest.mark.parametrize('question', ['查看导入账单', ''])
+def test_drop_preview_cancel_confirm_chart_details_and_account_isolation(tmp_path, monkeypatch, question):
     monkeypatch.setenv('QT_QPA_PLATFORM', 'offscreen')
     from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt, QTimer, QUrl
     from PySide6.QtGui import QDragEnterEvent, QDropEvent
@@ -70,11 +72,11 @@ def test_drop_preview_cancel_confirm_chart_details_and_account_isolation(tmp_pat
         drop()
         assert not window.busy and window.statement_controller.path == path
         assert window.client.statement_request('/query', {})['count'] == 0
-        window.send('查看导入账单')
+        window.send(question)
         wait(lambda:not window.busy and len(previews)==1)
         assert window.client.statement_request('/query', {})['count'] == 0
         drop()
-        window.send('查看导入账单')
+        window.send(question)
         wait(lambda:not window.busy and '543.75' in window.conversation.toPlainText())
         assert '离线演示' in window.assistant_box.context.text()
         assert previews == [5,5] and not decisions

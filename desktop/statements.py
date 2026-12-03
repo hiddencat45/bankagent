@@ -210,7 +210,7 @@ class StatementController(QObject):
             self.review.hide()
             self.review.setEnabled(False)
             self.review = None
-        self.question = question.strip() or '帮我分析这份账单，钱主要花在哪里？'
+        self.question = question.strip() or '分析导入账单'
         try:
             payload = {'filename':self.path.name,
                        'content_base64':base64.b64encode(self.path.read_bytes()).decode()}
