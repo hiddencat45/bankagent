@@ -10,7 +10,19 @@ from PySide6.QtWidgets import (QScrollArea, QWidget, QVBoxLayout, QHBoxLayout,
 from desktop.client import money
 from desktop.contract_reader import local_contract_button
 from desktop.icons import icon as native_icon
+from desktop.message_text import set_reply_text
 from desktop.wealth_chat import STYLE as WEALTH_CHAT_STYLE, render as render_wealth
+
+
+def presented_receipts(receipts):
+    """The last tool is the answer's evidence; earlier reads remain inspectable."""
+    if not receipts:
+        return []
+    has_query = any(r['operation'] == 'STATEMENT_QUERY' for r in receipts)
+    kept = [r for r in receipts[:-1] if not (has_query and r['operation'] == 'STATEMENT_OVERVIEW')]
+    if receipts[-1]['operation'].startswith('STATEMENT_'):
+        return [(receipts[-1],False)] + [(r,r['operation'].startswith('STATEMENT_')) for r in kept]
+    return [(r,False) for r in [*kept,receipts[-1]]]
 
 
 class ChatView(QScrollArea):
@@ -76,6 +88,11 @@ class ChatView(QScrollArea):
             label.setObjectName(name)
         return label
 
+    def reply_label(self, value):
+        label = self.label('', 'assistantText')
+        set_reply_text(label,value)
+        return label
+
     def bubble(self, role, style, display_name=None):
         self.placeholder.hide()
         row = QWidget()
@@ -134,8 +151,12 @@ class ChatView(QScrollArea):
             bubble.setMinimumHeight(0)
             bubble.setMaximumWidth(width)
             # Wrapped QLabel size hints otherwise collapse a long reply into a narrow column.
-            bubble.setMinimumWidth(min(width, 120 if bubble.objectName() == 'userBubble' else
-                                       620 if bubble.objectName() in {'assistantBubble','statementReport'} else 480))
+            if bubble.objectName() == 'userBubble':
+                label = bubble.layout().itemAt(1).widget()
+                ideal = max((label.fontMetrics().horizontalAdvance(line) for line in label.text().split('\n')),default=120)+24
+                bubble.setMinimumWidth(min(width,max(120,ideal)))
+            else:
+                bubble.setMinimumWidth(min(width,620 if bubble.objectName() in {'assistantBubble','statementReport'} else 480))
             bubble.layout().invalidate()
             bubble.setMinimumHeight(max(bubble.minimumSizeHint().height(),
                                         bubble.layout().totalHeightForWidth(bubble.width())))
@@ -168,7 +189,7 @@ class ChatView(QScrollArea):
         if self.live_reply is None:
             return
         live = self.live_reply
-        live['label'].setText(live['text'])
+        set_reply_text(live['label'],live['text'])
         self.fit_bubbles()
         QTimer.singleShot(0, self.fit_bubbles)
 
@@ -218,7 +239,7 @@ class ChatView(QScrollArea):
                 if separator and peer in allowed:
                     visible = before
                     links.append(('P', peer, '打开对照产品的官方条款'))
-                body.addWidget(self.label(visible))
+                body.addWidget(self.reply_label(visible))
                 for prefix, url, label in links:
                     page = re.search(r'^\[' + prefix + r'\d+\] 第\s*(\d+)(?:\s*[、,，–—－~至到-]\s*\d+)*\s*页', visible, re.MULTILINE)
                     target = url + '#page=' + page[1] if page and url.lower().endswith('.pdf') else url
@@ -234,11 +255,11 @@ class ChatView(QScrollArea):
                                        '查看本地合同' if prefix=='C' else '查看对照产品本地合同',
                                        version=version[1] if version else None))
             else:
-                body.addWidget(self.label(value))
+                body.addWidget(self.reply_label(value))
         elif reused_label is not None:
-            reused_label.setText(value)
+            set_reply_text(reused_label,value)
         else:
-            body.addWidget(self.label(value))
+            body.addWidget(self.reply_label(value) if role == 'assistant' else self.label(value))
         if role=='assistant' and not error:
             from bankagent.agent.wealth_interview import quick_replies
             for reply in date_replies or quick_replies(value):
@@ -253,11 +274,24 @@ class ChatView(QScrollArea):
         self.transcript.append(('你：' if role == 'user' else '来财：') + value)
         self.entries.append(('message', role, value, display_name, tuple(date_replies), thread))
 
-    def add_receipt(self, receipt, summary, thread=None):
+    def add_receipt(self, receipt, summary, thread=None, intermediate=False):
         from copy import deepcopy
-        self.entries.append(('receipt', deepcopy(receipt), summary, thread))
+        self.entries.append(('receipt', deepcopy(receipt), summary, thread) + ((True,) if intermediate else ()))
         from desktop.statements import render as render_statement
-        statement = render_statement(self, receipt)
+        target = None
+        if intermediate:
+            body = self.bubble('assistant','statementEvidence')
+            data = receipt.get('data') or {}
+            toggle = QPushButton('查看前一步查询依据'+(f" · 匹配 {data['count']} 笔" if 'count' in data else ''))
+            toggle.setObjectName('previousStatementEvidence')
+            toggle.setCheckable(True)
+            content = QWidget(); content.setObjectName('statementIntermediateContent')
+            target = QVBoxLayout(content); target.setContentsMargins(0,0,0,0)
+            body.addWidget(toggle); body.addWidget(content); content.hide()
+            toggle.toggled.connect(content.setVisible)
+            toggle.toggled.connect(self.fit_bubbles)
+            body.parentWidget().setProperty('statementVersion',data.get('dataset_version',self.statement_version))
+        statement = render_statement(self, receipt, body=target)
         if statement is not None:
             self.mark_statement_version((receipt.get('data') or {}).get('dataset_version', self.statement_version))
             self.transcript.append(summary)
@@ -325,13 +359,10 @@ class ChatView(QScrollArea):
                 self.add_message('assistant', value, error=event == 'error',
                                  date_replies=data.get('date_replies', ()), thread=data.get('thread_id'))
         self.discard_stream()
-        has_statement_report = any(event == 'card' and data.get('type') == 'result'
-            and data['payload']['operation'] == 'STATEMENT_QUERY' for event, data in events)
-        for event, data in events:
-            if event == 'card' and data.get('type') == 'result':
-                if has_statement_report and data['payload']['operation'] == 'STATEMENT_OVERVIEW':
-                    continue
-                self.add_receipt(data['payload'], summarize(data['payload']), data.get('thread_id'))
+        receipts = [data['payload'] for event,data in events if event=='card' and data.get('type')=='result']
+        thread = next((data['thread_id'] for _,data in events if data.get('thread_id')),None)
+        for receipt,intermediate in presented_receipts(receipts):
+            self.add_receipt(receipt,summarize(receipt),thread,intermediate)
 
     def mark_statement_version(self, version):
         self.statement_version = max(self.statement_version, version)

@@ -25,8 +25,9 @@ def test_chat_explanation_visible_with_supporting_receipt(monkeypatch):
         assert chat.rows[1][1].objectName() == 'assistantBubble'
         assert chat.rows[2][1].objectName() == 'receiptCard'
         assert chat.findChild(QPushButton, 'replyDetails') is None
-        detail = next(l for l in chat.findChildren(QLabel) if l.text() == reply)
+        detail = next(l for l in chat.findChildren(QLabel) if l.accessibleDescription() == reply)
         assert not detail.isHidden()
+        assert '**' not in detail.text() and '<b>2,960.00 元</b>' in detail.text()
         # Changing viewport width keeps content within the viewport; plain text is not HTML.
         chat.add_message('user', '<b>不要解释成HTML</b>' + '长消息' * 60)
         chat.resize(290, 400)
