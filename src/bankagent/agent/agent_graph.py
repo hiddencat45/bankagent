@@ -354,7 +354,8 @@ def build_graph(runtime: BankAgentRuntime | None = None, *, checkpointer=None):
                 if rt.query_agent:
                     scoped = rt.query_agent.wealth_tools.guard_statement_change(
                         scoped, reference, message, context, thread, rt.query_agent.statement_tools)
-                return scoped
+                from bankagent.agent.wealth_answer import finish
+                return finish(scoped, message, rt.query_agent.model if rt.query_agent else None)
         request_choice = wealth_qa.requested_preference(message)
         waiting = (reference.get('preference_id') and
                    reference.get('owner') == [state['user_id'], state['account_id']])
@@ -400,7 +401,8 @@ def build_graph(runtime: BankAgentRuntime | None = None, *, checkpointer=None):
                     raise
                 return {**_failed(""), "response": "查询服务暂时不可用，请稍后重试。"}
             if outcome is not None:
-                return outcome
+                from bankagent.agent.wealth_answer import finish
+                return finish(outcome, message, rt.query_agent.model)
         hits = registry.match_intents(message)
         if pending and re.search(_WRITE_HESITATION, message):
             rt.forget_clarification(state["user_id"], thread)

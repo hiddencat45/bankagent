@@ -32,8 +32,11 @@ def test_specific_share_question_without_profile(tmp_path, question):
         auth = login(c)
         turn = chat(c, auth, message=question)
         text = message(turn)
-        assert all(w in text for w in ('5811225439', '微众银行', '第21页', '周末', '确认', '划款', '个人实际到账'))
-        assert '不能按当周周末' in text and CONTRACTS['5811225439']['source'] in text
+        assert all(w in text for w in ('周末', '确认', '划款', '个人实际到账'))
+        evidence = result(turn)['data']
+        assert evidence['product_code'] == '5811225439' and evidence['channel'] == '微众银行'
+        assert any('第21页' in p['locator'] for p in evidence['passages'].values())
+        assert '不能按当周周末' in text and CONTRACTS['5811225439']['source'] == evidence['source']
         assert '问卷' not in text and not any(k == 'interrupt' for k,_ in turn)
         assert c.get('/bank/wealth', headers=auth).json()['data']['profile'] is None
 

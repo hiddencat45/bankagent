@@ -7,7 +7,7 @@ from copy import deepcopy
 import re
 
 from bankagent.banking.wealth import PRODUCT_BY_CODE
-from bankagent.banking.wealth_contracts import contract_for, lookup_terms
+from bankagent.banking.wealth_contracts import contract_for
 from bankagent.banking.wealth_reserve import yuan
 from bankagent.agent.progress import call
 
@@ -78,7 +78,8 @@ def _product_question(message, reference, owner):
         return None
     if wealth_qa.preference_reply(message):
         return None
-    if not any(w in message for words in wealth_qa.TOPICS.values() for w in words):
+    from bankagent.agent.wealth_answer import OVERVIEW, terms_outcome
+    if not OVERVIEW.search(message) and not any(w in message for words in wealth_qa.TOPICS.values() for w in words):
         return None
     codes, error = wealth_qa.product_mentions(message, reference, PRODUCT_BY_CODE)
     if error:
@@ -87,6 +88,8 @@ def _product_question(message, reference, owner):
     if wealth_qa._RANK.search(message):
         return None
     named = [PRODUCT_BY_CODE[code] for code in codes]
+    if not named and OVERVIEW.search(message) and not re.search(r'产品|理财|基金|这款|这只|它', message):
+        return None  # Let the main Agent resolve broad requests about a different subject.
     if (not named and not reference.get('spending_request', {}).get('asking')
             and reference.get('product_focus') in PRODUCT_BY_CODE):
         named = [PRODUCT_BY_CODE[reference['product_focus']]]
@@ -101,10 +104,10 @@ def _product_question(message, reference, owner):
     doc = contract_for(product)
     if doc and any(channel in message and channel != doc['channel'] for channel in ('微众银行', '南京银行')):
         return _reply(reference, f"当前只核验了{doc['channel']}渠道的 {product['code']}，不能套用到其他渠道。")
-    answer = call('wealth_rag', lambda: lookup_terms(product, message))
-    if doc:
-        answer += '\n' + doc['source']
-    return _reply({**reference, 'owner': owner, 'product_focus': product['code']}, answer)
+    if not doc:
+        return _reply(reference, '此份额的渠道条款尚待核实。')
+    return call('wealth_rag', lambda: terms_outcome(product, message,
+                {**reference, 'owner': owner, 'product_focus': product['code']}))
 
 
 def handle(message, reference, owner, read, read_day, read_clock, screen):
@@ -261,6 +264,8 @@ def public_snapshot(snapshot):
 def with_public_plan(outcome):
     if outcome is None:
         return None
+    if outcome.get('operation') == 'WEALTH_TERMS':
+        return outcome
     ref = outcome.get('wealth_reference') or {}
     key = ref.get('active_plan')
     plan = ref.get('plans', {}).get(key)

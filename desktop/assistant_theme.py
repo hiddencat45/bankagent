@@ -7,8 +7,10 @@ QWidget#rail QLabel#muted,QWidget#rail QLabel#railFooter {color:#788078;}
 QWidget#rail QPushButton#navigation {background:transparent;color:#48544c;padding:15px 12px;border:0;border-radius:10px;}
 QWidget#rail QPushButton#navigation:hover {background:#e9ece4;}
 QWidget#rail QPushButton#navigation:checked {background:#e2e7dd;color:#304b39;border:0;font-weight:600;}
-QPushButton {background:#eff0e9;color:#3b4940;border-radius:8px;padding:10px 14px;}
+QPushButton {background:#f6f8f3;color:#3b4940;border:1px solid #bac8b8;border-radius:8px;padding:10px 14px;}
 QPushButton:hover {background:#e6eade;}
+QPushButton:pressed,QPushButton:checked {background:#dbe7d7;border-color:#69856c;}
+QPushButton:focus {border:2px solid #69856c;}
 QPushButton#primary {background:#708574;color:white;}
 QPushButton#primary:hover {background:#5c7361;}
 QPushButton#primary:disabled,QPushButton:disabled {background:#efefe9;color:#a3a69f;}
@@ -44,11 +46,14 @@ QProgressBar::chunk {background:#8a9b82;border-radius:3px;}
 QFrame#ledgerSummary {background:#eef1e7;border-image:none;border:0;}
 QLabel#ledgerTotal {color:#42573c;}
 QPushButton#ledgerAccount {background:transparent;border:0;color:#596750;}
-QPushButton#quietAction {background:transparent;color:#6e7b67;}
+QPushButton#quietAction {background:#f6f8f3;color:#425b44;border:1px solid #bac8b8;}
+QPushButton#quietAction:hover {background:#e6eade;border-color:#69856c;}
+QPushButton#quietAction:pressed,QPushButton#quietAction:checked {background:#dbe7d7;}
+QPushButton#quietAction:disabled {background:#efefe9;color:#90968d;border-color:#d9ded5;}
 QScrollBar::handle:vertical {background:#ccd2c4;border-radius:4px;}
 QScrollArea {background:transparent;border:0;}
 QTabWidget::pane {border:0;background:transparent;}
 QTabBar::tab {background:transparent;color:#788078;padding:8px 14px;border:0;}
 QTabBar::tab:selected {color:#304b39;border-bottom:2px solid #708574;}
-QPushButton#statementFollowup {background:transparent;text-align:left;color:#53634f;padding:8px 0;}
+QPushButton#statementFollowup {background:#f6f8f3;text-align:left;color:#425b44;border:1px solid #bac8b8;padding:8px 12px;}
 '''

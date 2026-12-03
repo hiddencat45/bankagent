@@ -30,8 +30,10 @@ def presentation(data):
 def render(chat, receipt, body=None):
     if not receipt['operation'].startswith('STATEMENT_'):
         return None
-    has_reply = body is None and bool(chat.rows and chat.rows[-1][1].objectName() == 'assistantBubble')
-    if has_reply:
+    has_reply = (body is not None and any(body.parentWidget().findChildren(QLabel, name)
+                    for name in ('assistantText','streamReply'))) or (
+                    body is None and bool(chat.rows and chat.rows[-1][1].objectName() == 'assistantBubble'))
+    if has_reply and body is None:
         bubble = chat.rows[-1][1]
         bubble.setObjectName('statementReport')
         body = bubble.layout()
