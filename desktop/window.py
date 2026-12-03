@@ -32,6 +32,7 @@ class BankWindow(QMainWindow):
         self.delivery.completed.connect(self.receive)
         self.delivery.progress.connect(self.receive_progress)
         self._stream_identity = None
+        self._can_replace_query = False
         self.last_query = None
         self.setWindowTitle('来财 · 个人理财助手')
         self.resize(1080, 760)
@@ -196,7 +197,7 @@ class BankWindow(QMainWindow):
                 kind_result, result = 'verification_rejected', str(exc)
             except ValueError as exc:
                 if kind in {'statement_page', 'statement_changed', 'statement_report',
-                            'statement_preview', 'statement_imported'}:
+                            'statement_preview', 'statement_imported', 'conversation_restored', 'conversations_cleared'}:
                     kind_result, result = 'statement_error', str(exc)
                 else:
                     kind_result = ('customer_error' if kind == 'customer' else
@@ -326,6 +327,7 @@ class BankWindow(QMainWindow):
         thread = self.thread
         self.last_query = text
         self._stream_identity = None
+        self._can_replace_query = False
         if hasattr(self, 'assistant_box'):
             self.assistant_box.progress.begin()
         def query():
@@ -343,6 +345,8 @@ class BankWindow(QMainWindow):
             return
         if event == 'status' and data.get('step') == 'started':
             self._stream_identity = {key: data[key] for key in ('thread_id', 'request_id')}
+            self._can_replace_query = data.get('cancellable') is True
+            self.controls()
         if hasattr(self, 'assistant_box'):
             self.assistant_box.progress.frame(event, data)
             self.conversation.stream_frame(event, data)

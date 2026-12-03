@@ -163,3 +163,19 @@ class StatementLedger:
                     return {'deleted': len(ids), 'version': self._bump(conn, scope, version) if ids else version}
             finally:
                 self._close(conn)
+
+    def clear(self, owner, account):
+        """Clear this account's personal statements and classification rules atomically."""
+        scope = owner, account
+        with self.store.lock:
+            conn = self._connection()
+            try:
+                with conn:
+                    conn.execute('BEGIN IMMEDIATE')
+                    version, rows = self._read(conn, scope)
+                    rules = conn.execute('SELECT count(*) FROM statement_merchant_rules WHERE owner=? AND account=?', scope).fetchone()[0]
+                    for table in ('statement_records', 'statement_batches', 'statement_merchant_rules'):
+                        conn.execute('DELETE FROM '+table+' WHERE owner=? AND account=?', scope)
+                    return {'deleted':len(rows), 'version':self._bump(conn, scope, version) if rows or rules else version}
+            finally:
+                self._close(conn)

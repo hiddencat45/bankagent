@@ -60,6 +60,8 @@ def install_external(app, service, database_path):
     store = feeds.StatementStore(database_path)
     from bankagent.api.statements import install_statements
     install_statements(app, service, store)
+    from bankagent.api.conversations import install_conversations
+    install_conversations(app, service, store)
     router = APIRouter(tags=['课程外部数据'], dependencies=[Depends(HTTPBearer(auto_error=False))])
 
     def owner(request):

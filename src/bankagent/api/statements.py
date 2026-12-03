@@ -111,4 +111,14 @@ def install_statements(app, service, store):
         current = owner(request)
         return ledger.delete_batch(current.user_id, current.account_id, batch_id)
 
+    @router.delete('')
+    def clear(request: Request):
+        current = owner(request)
+        with service.lock:
+            result = ledger.clear(current.user_id, current.account_id)
+            for key in list(previews):
+                if previews[key]['owner'] == (current.user_id,current.account_id):
+                    del previews[key]
+            return result
+
     app.include_router(router)

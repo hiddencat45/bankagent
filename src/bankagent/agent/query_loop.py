@@ -154,6 +154,10 @@ class QueryAgent:
     def stop(self, context, thread):
         self._tasks.pop(self._key(context, thread), None)
 
+    def forget(self, context, thread):
+        self.stop(context, thread)
+        self._contexts.pop(self._key(context, thread), None)
+
     def interviewing(self, context, thread):
         task = self._tasks.get(self._key(context, thread))
         return bool(task and 'wealth_draft' in task and not task.get('pending_call')

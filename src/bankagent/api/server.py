@@ -244,6 +244,8 @@ class Service:
                     yield frame('done', status_value=status)
                     return
             status = state['status']
+            if getattr(self, 'conversation_archive', None):
+                self.conversation_archive.capture(state, base['thread_id'])
             result = state.get('result')
             if status == 'FAILED':
                 code = result.get('error_code') if result else None
@@ -525,6 +527,7 @@ def create_app(*, demo=False, clock=None, analysis_clock=None, authenticate=None
         try:
             with service.lock:
                 reset_demo_data()
+                service.conversation_archive.clear_all()
                 service.sessions.invalidate_all()
                 service.challenges.invalidate_all()
                 service.challenge_by_thread.clear()

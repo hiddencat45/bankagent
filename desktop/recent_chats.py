@@ -1,6 +1,6 @@
-"""A few recent conversations in the current local service session."""
+"""Recent local conversations and server-owned restart restoration."""
 from copy import deepcopy
-from PySide6.QtWidgets import QPushButton
+from PySide6.QtWidgets import QPushButton, QMessageBox
 from PySide6.QtCore import QTimer
 
 
@@ -27,6 +27,33 @@ class RecentChats:
         self.items.clear()
         self.refresh()
 
+    def request_clear(self):
+        owner = self.owner
+        if owner.busy or owner.pending or owner.uncertain:
+            return
+        choice = QMessageBox.question(owner, '清空本地会话',
+            '删除当前账户保存在本机的最近会话及其中的资金计划？账单、资金、订单和公开产品资料不会删除。',
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+        if choice == QMessageBox.StandardButton.Yes:
+            owner.run('conversations_cleared', owner.client.conversation_clear)
+
+    def load(self, rows):
+        cached = {item['thread']:item for item in self.items if item['actor']==self.owner.actor}
+        loaded = [{**{'actor':self.owner.actor,'thread':row['thread_id'],'title':row['title'],
+                         'persisted':True}, **cached.get(row['thread_id'],{})} for row in rows[:5]]
+        known = {item['thread'] for item in loaded}
+        self.items = (loaded+[item for key,item in cached.items() if key not in known])[:5]
+        self.refresh()
+
+    def restored(self, data):
+        history = data['history'] + ([{'role':'assistant','text':data['response']}] if data['response'] else [])
+        entries = [('message',row['role'],row['text'],None,(),data['thread_id']) for row in history]
+        entries += [('receipt',result,self.owner.summarize(result),data['thread_id']) for result in data['results']]
+        self.restore({'actor':self.owner.actor,'thread':data['thread_id'],'entries':entries,
+            'history':'\n'.join(row['text'] for row in history), 'draft':'', 'scroll':0,
+            'last_query':next((row['text'] for row in reversed(history) if row['role']=='user'),None),
+            'wealth_context':data['wealth_context']})
+
     def refresh(self):
         owner = self.owner
         layout = owner.recent_list.layout()
@@ -38,7 +65,7 @@ class RecentChats:
         for item in visible:
             button = QPushButton(item['title'])
             button.setObjectName('quietAction')
-            button.setToolTip('回到本次运行中的对话，保留其上下文')
+            button.setToolTip('打开保存在本机的对话')
             button.clicked.connect(lambda checked=False, saved=item:self.restore(saved))
             layout.addWidget(button)
 
@@ -46,8 +73,17 @@ class RecentChats:
         owner = self.owner
         if owner.busy or owner.pending or owner.uncertain or item['actor'] != owner.actor:
             return
+        if item.get('persisted') and not item.get('entries'):
+            if item['thread']==owner.thread:
+                owner.toggle_assistant(True)
+                return
+            owner.run('conversation_restored', lambda:owner.client.conversation_restore(item['thread']))
+            return
         self.save()
         owner.statement_controller.clear()
+        owner.blocked = False
+        owner.form_active = False
+        owner.last_form = None
         owner.thread, owner.last_query = item['thread'], item['last_query']
         panel = owner.wealth_page.plan_panel
         panel.clear()
