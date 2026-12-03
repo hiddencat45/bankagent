@@ -46,4 +46,8 @@ QPushButton#ledgerAccount {background:transparent;border:0;color:#596750;}
 QPushButton#quietAction {background:transparent;color:#6e7b67;}
 QScrollBar::handle:vertical {background:#ccd2c4;border-radius:4px;}
 QScrollArea {background:transparent;border:0;}
+QTabWidget::pane {border:0;background:transparent;}
+QTabBar::tab {background:transparent;color:#788078;padding:8px 14px;border:0;}
+QTabBar::tab:selected {color:#304b39;border-bottom:2px solid #708574;}
+QPushButton#statementFollowup {background:transparent;text-align:left;color:#53634f;padding:8px 0;}
 '''

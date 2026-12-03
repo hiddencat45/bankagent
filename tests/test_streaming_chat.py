@@ -128,10 +128,17 @@ def test_chat_stream_replaces_segments_and_clear_resets_account(monkeypatch):
         chat.add_message('user', '解释条款')
         chat.stream_frame('message', {'stream_phase': 'preview', 'text': '先到的核验句子'})
         chat.stream_frame('message', {'stream_phase': 'segment', 'text': '完整回复第一段'})
-        assert '先到的核验句子' not in chat.toPlainText()
-        assert '完整回复第一段' in chat.toPlainText()
+        assert '先到的核验句子' in chat.toPlainText()
+        assert '完整回复第一段' not in chat.toPlainText()
+        label = chat.live_reply['label']
+        chat.add_turn([('message',{'text':'完整回复第一段','stream_phase':'final'}),
+                       ('done', {'status':'COMPLETED'})], lambda _: '')
+        assert label.text() == '完整回复第一段'
+        assert chat.toPlainText().count('完整回复第一段') == 1
+        chat.stream_frame('message', {'stream_phase':'preview','text':'尚未完成的新回答'})
         chat.add_turn([('done', {'status': 'AWAITING_CONFIRMATION'})], lambda _: '')
-        assert chat.live_reply is None and len(chat.rows) == 1
+        assert chat.live_reply is None and len(chat.rows) == 2
+        assert '尚未完成的新回答' not in chat.toPlainText()
         chat.stream_frame('message', {'stream_phase': 'preview', 'text': '旧账户内容'})
         chat.clear()
         assert not chat.rows and not chat.toPlainText() and chat.live_reply is None

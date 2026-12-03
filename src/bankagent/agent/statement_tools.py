@@ -33,7 +33,9 @@ class StatementTools:
              '追问inherit=true只传变化字段；categories=null清除分类。period支持全部、本月、上月、最近、近N天；'
              '明确起止日期用start/end（含两端），不能猜行程日期。city仅按账单明确地点筛选，缺证据返回needs_clarification。'
              '仅在用户要求时排除分类；净消费已由Python区分资金移动，不要为了计算消费自行排除转账或收入。全部、不限制等表达要清除对应旧筛选条件。'
-             '用户补充行程日期后清除city，说明只按该期间统计。明细分页用offset/limit。', Query.model_json_schema()),
+             '用户补充行程日期后清除city，说明只按该期间统计。'
+             'keywords是最多12个同义或相关词，在商户/商品/分类中任一匹配；先用少量相关词检索，结果不足可更换词重查，不等于已核实用途。'
+             'keywords=null清除词筛选；查询全部时同时清除旧商户和关键词。categories=[待确认]查询分类不明的记录。明细分页用offset/limit。', Query.model_json_schema()),
             ('statement_details', '按查询返回的本地record_id查看分类和地点依据。不得填平台流水号，不得猜ID。', Details.model_json_schema()),
             ('statement_category_proposal', '用户要求纠正分类或以后按商户分类时，先查询明确记录，再提出待本人确认的分类建议。'
              'record_id必须来自本轮或当前查询的明细；不要猜商户或记录。merchant_rule=true表示本人希望建立该商户后续分类规则。'
@@ -104,5 +106,8 @@ class StatementTools:
             return None
         result = self.run('statement_query', {'period':'全部'}, context, thread)
         data = result['data']
+        leading = next((row['category'] for row in data.get('by_category', []) if row['amount_minor'] > 0), None)
+        text = ('这份账单的支出主要在'+leading+'。下方可以查看分类和具体交易。' if leading else
+                '当前范围没有可归入消费的支出，可以查看明细核对。')
         return {'operation':result['operation'], 'status':result['status'], 'result':result,
-                'response':'离线演示：当前展示全部导入账单。\n'+summary(data)}
+                'response':text if result['status']=='COMPLETED' else summary(data)}

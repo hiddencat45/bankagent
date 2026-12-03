@@ -46,7 +46,7 @@ def test_native_progress_cancel_failure_and_retry(tmp_path, monkeypatch):
         wait(lambda:not window.busy and window.snapshot is not None)
         window.send('查询余额')
         progress = window.assistant_box.progress
-        wait(lambda:reached.is_set() and bool(progress.steps))
+        wait(lambda:reached.is_set() and any('查询账户余额 · 完成' in line for line in progress.steps.values()))
         assert window.busy and progress.stop.isEnabled()
         assert any('查询账户余额 · 完成' in line for line in progress.steps.values())
         progress.details_toggle.click()
