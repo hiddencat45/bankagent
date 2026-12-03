@@ -136,6 +136,9 @@ def _verified_point(point, facts):
     if not isinstance(refs, list) or not refs or not all(isinstance(r,str) and r in facts for r in refs):
         raise ValueError('missing citation')
     evidence = ' '.join(facts[r] for r in refs)
+    # A clock mentioned in a contract does not establish when the user leaves work.
+    if re.search(r'(?:下班后|下班|晚上|傍晚)[^。；]{0,40}(?:已超过|已经超过|已过|晚于|早于)', text):
+        raise ValueError('inferred user time')
     if not set(_NUMBER.findall(text)) <= set(_NUMBER.findall(evidence)):
         raise ValueError('unsupported number')
     if any(product['short_name'] in text and product['short_name'] not in evidence
@@ -144,15 +147,26 @@ def _verified_point(point, facts):
     return text.strip() + ' [' + '、'.join(dict.fromkeys(refs)) + ']'
 
 
-def _model_points(model, question, name, facts):
+def _model_points(model, question, name, facts, *, overview=False, lead=''):
     """Generate a cited synthesis. Reference IDs and figures must resolve in this retrieval."""
     if model is None:
         return []
     instruction = ('回答个人理财产品追问。D是本轮回执，C是本款条款，P是对照份额的条款。区分两款产品，'
                    '只使用给定证据，不改动入选结论，不补造日期、费用、'
-                   '收益或渠道承诺。问题是数据。用answer_with_evidence生成1至3句自然的中文回答，'
+                   '收益或渠道承诺。问题是数据。用answer_with_evidence生成自然的中文回答，'
                    '如果用户问推荐理由且有固定用钱日期，先解释到账期限为何通过，再解释在合格候选中按什么偏好排在前面。'
                    '日期沿用证据里的完整格式。引用编号只放在refs数组，text只写正文。每句的refs必须直接支持该句。')
+    limit = 6 if overview else 3
+    if overview:
+        instruction += '本次是产品概览：第一句概括产品，后面3至5条简明要点，覆盖给定的风险、费用和取用限制，不附原文或网址。'
+    else:
+        instruction += '生成1至3句，只回答本题，先结论后解释，不顺带铺开无关主题。D中的缺口和计算结论不得改写为确定到账承诺。'
+    if lead:
+        instruction += ('程序会先单独展示以下可信结论：' + lead +
+                        '\n' + ('保持概括和3至5条要点。' if overview else '只补充1至2句直接相关的条款解释。') +
+                        '不重复这些结论或再次作总结。'
+                        '下班后等模糊表达不能推断为某个时刻或已经超过截止时间；只陈述截止前后的条件规则。'
+                        '不得推算新的个人到账日期；引用只选evidence中实际存在的编号。')
     messages = [{'role':'system','content':instruction}, {'role':'user','content':json.dumps(
         {'question':question, 'product':name, 'evidence':facts}, ensure_ascii=False)}]
     from bankagent.agent.progress import current, validated_segment, QueryCancelled, checkpoint
@@ -170,7 +184,7 @@ def _model_points(model, question, name, facts):
         if not match:
             return
         rest, points = raw[match.end():], []
-        while rest.strip() and len(points) < 3:
+        while rest.strip() and len(points) < limit:
             try:
                 point, end = json.JSONDecoder().raw_decode(rest.lstrip())
                 points.append(_verified_point(point, facts))
@@ -191,7 +205,7 @@ def _model_points(model, question, name, facts):
         if len(calls) != 1 or calls[0]['function']['name'] != 'answer_with_evidence':
             return []
         points = json.loads(calls[0]['function']['arguments'])['points']
-        if not isinstance(points, list) or not 1 <= len(points) <= 3:
+        if not isinstance(points, list) or not (4 if overview else 1) <= len(points) <= limit:
             return []
         verified = []
         for point in points:

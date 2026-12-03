@@ -48,6 +48,7 @@ class ChatView(QScrollArea):
         self.transcript = []
         self.entries = []
         self.live_reply = None
+        self.reply_body = None
         self.stream_timer = QTimer(self)
         self.stream_timer.setSingleShot(True)
         self.stream_timer.setInterval(30)
@@ -59,12 +60,20 @@ class ChatView(QScrollArea):
         self.setStyleSheet('''
             QScrollArea {border:0;background:transparent;}
             QWidget#userBubble {background:#dceee4;border:1px solid #c6dfd1;border-radius:12px;}
-            QWidget#assistantBubble {background:transparent;border:0;border-radius:0;}
+            QWidget#assistantBubble,QWidget#statementReport {background:#fffefb;border:1px solid #d5ded3;border-radius:14px;}
             QWidget#receiptCard {background:#f7fcf9;border:1px solid #bdd9cb;border-radius:12px;}
             QWidget#errorBubble {background:#fff3ee;border:1px solid #e7c0b5;border-radius:12px;}
             QLabel {background:transparent;border:0;}
             QLabel#speaker {font-size:11px;color:#708078;}
             QLabel#receiptAmount {font-size:24px;font-weight:600;color:#194f42;}
+            QPushButton {background:#f6f8f3;color:#354e3e;border:1px solid #b8c8b9;border-radius:8px;padding:8px 12px;}
+            QPushButton:hover {background:#e8f0e5;border-color:#78927c;}
+            QPushButton:pressed,QPushButton:checked {background:#dce9d9;border-color:#4f7458;}
+            QPushButton:focus {border:2px solid #4f7458;}
+            QPushButton:disabled {background:#f1f2ef;color:#858d84;border-color:#d9ded6;}
+            QPushButton#confirmStatementCategory {background:#315f45;color:white;border:1px solid #315f45;}
+            QPushButton#confirmStatementCategory:hover {background:#244c35;}
+            QPushButton#confirmStatementCategory:disabled {background:#f1f2ef;color:#858d84;border-color:#d9ded6;}
             QPushButton#replyDetails {border:0;background:transparent;text-align:left;
                 color:#60786c;padding:4px 0;font-size:12px;}
         ''' + WEALTH_CHAT_STYLE)
@@ -229,6 +238,7 @@ class ChatView(QScrollArea):
             QTimer.singleShot(0, self.fit_bubbles)
         else:
             body = self.bubble(role, style, display_name)
+        self.reply_body = body if role == 'assistant' else None
         visible, _, source = value.rpartition('\n')
         if role == 'assistant' and '\n条款依据 · ' in visible and source.startswith('https://'):
             from bankagent.banking.wealth_contracts import CONTRACTS
@@ -239,19 +249,30 @@ class ChatView(QScrollArea):
                 if separator and peer in allowed:
                     visible = before
                     links.append(('P', peer, '打开对照产品的官方条款'))
-                body.addWidget(self.reply_label(visible))
+                main, marker, evidence = visible.partition('\n条款依据 · ')
+                body.addWidget(self.reply_label(main))
+                body.addWidget(self.label('条款依据 · ' + evidence.split('\n',1)[0], 'speaker'))
+                details = QWidget(); details.setObjectName('wealthEvidence')
+                detail_body = QVBoxLayout(details); detail_body.setContentsMargins(0,8,0,0)
+                detail_body.addWidget(self.reply_label(evidence.split('\n',1)[1] if '\n' in evidence else ''))
+                toggle = QPushButton('查看条款依据'); toggle.setCheckable(True)
+                toggle.setObjectName('wealthEvidenceToggle'); toggle.setCursor(Qt.CursorShape.PointingHandCursor)
+                toggle.toggled.connect(details.setVisible)
+                toggle.toggled.connect(lambda checked: toggle.setText('收起条款依据' if checked else '查看条款依据'))
+                toggle.toggled.connect(self.fit_bubbles)
+                body.addWidget(toggle, 0, Qt.AlignmentFlag.AlignLeft); body.addWidget(details); details.hide()
                 for prefix, url, label in links:
                     page = re.search(r'^\[' + prefix + r'\d+\] 第\s*(\d+)(?:\s*[、,，–—－~至到-]\s*\d+)*\s*页', visible, re.MULTILINE)
                     target = url + '#page=' + page[1] if page and url.lower().endswith('.pdf') else url
                     link = QLabel('<a href="' + escape(target, quote=True) + '">' + label + ' ↗</a>')
                     link.setOpenExternalLinks(True)
-                    body.addWidget(link)
+                    detail_body.addWidget(link)
                     codes = [code for code, doc in CONTRACTS.items() if doc['source']==url]
                     if len(codes)==1:
                         locator = '第'+page[1]+'页' if page else ''
                         section = '条款依据' if prefix=='C' else '对照条款'
                         version = re.search('^'+section+r' · [^\n]*?(\d{4}-\d{2}-\d{2})\s*$',visible,re.MULTILINE)
-                        body.addWidget(local_contract_button(codes[0],url,locator,
+                        detail_body.addWidget(local_contract_button(codes[0],url,locator,
                                        '查看本地合同' if prefix=='C' else '查看对照产品本地合同',
                                        version=version[1] if version else None))
             else:
@@ -264,6 +285,7 @@ class ChatView(QScrollArea):
             from bankagent.agent.wealth_interview import quick_replies
             for reply in date_replies or quick_replies(value):
                 button=QPushButton(reply);button.setObjectName('wealthQuickReply')
+                button.setCursor(Qt.CursorShape.PointingHandCursor)
                 if date_replies:
                     button.setProperty('recommendationThread', thread)
                     button.clicked.connect(lambda checked=False,text=reply:self.wealth_opened.emit(
@@ -278,7 +300,7 @@ class ChatView(QScrollArea):
         from copy import deepcopy
         self.entries.append(('receipt', deepcopy(receipt), summary, thread) + ((True,) if intermediate else ()))
         from desktop.statements import render as render_statement
-        target = None
+        target = self.reply_body
         if intermediate:
             body = self.bubble('assistant','statementEvidence')
             data = receipt.get('data') or {}
@@ -300,11 +322,11 @@ class ChatView(QScrollArea):
             for button in self.findChildren(QPushButton):
                 if button.property('recommendationThread') == thread:
                     button.setEnabled(False)
-        wealth = render_wealth(self, receipt, thread)
+        wealth = render_wealth(self, receipt, thread, body=target)
         if wealth is not None:
             self.transcript.append(summary)
             return wealth
-        body = self.bubble('assistant', 'receiptCard' if receipt['status'] == 'COMPLETED' else 'errorBubble')
+        body = target if target is not None else self.bubble('assistant', 'receiptCard' if receipt['status'] == 'COMPLETED' else 'errorBubble')
         if receipt['operation'] == 'GET_BALANCE' and receipt['status'] == 'COMPLETED':
             body.addWidget(self.label('账户余额'))
             body.addWidget(self.label('¥ ' + money(receipt['data']['balance_minor']), 'receiptAmount'))
@@ -382,6 +404,7 @@ class ChatView(QScrollArea):
             row.deleteLater()
         self.rows.clear()
         self.live_reply = None
+        self.reply_body = None
         self.transcript.clear()
         self.entries.clear()
         self.statement_version = 0

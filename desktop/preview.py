@@ -473,7 +473,17 @@ class PreviewWindow(BankWindow):
         self.edit_form()
 
     def send_wealth_reply(self,text):
-        if self.busy or self.blocked or self.pending or self.uncertain:return
+        if self.pending or self.uncertain or (self.blocked and not self.busy):
+            self.input.setText(text)
+            self.status.setText('问题已放入输入框，请先处理当前待确认事项。')
+            return
+        if self.busy:
+            if getattr(self,'_can_replace_query',False):
+                self.send(text)
+            else:
+                self.input.setText(text)
+                self.status.setText('问题已放入输入框，当前操作结束后可发送。')
+            return
         draft=self.input.text();self.send(text);self.input.setText(draft)
 
     def open_travel(self):

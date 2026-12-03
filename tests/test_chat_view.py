@@ -23,7 +23,8 @@ def test_chat_explanation_visible_with_supporting_receipt(monkeypatch):
         assert reply in chat.toPlainText()
         assert chat.rows[0][1].objectName() == 'userBubble'
         assert chat.rows[1][1].objectName() == 'assistantBubble'
-        assert chat.rows[2][1].objectName() == 'receiptCard'
+        assert len(chat.rows) == 2  # Explanation and supporting result share one answer.
+        assert chat.rows[1][1].findChild(QLabel, 'receiptAmount').text() == '¥ 2,960.00'
         assert chat.findChild(QPushButton, 'replyDetails') is None
         detail = next(l for l in chat.findChildren(QLabel) if l.accessibleDescription() == reply)
         assert not detail.isHidden()

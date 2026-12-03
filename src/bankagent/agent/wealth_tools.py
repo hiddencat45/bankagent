@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from bankagent.agent import wealth_interview, wealth_plans, wealth_request
 from bankagent.banking.wealth import PRODUCT_BY_CODE
-from bankagent.banking.wealth_contracts import contract_for, lookup_terms, retrieve_passages
+from bankagent.banking.wealth_contracts import contract_for
 from bankagent.banking.wealth_reserve import yuan
 
 
@@ -128,11 +128,8 @@ class WealthTools:
                 contract = contract_for(product)
                 if not contract or request.channel and request.channel != contract['channel']:
                     raise ValueError('缺少该份额与渠道的已核验条款，不能套用其他产品或渠道。')
-                passages = retrieve_passages(product, request.question, ('application', 'cash'))
-                text = lookup_terms(product, request.question) + '\n' + contract['source']
-                return reply({**ref, 'product_focus': product['code']}, text, status='COMPLETED', operation='WEALTH_TERMS', data={
-                    'product_code': product['code'], 'channel': contract['channel'], 'version': contract['version'],
-                    'source': contract['source'], 'passages': passages})
+                from bankagent.agent.wealth_answer import terms_outcome
+                return terms_outcome(product, request.question, {**ref, 'product_focus': product['code']})
             request = PlanRequest.model_validate(args)
             if request.plan_id:
                 if request.plan_id not in ref.get('plans', {}) and request.plan_id not in ref.get('draft_plans', {}):

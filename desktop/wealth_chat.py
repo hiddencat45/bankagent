@@ -21,19 +21,24 @@ QLabel#wealthChatTag {font-size:12px;color:#476957;}
 QFrame#wealthChatProduct {background:white;border:1px solid #dfe7e1;border-radius:14px;}
 QPushButton#wealthChatPrimary {background:#205d46;color:white;border:0;border-radius:9px;padding:10px 18px;font-size:14px;}
 QPushButton#wealthChatPrimary:hover {background:#2d7157;}
-QPushButton#wealthChatLink {background:transparent;color:#476957;border:0;padding:8px 0;font-size:13px;text-align:left;}
+QPushButton#wealthChatLink {background:#f6f8f3;color:#355640;border:1px solid #b8c8b9;border-radius:8px;padding:8px 12px;font-size:13px;text-align:left;}
+QPushButton#wealthChatLink:hover {background:#e8f0e5;border-color:#78927c;}
+QPushButton#wealthChatLink:pressed,QPushButton#wealthChatPrimary:pressed {background:#c9dccb;}
+QPushButton#wealthChatLink:disabled,QPushButton#wealthChatPrimary:disabled {color:#858d84;background:#f1f2ef;border:1px solid #d9ded6;}
 QPushButton#wealthChatLink[preferenceChoice="true"] {background:#f2f8f4;border:1px solid #b6cebf;border-radius:8px;padding:7px 12px;}
 QPushButton#wealthChatLink[preferenceChoice="true"]:disabled {color:#78887e;background:#f5f6f5;border-color:#d9dfdb;}
 '''
 
 
-def render(chat, receipt, thread=None):
+def render(chat, receipt, thread=None, body=None):
     domain = receipt['operation'] in {'WEALTH_PLAN', 'WEALTH_TERMS'}
     if not domain and (receipt['operation'] not in OPERATIONS or receipt['status'] != 'COMPLETED'):
         return None
-    body = chat.bubble('assistant', 'wealthChat')
-    body.setContentsMargins(20, 16, 20, 18)
-    body.setSpacing(8)
+    has_reply = body is not None
+    if body is None:
+        body = chat.bubble('assistant', 'wealthChat')
+        body.setContentsMargins(20, 16, 20, 18)
+        body.setSpacing(8)
     data, operation = receipt.get('data') or {}, receipt['operation']
 
     def text(value, style='wealthChatBody', target=body):
@@ -66,13 +71,30 @@ def render(chat, receipt, thread=None):
         body.addWidget(toggle)
         body.addWidget(charts)
     if domain:
-        text('条款依据' if operation == 'WEALTH_TERMS' else '资金计划核对', 'wealthChatName')
         if operation == 'WEALTH_TERMS':
-            text(data['channel']+' · '+data['product_code']+' · '+data['version'], 'wealthChatCaption')
-            for passage in data.get('passages', {}).values():
-                text(passage['locator']+'　'+passage['text'])
-            body.addWidget(local_contract_button(data['product_code'],data['source'],'',version=data['version']))
-        elif not data.get('plan_context'):
+            if not has_reply:
+                body.addWidget(chat.reply_label(data.get('explanation','')))
+            text(data['channel']+' · 份额 '+data['product_code']+' · 资料日期 '+data['version'], 'wealthChatCaption')
+            evidence = QWidget(); evidence.setObjectName('wealthEvidence')
+            evidence_body = QVBoxLayout(evidence); evidence_body.setContentsMargins(0,8,0,0)
+            for i, passage in enumerate(data.get('passages', {}).values(),1):
+                text(f"[C{i}] {passage['locator']}　{passage['text']}", target=evidence_body)
+            link = QLabel('<a href="'+escape(data['source'],quote=True)+'">打开官方条款原文 ↗</a>')
+            link.setOpenExternalLinks(True); evidence_body.addWidget(link)
+            evidence_body.addWidget(local_contract_button(data['product_code'],data['source'],'',version=data['version']))
+            toggle = QPushButton('查看条款依据'); toggle.setObjectName('wealthEvidenceToggle')
+            toggle.setCheckable(True); toggle.setCursor(Qt.CursorShape.PointingHandCursor)
+            toggle.toggled.connect(evidence.setVisible)
+            toggle.toggled.connect(lambda checked: toggle.setText('收起条款依据' if checked else '查看条款依据'))
+            toggle.toggled.connect(chat.fit_bubbles)
+            body.addWidget(toggle,0,Qt.AlignmentFlag.AlignLeft); body.addWidget(evidence); evidence.hide()
+            for label, question in (('费用具体怎么算','费用具体怎么算？'),('赎回有什么限制','赎回有什么限制？')):
+                button = QPushButton(label); button.setObjectName('productFollowup')
+                button.setCursor(Qt.CursorShape.PointingHandCursor)
+                prompt = f"{data['channel']}渠道的{data['product_code']}，{question}"
+                button.clicked.connect(lambda checked=False,value=prompt:chat.reply_requested.emit(value))
+                body.addWidget(button,0,Qt.AlignmentFlag.AlignLeft)
+        elif not data.get('plan_context') and not has_reply:
             text(data.get('explanation','请核对比较条件。'))
         return body
 
