@@ -69,7 +69,8 @@ def install_statements(app, service, store):
             previews[ident] = {'owner':(current.user_id, current.account_id), 'parsed':parsed, 'expires':now+timedelta(minutes=15)}
         dates = [r['occurred_at'][:10] for r in parsed['rows']]
         return {**result, 'preview_id':ident, 'records':len(parsed['rows']),
-                'start':min(dates), 'end':max(dates), 'ignored':parsed['ignored'], 'source':parsed['source']}
+                'start':min(dates), 'end':max(dates), 'ignored':parsed['ignored'], 'source':parsed['source'],
+                'unknown_category_count':sum(row['category']=='待确认' for row in parsed['rows'])}
 
     @router.post('/confirm')
     def confirm(request: Request, selection: Confirm):
@@ -109,5 +110,15 @@ def install_statements(app, service, store):
     def delete(request: Request, batch_id: str):
         current = owner(request)
         return ledger.delete_batch(current.user_id, current.account_id, batch_id)
+
+    @router.delete('')
+    def clear(request: Request):
+        current = owner(request)
+        with service.lock:
+            result = ledger.clear(current.user_id, current.account_id)
+            for key in list(previews):
+                if previews[key]['owner'] == (current.user_id,current.account_id):
+                    del previews[key]
+            return result
 
     app.include_router(router)

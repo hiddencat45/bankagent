@@ -41,10 +41,13 @@ def test_category_confirmation_and_stale_feedback_in_native_window(tmp_path,monk
         invalid=tmp_path/'invalid.csv'
         invalid.write_text('这不是原始账单',encoding='utf-8')
         window.statement_controller.open_files([str(invalid)])
+        assert not window.busy
+        window.send('分析附件')
         wait(lambda:not window.busy)
         assert '文件格式' in window.status.text()
         assert not window.blocked and not window.uncertain and window.input.isEnabled()
         assert window.client.statement_overview()['dataset_version']==0
+        window.statement_controller.clear()
         window.run('statement_imported',lambda:window.client.statement_request('/confirm',{'preview_id':'expired'}))
         wait(lambda:not window.busy)
         assert '预览已失效' in window.status.text()

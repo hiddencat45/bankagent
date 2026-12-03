@@ -70,7 +70,8 @@ def test_four_areas_statement_correction_delete_and_shared_chat(tmp_path,monkeyp
         w.home_nav.click();w.send('查看导入账单')
         wait(lambda:not w.busy and '543.75' in w.conversation.toPlainText())
         thread,transcript=w.thread,w.conversation.toPlainText()
-        details=next(b for b in w.conversation.findChildren(QPushButton) if b.text()=='打开完整账单分析 →')
+        details=w.conversation.findChild(QPushButton,'statementFullAnalysis')
+        assert details is not None
         details.click()
         wait(lambda:not w.busy and w.statement_page.data and w.statement_page.table.rowCount()==5)
         page=w.statement_page

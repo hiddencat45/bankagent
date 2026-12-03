@@ -15,6 +15,7 @@ QPushButton#primary:disabled,QPushButton:disabled {background:#efefe9;color:#a3a
 QLabel#title {color:#283d2d;font-size:27px;font-weight:600;}
 QLabel#sectionTitle {color:#374c3c;font-size:17px;font-weight:600;}
 QLabel#statementMetric {font-size:27px;font-weight:600;color:#35483b;padding:5px 0;}
+QLabel#assistantText,QLabel#streamReply {font-size:15px;color:#2e3a32;}
 QLabel#muted,QLabel#speaker {color:#7c8279;}
 QLabel#welcomeTitle {font-size:38px;font-weight:600;color:#2f4935;padding:18px 0;}
 QLabel#datasetHint {color:#6e7d6f;background:#eef0e8;border-radius:12px;padding:8px 16px;}
@@ -46,4 +47,8 @@ QPushButton#ledgerAccount {background:transparent;border:0;color:#596750;}
 QPushButton#quietAction {background:transparent;color:#6e7b67;}
 QScrollBar::handle:vertical {background:#ccd2c4;border-radius:4px;}
 QScrollArea {background:transparent;border:0;}
+QTabWidget::pane {border:0;background:transparent;}
+QTabBar::tab {background:transparent;color:#788078;padding:8px 14px;border:0;}
+QTabBar::tab:selected {color:#304b39;border-bottom:2px solid #708574;}
+QPushButton#statementFollowup {background:transparent;text-align:left;color:#53634f;padding:8px 0;}
 '''

@@ -121,6 +121,11 @@ class DemoSessionStore:
         with self._lock:
             return [s for s in self._by_token.values() if s.family_id == session.family_id]
 
+    def account_sessions(self, session: Session) -> list[Session]:
+        with self._lock:
+            return [s for s in self._by_token.values()
+                    if (s.user_id,s.account_id) == (session.user_id,session.account_id)]
+
     def invalidate_family(self, session: Session) -> None:
         with self._lock:
             for old in self.family_sessions(session):

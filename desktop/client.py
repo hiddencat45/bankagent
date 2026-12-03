@@ -99,6 +99,31 @@ class QueryClient:
                 headers={'Authorization':'Bearer '+self.token}),timeout=20) as response:
             return json.load(response)
 
+    def statement_clear(self):
+        with self.opener.open(Request(self.url+'/bank/statements', method='DELETE',
+                headers={'Authorization':'Bearer '+self.token}), timeout=20) as response:
+            return json.load(response)
+
+    def conversation_list(self):
+        with self.opener.open(Request(self.url+'/agent/conversations',
+                headers={'Authorization':'Bearer '+self.token}),timeout=20) as response:
+            return json.load(response)['conversations']
+
+    def conversation_restore(self, thread):
+        try:
+            with self.post('/agent/conversations/'+thread+'/restore', {}) as response:
+                return json.load(response)
+        except HTTPError as exc:
+            raise ValueError(json.load(exc).get('message','暂时无法恢复此对话，请重试。')) from None
+
+    def conversation_clear(self):
+        try:
+            with self.opener.open(Request(self.url+'/agent/conversations', method='DELETE',
+                    headers={'Authorization':'Bearer '+self.token}),timeout=20) as response:
+                return json.load(response)
+        except HTTPError as exc:
+            raise ValueError(json.load(exc).get('message','暂时无法清空会话，请重试。')) from None
+
     def travel(self, snapshot=None):
         if snapshot is None:
             request = Request(self.url + '/bank/external/budget-statement', headers={'Authorization': 'Bearer ' + self.token})

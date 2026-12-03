@@ -16,6 +16,7 @@ class Filters(BaseModel):
     categories: list[str] | None = Field(default=None, max_length=15)
     exclude_categories: list[str] = Field(default_factory=list, max_length=15)
     merchant: str | None = Field(default=None, max_length=100)
+    keywords: list[str] | None = Field(default=None, max_length=12)
     city: str | None = Field(default=None, max_length=100)
     amount_gt_minor: int | None = Field(default=None, strict=True, ge=0, le=10**12)
     offset: int = Field(default=0, ge=0, le=20000)
@@ -120,7 +121,8 @@ def analyze(version, rows, filters, today):
             if original and original['occurred_at'] <= row['occurred_at']:
                 item.update(category=original['category'], category_basis='关联原消费：'+original['category_basis'],
                             merchant=original['merchant'], city=original['city'], location_basis=original['location_basis'],
-                            refund_of=original['record_id'])
+                            refund_of=original['record_id'], search_original=' '.join((original['merchant'],
+                            original['description'], original.get('platform_category', ''))))
                 linked_totals[original['record_id']] += item['amount_minor']
                 originals[original['record_id']] = original['amount_minor']
             else:
@@ -138,6 +140,10 @@ def analyze(version, rows, filters, today):
     selected = [r for r in selected if r['category'] not in filters.exclude_categories]
     if filters.merchant:
         selected = [r for r in selected if filters.merchant in r['merchant'] or filters.merchant in r['description']]
+    terms = [term.strip().casefold() for term in (filters.keywords or []) if term.strip()]
+    if terms:
+        selected = [r for r in selected if any(term in ' '.join((r['merchant'], r['description'],
+                    r.get('platform_category', ''), r['category'], r.get('search_original', ''))).casefold() for term in terms)]
     if filters.amount_gt_minor is not None:
         selected = [r for r in selected if r['amount_minor'] > filters.amount_gt_minor]
     unknown_location = 0
@@ -171,6 +177,7 @@ def analyze(version, rows, filters, today):
     details = [public_row(r) for r in selected[filters.offset:filters.offset+filters.limit]]
     categories = [{'category': c, 'amount_minor': n} for c,n in sorted(groups.items(), key=lambda pair:-pair[1])]
     return {'dataset_version': version, 'count': len(selected), 'start': str(start), 'end': str(end),
+            'sources':sorted({r['source'] for r in selected}),
             'currency': 'CNY', 'filters': filters.model_dump(mode='json'), 'expense_minor': expense,
             'linked_refund_minor': refund, 'net_expense_minor': expense-refund,
             'inflow_minor': inflow, 'outflow_minor': outflow, 'cash_change_minor': inflow-outflow,
@@ -200,6 +207,8 @@ def summary(data):
         scope.append('排除类别：'+'、'.join(filters['exclude_categories']))
     if filters.get('merchant'):
         scope.append('商户：'+filters['merchant'])
+    if filters.get('keywords'):
+        scope.append('相关词（任一匹配）：'+'、'.join(filters['keywords']))
     if filters.get('city'):
         scope.append('有地点依据的城市：'+filters['city'])
     if filters.get('amount_gt_minor') is not None:
