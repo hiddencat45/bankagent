@@ -17,8 +17,10 @@ QPushButton#primary:disabled,QPushButton:disabled {background:#efefe9;color:#a3a
 QLabel#title {color:#283d2d;font-size:27px;font-weight:600;}
 QLabel#sectionTitle {color:#374c3c;font-size:17px;font-weight:600;}
 QLabel#statementMetric {font-size:27px;font-weight:600;color:#35483b;padding:5px 0;}
-QLabel#assistantText,QLabel#streamReply {font-size:15px;color:#2e3a32;}
-QLabel#muted,QLabel#speaker {color:#7c8279;}
+QLabel#assistantText,QLabel#streamReply {font-size:16px;color:#2e3a32;}
+QLabel#muted,QLabel#speaker {color:#59675e;font-size:14px;}
+QLabel#statementChartHeading {font-size:18px;font-weight:600;color:#233c32;}
+QWidget#statementComposition {background:#f0f3eb;border-radius:14px;}
 QLabel#welcomeTitle {font-size:38px;font-weight:600;color:#2f4935;padding:18px 0;}
 QLabel#datasetHint {color:#6e7d6f;background:#eef0e8;border-radius:12px;padding:8px 16px;}
 QLabel#status,QLabel#status[state="normal"] {color:#7d857b;background:transparent;padding:0;font-size:12px;}

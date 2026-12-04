@@ -4,11 +4,13 @@ import re
 from copy import deepcopy
 from datetime import timedelta
 from uuid import uuid4
+from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import Request
 from bankagent.api.contracts import ApiError
 from bankagent.banking.bank_types import TrustedContext
 from bankagent.banking.statements import redact
+from bankagent.agent.conversation_titles import fallback_title, summarize_title
 
 
 def public_text(text):
@@ -19,6 +21,8 @@ def public_text(text):
 class ConversationArchive:
     def __init__(self, service, store):
         self.service, self.store = service, store
+        self.titles = ThreadPoolExecutor(max_workers=1, thread_name_prefix='conversation-title')
+        self.pending_titles = {}
 
     def connection(self):
         conn = self.store._connection()
@@ -47,6 +51,11 @@ class ConversationArchive:
                    'statement_filters':filters}
         content['results'] = [deepcopy(result) for result in (state.get('query_results') or [state.get('result') or {}])
             if result.get('operation') in {'STATEMENT_QUERY','STATEMENT_OVERVIEW','STATEMENT_DETAILS','WEALTH_PLAN','WEALTH_TERMS'}]
+        previous = self.read(owner, account, thread) or {}
+        content['title'] = previous.get('title') or fallback_title(state)
+        content['title_turns'] = previous.get('title_turns', 0)
+        content['turn_count'] = previous.get('turn_count', 0) + 1
+        content['title_revision'] = state.get('request_id') or uuid4().hex
         with self.store.lock:
             conn = self.connection()
             try:
@@ -58,6 +67,45 @@ class ConversationArchive:
                         (owner,account,owner,account))
             finally:
                 self.close(conn)
+        turns = content['turn_count']
+        if getattr(self.service, 'title_model', None) and (not content['title_turns'] or turns >= content['title_turns']+3):
+            self.schedule_title(owner, account, thread, content, turns)
+
+    def schedule_title(self, owner, account, thread, content, turns):
+        key = (owner, account, thread)
+        with self.store.lock:
+            running = key in self.pending_titles
+            self.pending_titles[key] = (content, turns)
+            if running:
+                return
+
+        def generate():
+            while True:
+                with self.store.lock:
+                    current_job = self.pending_titles[key]
+                snapshot, count = current_job
+                title = summarize_title(self.service.title_model, snapshot['history'],
+                                        snapshot['response'], snapshot['title'])
+                with self.store.lock:
+                    if self.pending_titles[key] is not current_job:
+                        continue
+                    del self.pending_titles[key]
+                    conn = self.connection()
+                    try:
+                        found = conn.execute('SELECT content FROM conversation_archives WHERE owner=? AND account=? AND thread=?', key).fetchone()
+                        if not found:
+                            return
+                        current = json.loads(found['content'])
+                        if current.get('title_revision') != snapshot['title_revision']:
+                            return
+                        current.update(title=title, title_turns=count)
+                        with conn:
+                            conn.execute('UPDATE conversation_archives SET content=? WHERE owner=? AND account=? AND thread=?',
+                                         (json.dumps(current, ensure_ascii=False), *key))
+                    finally:
+                        self.close(conn)
+                    return
+        self.titles.submit(generate)
 
     def read(self, owner, account, thread=None):
         with self.store.lock:
@@ -92,11 +140,17 @@ class ConversationArchive:
 def install_conversations(app, service, store):
     archive = service.conversation_archive = ConversationArchive(service, store)
 
+    @app.on_event('shutdown')
+    def close_titles():
+        archive.titles.shutdown(wait=True, cancel_futures=True)
+        if getattr(service, 'title_model', None):
+            service.title_model.close()
+
     @app.get('/agent/conversations')
     def listing(request: Request):
         session = service.sessions.resolve(request.headers.get('authorization'))
         return {'conversations':[{'thread_id':row['thread_id'], 'updated':row['updated'],
-                'title':next((h['text'][:30] for h in row['history'] if h['role']=='user'),'对话')}
+                'title':row.get('title') or fallback_title({'query_results':row.get('results',[])})}
                 for row in archive.read(session.user_id, session.account_id)]}
 
     @app.delete('/agent/conversations')

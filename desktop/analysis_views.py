@@ -1,6 +1,6 @@
 """Chart controls shared by chat receipts and dedicated analysis pages."""
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel, QComboBox, QTabWidget, QScrollArea
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from desktop.charts import BarChart, TrendChart, TimelineChart, amount
 from decimal import Decimal
 
@@ -23,12 +23,14 @@ def scroll(widget):
 
 
 class StatementCharts(QTabWidget):
+    selected = Signal(dict)
     def __init__(self):
         super().__init__()
         self.categories = BarChart()
         self.categories.setObjectName('categoryChart')
         category = QWidget()
         box = QVBoxLayout(category)
+        self.category_layout = box
         box.setContentsMargins(0, 4, 0, 0)
         box.addWidget(scroll(self.categories))
         self.category_note = note('蓝色表示本期关联退款超过消费。')
@@ -55,22 +57,30 @@ class StatementCharts(QTabWidget):
 
     def set_data(self, data):
         self.data = data
+        from desktop.statement_visuals import StatementVisuals
+        previous = self.category_layout.takeAt(0).widget()
+        previous.deleteLater()
+        self.visuals = StatementVisuals(data)
+        self.visuals.selected.connect(self.selected.emit)
+        self.category_layout.insertWidget(0, self.visuals)
+        self.categories = self.visuals.categories
         self.category_note.setVisible(any(row['amount_minor'] < 0 for row in data.get('by_category', [])))
-        self.categories.set_rows([{'label': r['category'], 'value': r['amount_minor'],
-                                   'text': '¥ ' + amount(r['amount_minor'])} for r in data.get('by_category', [])])
         self.refresh_trend()
         self.resize_chart()
 
     def resize_chart(self):
-        height = 320 if self.currentIndex() else min(320, max(160, 65+48*len(self.data.get('by_category', []))))
+        height = 320 if self.currentIndex() else (max(330,85+48*len(self.data.get('by_category', [])))
+            +(300 if self.width()<700 else 0))
         self.setFixedHeight(height)
+
+    def resizeEvent(self,event):
+        super().resizeEvent(event)
+        self.resize_chart()
 
     def refresh_trend(self):
         trend = self.data.get('cash_trend') or {}
         self.trend.set_data(trend.get('points', []), self.mode.currentIndex() == 1)
-        self.scope.setText((f"按 {trend['bucket_days']} 天汇总 · 全部匹配记录，不受明细分页影响。\n"
-                            + ('蓝：净流入（非账户余额）' if self.mode.currentIndex() else '绿：流入 · 橙：流出')
-                            + '；无记录的区间按当前已导入数据记为 0。') if trend else '当前没有可用的趋势数据。')
+        self.scope.setText(('净流入' if self.mode.currentIndex() else '绿：流入 · 橙：流出') if trend else '')
 
 
 class ProductComparison(QWidget):

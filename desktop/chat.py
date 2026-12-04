@@ -31,6 +31,7 @@ class ChatView(QScrollArea):
     reply_requested = Signal(str)
     statement_opened = Signal(dict)
     statement_correction_requested = Signal(dict)
+    statement_query_requested = Signal(dict)
     def __init__(self):
         super().__init__()
         self.setWidgetResizable(True)
@@ -64,7 +65,7 @@ class ChatView(QScrollArea):
             QWidget#receiptCard {background:#f7fcf9;border:1px solid #bdd9cb;border-radius:12px;}
             QWidget#errorBubble {background:#fff3ee;border:1px solid #e7c0b5;border-radius:12px;}
             QLabel {background:transparent;border:0;}
-            QLabel#speaker {font-size:11px;color:#708078;}
+            QLabel#speaker {font-size:14px;color:#53634f;}
             QLabel#receiptAmount {font-size:24px;font-weight:600;color:#194f42;}
             QPushButton {background:#f6f8f3;color:#354e3e;border:1px solid #b8c8b9;border-radius:8px;padding:8px 12px;}
             QPushButton:hover {background:#e8f0e5;border-color:#78927c;}
@@ -151,6 +152,9 @@ class ChatView(QScrollArea):
             line.addStretch(1)
         self.stack.insertWidget(self.stack.count() - 1, row)
         self.rows.append((row, bubble))
+        if not getattr(self, 'restoring', False):
+            from desktop.motion import fade_in
+            fade_in(row)
         QTimer.singleShot(0, self.fit_bubbles)
         return body
 
@@ -330,7 +334,6 @@ class ChatView(QScrollArea):
         if receipt['operation'] == 'GET_BALANCE' and receipt['status'] == 'COMPLETED':
             body.addWidget(self.label('账户余额'))
             body.addWidget(self.label('¥ ' + money(receipt['data']['balance_minor']), 'receiptAmount'))
-            body.addWidget(self.label('人民币 · 本次查询结果', 'speaker'))
         else:
             body.addWidget(self.label(summary))
         data = receipt.get('data') or {}
