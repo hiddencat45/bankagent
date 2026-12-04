@@ -1,0 +1,14 @@
+{
+  "products": 65,
+  "documents_by_kind": {
+    "reviewed": 65,
+    "source": 65
+  },
+  "chunks": 9751,
+  "embedding": [
+    "BAAI/bge-small-zh-v1.5",
+    512
+  ],
+  "index": ".wealth-rag/documents.sqlite3",
+  "all_products_have_source_and_reviewed": true
+}

@@ -19,6 +19,8 @@ def original_wealth_catalog(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def isolate_application_environment(monkeypatch):
+    # Ordinary tests must not load/download real RAG models or read the user's index.
+    monkeypatch.setenv('BANKAGENT_RAG_ENABLED', '0')
     for name in tuple(os.environ):
         if name.startswith('BANKAGENT_MODEL_') or name in {
                 'BANKAGENT_DB_PATH', 'BANKAGENT_LOCAL_LOGIN', 'BANKAGENT_DEMO_ALLOW_LAN'}:

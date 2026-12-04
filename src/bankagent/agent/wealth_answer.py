@@ -2,7 +2,8 @@
 import re
 
 from bankagent.banking.wealth import PRODUCT_BY_CODE
-from bankagent.banking.wealth_contracts import contract_for, lookup_terms, retrieve_passages
+from bankagent.banking.wealth_contracts import contract_for, lookup_terms
+from bankagent.banking.wealth_retrieval import retrieve_for_question
 from bankagent.agent.wealth_qa import _model_points
 
 
@@ -23,8 +24,10 @@ def terms_outcome(product, question, reference):
     doc = contract_for(product)
     query = question_for(product, question)
     defaults = ('risk', 'fees', 'holding', 'application', 'cash') if OVERVIEW.search(query) else ('application', 'cash')
-    passages = retrieve_passages(product, query, defaults)
+    passages, retrieval_note = retrieve_for_question(product, query, defaults)
     text = lookup_terms(product, query)
+    if retrieval_note:
+        text += '\n' + retrieval_note
     return reply(reference, text, status='COMPLETED', operation='WEALTH_TERMS', data={
         'product_code': product['code'], 'channel': doc['channel'], 'version': doc['version'],
         'source': doc['source'], 'passages': passages})
@@ -38,7 +41,7 @@ def finish(outcome, question, model):
     product = PRODUCT_BY_CODE[data['product_code']]
     doc = contract_for(product)
     passages = data['passages']
-    facts = {f'C{i}': product['short_name'] + '：' + LABELS[topic] + '：' + p['text']
+    facts = {f'C{i}': product['short_name'] + '：' + LABELS.get(topic, '同版本原文补充') + '：' + p['text']
              for i, (topic, p) in enumerate(passages.items(), 1)}
     # Retain Python's timing conclusion and missing-evidence notice outside the model summary.
     notes = [line for line in data['explanation'].splitlines()[1:]
@@ -48,10 +51,11 @@ def finish(outcome, question, model):
         notes.append('缺少该渠道到个人账户的到账时限，个人实际到账时间待核实；管理人划款不等于个人实际到账。')
     notes = ['申请、确认、管理人划款与个人实际到账是不同阶段。' if line.startswith('申请提交、') else line
              for line in notes]
+    overview = bool(OVERVIEW.search(question_for(product, question))) and len(set(passages) & LABELS.keys()) >= 4
     summary_question = ('解释这些申赎条款的处理顺序和条件，不再复述已给出的可用时间结论。'
-                        if notes and len(passages) < 4 else question_for(product, question))
+                        if any('申请、确认' in note for note in notes) and not overview else question_for(product, question))
     points = _model_points(model, summary_question, product['short_name'], facts,
-                           overview=len(passages) >= 4, lead='\n'.join(notes))
+                           overview=overview, lead='\n'.join(notes))
     if points:
         body = '\n\n'.join(points[:1]) + ('\n\n' + '\n'.join('- ' + p for p in points[1:]) if len(points) > 1 else '')
     else:
@@ -59,7 +63,7 @@ def finish(outcome, question, model):
         details = []
         for i, (topic, passage) in enumerate(passages.items(), 1):
             value = product['fee'] if topic == 'fees' else passage['text']
-            details.append(f'- **{LABELS[topic]}**：{value} [C{i}]')
+            details.append(f'- **{LABELS.get(topic, "原文补充")}**：{value} [C{i}]')
         body = product['short_name'] + '，可核对以下条件。\n\n' + '\n'.join(details)
         body += '\n\n资料摘要 · 根据已核验条款整理。'
     text = '\n\n'.join([*notes, body])
