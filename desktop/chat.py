@@ -75,6 +75,10 @@ class ChatView(QScrollArea):
             QPushButton#confirmStatementCategory {background:#315f45;color:white;border:1px solid #315f45;}
             QPushButton#confirmStatementCategory:hover {background:#244c35;}
             QPushButton#confirmStatementCategory:disabled {background:#f1f2ef;color:#858d84;border-color:#d9ded6;}
+            QPushButton#statementFollowup {background:#edf3ee;border:0;border-radius:13px;color:#345b4c;padding:5px 12px;font-size:13px;}
+            QPushButton#reportLink,QPushButton#statementFullAnalysis {background:transparent;border:0;color:#416b5c;padding:7px;}
+            QPushButton#statementFollowup:hover,QPushButton#reportLink:hover,QPushButton#statementFullAnalysis:hover {background:#dcebe0;}
+            QPushButton#statementFollowup:focus,QPushButton#reportLink:focus,QPushButton#statementFullAnalysis:focus {border:1px solid #50785e;}
             QPushButton#replyDetails {border:0;background:transparent;text-align:left;
                 color:#60786c;padding:4px 0;font-size:12px;}
         ''' + WEALTH_CHAT_STYLE)

@@ -114,9 +114,6 @@ class StatementPage(QWidget):
         self.table.setMinimumHeight(220)
         content.addWidget(self.table,4)
         layout.addLayout(content,1)
-        self.note = label('','muted')
-        self.note.hide()
-        layout.addWidget(self.note)
         actions = QHBoxLayout()
         self.correct = QPushButton('纠正所选分类')
         self.correct.clicked.connect(self.correct_selected)
@@ -125,6 +122,7 @@ class StatementPage(QWidget):
         self.next = QPushButton('下一页')
         self.next.clicked.connect(lambda:self.turn(1))
         self.pagination = label('尚无记录','muted')
+        self.note = self.pagination
         actions.addWidget(self.correct)
         actions.addStretch()
         for w in (self.pagination,self.previous,self.next):
@@ -203,8 +201,8 @@ class StatementPage(QWidget):
                 item.setToolTip(value)
                 self.table.setItem(i,j,item)
         self.pagination.setText(f"{self.offset+1 if rows else 0}—{self.offset+len(rows)} / {data.get('count',0)} 条")
-        self.note.setText(f"{data['unlinked_refund_count']} 笔退款待核实。" if data.get('unlinked_refund_count') else '')
-        self.note.setVisible(bool(self.note.text()))
+        if data.get('unlinked_refund_count'):
+            self.pagination.setText(self.pagination.text() + f" · {data['unlinked_refund_count']} 笔退款待核实")
         self.batches.clear()
         for batch in info.get('imports',[]):
             source = {'wechat':'微信','alipay':'支付宝','standard':'标准账单'}[batch['source']]

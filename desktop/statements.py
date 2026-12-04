@@ -89,7 +89,7 @@ def render(chat, receipt, body=None):
         if data.get('unknown_location_count'):
             body.addWidget(chat.label(f"另有 {data['unknown_location_count']} 条缺少地点依据，未归入这个城市。"))
         if data.get('unlinked_refund_count'):
-            body.addWidget(chat.label(f"{data['unlinked_refund_count']} 条退款尚未关联原消费，未从消费分类中扣减。"))
+            basis.setText(basis.text() + f"\n{data['unlinked_refund_count']} 笔退款待关联，暂未抵扣消费。")
     elif 'net_expense_minor' in data:
         body.addWidget(chat.label('当前范围没有匹配的记录，可以调整时间或筛选条件。'))
     actions = QHBoxLayout()
@@ -116,7 +116,8 @@ def render(chat, receipt, body=None):
         table.setFixedHeight(min(280,45+table.verticalHeader().defaultSectionSize()*len(rows)))
         expanded = view == 'details' or data.get('expand_details', False)
         table.setVisible(expanded)
-        button = QPushButton(f'明细与依据（{len(rows)}）')
+        coverage = f"{len(rows)} / {data['count']}" if data.get('has_more') else str(len(rows))
+        button = QPushButton(f'明细与依据 · {coverage}')
         button.setObjectName('quietAction')
         button.setCheckable(True)
         button.setChecked(expanded)
@@ -124,27 +125,31 @@ def render(chat, receipt, body=None):
         button.toggled.connect(chat.fit_bubbles)
         actions.addWidget(button)
         body.addWidget(table)
-        if data.get('has_more'):
-            body.addWidget(chat.label(f"此处展示 {len(rows)} / {data['count']} 笔，汇总包含全部匹配记录。",'speaker'))
+        button.setToolTip('展开本页交易，汇总金额涵盖全部匹配记录')
+    evidence.setObjectName('reportLink')
     actions.addWidget(evidence)
+    actions.addStretch()
     body.addWidget(basis)
     if 'filters' in data:
         detail = QPushButton('查看完整分析 ↗')
         detail.setObjectName('statementFullAnalysis')
-        detail.setStyleSheet('background:transparent;color:#6e7b67;')
+        detail.setAccessibleName('查看完整账单分析')
         detail.clicked.connect(lambda:chat.statement_opened.emit(data['filters']))
         actions.addWidget(detail)
         followups = []
         if any(row['category'] == '待确认' for row in data.get('by_category', [])):
-            followups.append('看看这个范围里待确认分类的记录，先解释依据')
+            followups.append(('核对待分类交易', '看看这个范围里待确认分类的记录，先解释依据'))
         known = next((row['category'] for row in data.get('by_category', [])
                       if row['category'] != '待确认' and row['amount_minor'] > 0), None)
         if known and view == 'categories':
-            followups.append(f'只看刚才范围里的{known}明细')
+            followups.append((f'{known}明细', f'只看刚才范围里的{known}明细'))
         if data.get('has_more'):
-            followups.append('继续看刚才查询的下一页明细')
-        for prompt in followups[:2]:
-            button = QPushButton(prompt)
+            followups.append(('下一页明细', '继续看刚才查询的下一页明细'))
+        suggestions = QHBoxLayout()
+        suggestions.setSpacing(10)
+        for caption, prompt in followups[:2]:
+            button = QPushButton(caption + '  ↗')
+            button.setToolTip(prompt)
             button.setObjectName('statementFollowup')
             # Bind the source card's scope, even if another query has since run.
             scope = {**data['filters'], 'start':data['start'], 'end':data['end']}
@@ -164,8 +169,10 @@ def render(chat, receipt, body=None):
                 conditions.append(f"从第{scope['offset']+1}条开始，每页{scope.get('limit',30)}条")
             question = '请重新查询导入账单，替换当前筛选为：'+'；'.join(conditions)+'。'+prompt
             button.clicked.connect(lambda checked=False, value=question: chat.reply_requested.emit(value))
-            body.addWidget(button)
-    actions.addStretch()
+            suggestions.addWidget(button)
+        if followups:
+            suggestions.addStretch()
+            body.addLayout(suggestions)
     return body
 
 
