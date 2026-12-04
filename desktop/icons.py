@@ -11,6 +11,17 @@ def icon(kind, size=24, color='#42755b'):
     if kind == 'avatar':
         painter.setPen(Qt.PenStyle.NoPen); painter.setBrush(QColor('#cee4da')); painter.drawEllipse(1,1,22,22)
         painter.setBrush(QColor('#0c4936')); painter.drawEllipse(8,4,8,8); painter.drawRoundedRect(5,13,14,9,5,5)
+    elif kind == 'passbook':
+        # Two facing ledger pages share a folded spine.
+        for side in (-1, 1):
+            page = QPainterPath()
+            page.moveTo(12, 7)
+            page.quadTo(9 if side == -1 else 15, 4, 12 + side * 9, 4)
+            page.lineTo(12 + side * 9, 17)
+            page.quadTo(12 + side * 3, 17, 12, 20)
+            page.closeSubpath()
+            painter.drawPath(page)
+        painter.drawLine(15, 10, 18, 9)
     elif kind == 'compose':
         painter.drawLine(12, 5, 12, 19)
         painter.drawLine(5, 12, 19, 12)

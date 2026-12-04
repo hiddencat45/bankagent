@@ -67,14 +67,17 @@ class PreviewWindow(BankWindow):
         nav.setContentsMargins(18, 26, 18, 20)
         nav.setSpacing(12)
         brand_row=QHBoxLayout(); brand_row.setSpacing(10)
-        brand_mark=text('┃','brand')
+        brand_mark = QLabel()
+        brand_icon = icon('passbook', size=32, color='#31584c')
+        brand_mark.setPixmap(brand_icon.pixmap(32, 32))
+        self.setWindowIcon(brand_icon)
         brand_row.addWidget(brand_mark)
         brand_copy=QVBoxLayout(); brand_copy.setSpacing(0)
         brand_copy.addWidget(text('来财','brand'))
         brand_row.addLayout(brand_copy); brand_row.addStretch(); nav.addLayout(brand_row)
         nav.addSpacing(12)
         self.new.setObjectName('railCompose')
-        self.new.setIcon(icon('compose', color='#ffffff'))
+        self.new.setIcon(icon('compose', color='#385a4b'))
         nav.addWidget(self.new)
         self.new.clicked.connect(lambda: self.toggle_assistant(True))
         nav.addSpacing(6)
@@ -405,9 +408,10 @@ class PreviewWindow(BankWindow):
 
     def set_statement_overview(self, data):
         self.latest_statement_version = data['dataset_version']
-        self.assistant_box.dataset_hint.hide()
-        self.assistant_box.dataset_hint.setText(f"当前账单 · {data['count']} 条 · 版本 {data['dataset_version']}"
+        self.assistant_box.dataset_hint.setProperty('hasRecords', bool(data['count']))
+        self.assistant_box.dataset_hint.setText(f"打开我的账单 · {data['count']} 笔 →"
                                                if data['count'] else '还没有导入账单')
+        self.assistant_box.sync()
         self.conversation.mark_statement_version(data['dataset_version'])
 
     def open_statements(self, filters=None):
@@ -1080,6 +1084,8 @@ class PreviewWindow(BankWindow):
             self.statement_controller.clear()
             self.assistant_box.progress.reset()
             self.statement_page.clear()
+            self.assistant_box.dataset_hint.setProperty('hasRecords', False)
+            self.assistant_box.dataset_hint.hide()
             self.assistant_box.dataset_hint.setText('尚未读取当前账单')
             self.wealth_page.clear()
             self.bills_page.clear()

@@ -1,16 +1,16 @@
 """Warm, restrained desktop palette for the four-area assistant workspace."""
 STYLE = '''
 QWidget {color:#29332e;background:#faf9f5;font-size:14px;}
-QWidget#rail {background:#f1f1eb;border-right:1px solid #e6e6df;}
-QPushButton#railCompose {background:#214f41;color:white;border:0;text-align:left;padding:11px 15px;font-weight:600;border-radius:9px;}
-QPushButton#railCompose:hover {background:#306a55;}
+QWidget#rail {background:#f4f3ed;border-right:1px solid #dfdfd5;}
+QPushButton#railCompose {background:#e2e9e2;color:#294938;border:0;text-align:left;padding:11px 15px;font-weight:600;border-radius:9px;}
+QPushButton#railCompose:hover {background:#d4e1d6;}
 QPushButton#railCompose:disabled {background:#d4ded7;color:#68776d;}
 QWidget#rail QLabel {color:#293d31;}
 QWidget#rail QLabel#muted,QWidget#rail QLabel#railFooter {color:#788078;}
 QWidget#rail QPushButton#navigation {background:transparent;color:#48544c;padding:15px 12px;border:0;border-radius:10px;}
 QWidget#rail QPushButton#navigation:hover {background:#e9ece4;}
 QWidget#rail QPushButton#navigation:checked {background:#e2e7dd;color:#304b39;border:0;font-weight:600;}
-QPushButton {background:#f6f8f3;color:#3b4940;border:1px solid #bac8b8;border-radius:8px;padding:10px 14px;}
+QPushButton {background:#fffefa;color:#343f38;border:1px solid #d7dad2;border-radius:5px;padding:10px 14px;}
 QPushButton:hover {background:#e6eade;}
 QPushButton:pressed,QPushButton:checked {background:#dbe7d7;border-color:#69856c;}
 QPushButton:focus {border:2px solid #69856c;}
@@ -24,7 +24,7 @@ QLabel#assistantText,QLabel#streamReply {font-size:16px;color:#2e3a32;}
 QLabel#muted,QLabel#speaker {color:#59675e;font-size:14px;}
 QLabel#statementChartHeading {font-size:18px;font-weight:600;color:#233c32;}
 QWidget#statementComposition {background:#f0f3eb;border-radius:14px;}
-QLabel#welcomeTitle {font-size:38px;font-weight:600;color:#2f4935;padding:18px 0;}
+QLabel#welcomeTitle {font-size:30px;font-weight:600;color:#2f4935;padding:18px 0;}
 QLabel#datasetHint {color:#6e7d6f;background:#eef0e8;border-radius:12px;padding:8px 16px;}
 QLabel#status,QLabel#status[state="normal"] {color:#7d857b;background:transparent;padding:0;font-size:12px;}
 QLabel#status[state="error"] {color:#9a4f37;background:#f7eee5;}
