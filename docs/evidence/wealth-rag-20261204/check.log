@@ -1,0 +1,226 @@
+........................................................................ [  5%]
+........................................................................ [ 11%]
+........................................................................ [ 17%]
+........................................................................ [ 23%]
+........................................................................ [ 29%]
+........................................................................ [ 34%]
+........................................................................ [ 40%]
+........................................................................ [ 46%]
+........................................................................ [ 52%]
+........................................................................ [ 58%]
+........................................................................ [ 63%]
+........................................................................ [ 69%]
+........................................................................ [ 75%]
+........................................................................ [ 81%]
+........................................................................ [ 87%]
+........................................................................ [ 92%]
+........................................................................ [ 98%]
+.................                                                        [100%]
+============================== warnings summary ===============================
+tests/test_agent_streaming.py: 3 warnings
+tests/test_agent_streaming_desktop.py: 2 warnings
+tests/test_api_http.py: 21 warnings
+tests/test_api_transfer_retry.py: 17 warnings
+tests/test_assistant_completion.py: 8 warnings
+tests/test_assistant_completion_desktop.py: 1 warning
+tests/test_bank_forms.py: 16 warnings
+tests/test_batch_transfer.py: 19 warnings
+tests/test_card_funding.py: 3 warnings
+tests/test_card_number_transfer.py: 4 warnings
+tests/test_card_payment_form.py: 2 warnings
+tests/test_card_scenario.py: 12 warnings
+tests/test_clarification.py: 26 warnings
+tests/test_conversation_memory.py: 4 warnings
+tests/test_conversation_persistence.py: 9 warnings
+tests/test_course_reserve.py: 1 warning
+tests/test_course_trip.py: 2 warnings
+tests/test_customer_mfa.py: 8 warnings
+tests/test_customer_onboarding.py: 7 warnings
+tests/test_demo_customers.py: 15 warnings
+tests/test_demo_verification.py: 6 warnings
+tests/test_desktop_batch.py: 2 warnings
+tests/test_desktop_task_loop.py: 1 warning
+tests/test_external_data.py: 2 warnings
+tests/test_frozen_transfer.py: 3 warnings
+tests/test_funds_chain.py: 3 warnings
+tests/test_ledger_page.py: 1 warning
+tests/test_lifecycle_api.py: 4 warnings
+tests/test_local_login.py: 2 warnings
+tests/test_model_boundary.py: 57 warnings
+tests/test_model_provider.py: 4 warnings
+tests/test_personal_statements.py: 13 warnings
+tests/test_phrasing.py: 1 warning
+tests/test_query_loop.py: 20 warnings
+tests/test_readable_conversation.py: 3 warnings
+tests/test_review_fixes.py: 11 warnings
+tests/test_scenario_confirmation.py: 11 warnings
+tests/test_statement_clear.py: 2 warnings
+tests/test_statement_experience.py: 4 warnings
+tests/test_statement_history.py: 1 warning
+tests/test_statement_presentation.py: 2 warnings
+tests/test_statement_reply.py: 3 warnings
+tests/test_streaming_chat.py: 3 warnings
+tests/test_subscription_scenario.py: 9 warnings
+tests/test_task_loop.py: 16 warnings
+tests/test_wealth.py: 4 warnings
+tests/test_wealth_answer.py: 3 warnings
+tests/test_wealth_catalog_additions.py: 1 warning
+tests/test_wealth_document_rag.py: 2 warnings
+tests/test_wealth_interview.py: 3 warnings
+tests/test_wealth_plans.py: 14 warnings
+tests/test_wealth_preferences.py: 5 warnings
+tests/test_wealth_purchase_time.py: 3 warnings
+tests/test_wealth_qa.py: 2 warnings
+tests/test_wealth_redemption_days.py: 3 warnings
+tests/test_wealth_redemption_exceptions.py: 2 warnings
+tests/test_wealth_redemption_slots.py: 3 warnings
+tests/test_wealth_redemption_time.py: 4 warnings
+tests/test_wealth_request.py: 16 warnings
+tests/test_wealth_tools.py: 7 warnings
+tests/test_workbench_entry.py: 2 warnings
+  C:\Users\SWF\Documents\CODEX\agent-workspace\youdu-wealth-rag\src\bankagent\api\conversations.py:144: DeprecationWarning:
+          on_event is deprecated, use lifespan event handlers instead.
+
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+
+    @app.on_event('shutdown')
+
+tests/test_agent_streaming.py: 3 warnings
+tests/test_agent_streaming_desktop.py: 2 warnings
+tests/test_api_http.py: 21 warnings
+tests/test_api_transfer_retry.py: 17 warnings
+tests/test_assistant_completion.py: 8 warnings
+tests/test_assistant_completion_desktop.py: 1 warning
+tests/test_bank_forms.py: 16 warnings
+tests/test_batch_transfer.py: 19 warnings
+tests/test_card_funding.py: 3 warnings
+tests/test_card_number_transfer.py: 4 warnings
+tests/test_card_payment_form.py: 2 warnings
+tests/test_card_scenario.py: 12 warnings
+tests/test_clarification.py: 26 warnings
+tests/test_conversation_memory.py: 4 warnings
+tests/test_conversation_persistence.py: 9 warnings
+tests/test_course_reserve.py: 1 warning
+tests/test_course_trip.py: 2 warnings
+tests/test_customer_mfa.py: 8 warnings
+tests/test_customer_onboarding.py: 7 warnings
+tests/test_demo_customers.py: 15 warnings
+tests/test_demo_verification.py: 6 warnings
+tests/test_desktop_batch.py: 2 warnings
+tests/test_desktop_task_loop.py: 1 warning
+tests/test_external_data.py: 2 warnings
+tests/test_frozen_transfer.py: 3 warnings
+tests/test_funds_chain.py: 3 warnings
+tests/test_ledger_page.py: 1 warning
+tests/test_lifecycle_api.py: 4 warnings
+tests/test_local_login.py: 2 warnings
+tests/test_model_boundary.py: 57 warnings
+tests/test_model_provider.py: 4 warnings
+tests/test_personal_statements.py: 13 warnings
+tests/test_phrasing.py: 1 warning
+tests/test_query_loop.py: 20 warnings
+tests/test_readable_conversation.py: 3 warnings
+tests/test_review_fixes.py: 11 warnings
+tests/test_scenario_confirmation.py: 11 warnings
+tests/test_statement_clear.py: 2 warnings
+tests/test_statement_experience.py: 4 warnings
+tests/test_statement_history.py: 1 warning
+tests/test_statement_presentation.py: 2 warnings
+tests/test_statement_reply.py: 3 warnings
+tests/test_streaming_chat.py: 3 warnings
+tests/test_subscription_scenario.py: 9 warnings
+tests/test_task_loop.py: 16 warnings
+tests/test_wealth.py: 4 warnings
+tests/test_wealth_answer.py: 3 warnings
+tests/test_wealth_catalog_additions.py: 1 warning
+tests/test_wealth_document_rag.py: 2 warnings
+tests/test_wealth_interview.py: 3 warnings
+tests/test_wealth_plans.py: 14 warnings
+tests/test_wealth_preferences.py: 5 warnings
+tests/test_wealth_purchase_time.py: 3 warnings
+tests/test_wealth_qa.py: 2 warnings
+tests/test_wealth_redemption_days.py: 3 warnings
+tests/test_wealth_redemption_exceptions.py: 2 warnings
+tests/test_wealth_redemption_slots.py: 3 warnings
+tests/test_wealth_redemption_time.py: 4 warnings
+tests/test_wealth_request.py: 16 warnings
+tests/test_wealth_tools.py: 7 warnings
+tests/test_workbench_entry.py: 2 warnings
+  C:\Users\SWF\Documents\CODEX\agent-workspace\youdu-assistant-m1\.venv\Lib\site-packages\fastapi\applications.py:4723: DeprecationWarning:
+          on_event is deprecated, use lifespan event handlers instead.
+
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1241 passed, 876 warnings in 397.53s (0:06:37)
+✔ 分字节的中文、CRLF、注释心跳、多行 data 能完整读取 (9.8551ms)
+✔ done 保留 AWAITING_CONFIRMATION，不会转换成成功 (1.9852ms)
+✔ done 保留 AWAITING_AUTHENTICATION，不会转换成成功 (1.6528ms)
+✔ done 保留 NEEDS_CLARIFICATION，不会转换成成功 (2.3747ms)
+✔ done 保留 REJECTED，不会转换成成功 (1.2575ms)
+✔ done 保留 FAILED，不会转换成成功 (1.0343ms)
+✔ 拒绝没有首个 status (1.4166ms)
+✔ 拒绝串入其他请求 (1.3302ms)
+✔ 拒绝串入其他会话 (2.0767ms)
+✔ 拒绝中途切换模型模式 (0.9332ms)
+✔ 拒绝未知事件 (0.7348ms)
+✔ 拒绝未知终态 (0.7633ms)
+✔ 拒绝PROCESSING 不是结束状态 (0.9343ms)
+✔ 拒绝done 后还有业务事件 (1.5744ms)
+✔ 拒绝非法 JSON (2.2207ms)
+✔ 断流或缺少完整 done 不会被当作完成 (1.4588ms)
+✔ 超大或非法 UTF-8 帧不会交给页面 (7.6565ms)
+✔ POST 带会话认证但请求体不包含可信身份；不自动重试 (22.8409ms)
+✔ 双击只发一次；恢复请求只回传挑战和决定 (0.9319ms)
+✔ 伪造可信字段、消息与恢复混用不会发出请求 (0.2904ms)
+✔ HTTP 拒绝保留错误码，不显示服务端原文或重发 (2.4628ms)
+✔ 错误内容类型、其他会话响应、取消均不重发 (1.1581ms)
+✔ 卡片确认明确限定操作目标，不允许前端改写或继承实体ID (1.5941ms)
+✔ 卡片结果支持空列表，拒绝重复ID、非法状态和矛盾回执 (1.4213ms)
+✔ 冻结确认沿用挑战与决定，回执和重新查询的当前状态分别展示 (45.0405ms)
+✔ 卡片查询接受待激活状态，但不能把解冻当作激活 (2.9997ms)
+✔ 金额展示全程按整数分，无浮点换算 (0.3817ms)
+✔ 确认卡仅接受完整服务端业务字段 (0.4925ms)
+✔ 确认按钮需同时匹配卡片、interrupt 和等待状态 (0.2702ms)
+✔ 疑似重复证据必须指向本期至少两笔不同交易 (0.7668ms)
+✔ 分类总额不一致、浮点金额和超限账单不展示 (0.4851ms)
+✔ 失败与拒绝保持原状态，不伪造成功；未知意图允许未分配操作名 (0.2448ms)
+✔ 成功转账必须包含真实结果所需字段和有效整数金额 (0.2275ms)
+✔ 连续筛选条件保留整数分与明确清空值，非法条件不展示 (0.8694ms)
+✔ 断流后重试遇 RUN_BUSY 仍保留同挑战/同决定，恢复后可继续重试 (34.9345ms)
+✔ 确认重试的瞬时 HTTP 失败不丢失未决状态，也不自动重发 (5.8735ms)
+✔ 明确 CHALLENGE_INVALID 后清除旧卡和未决标记，允许重新描述请求 (4.9426ms)
+✔ 明确 CHALLENGE_STATE_MISMATCH 后清除旧卡和未决标记，允许重新描述请求 (4.5335ms)
+✔ 明确 CONVERSATION_NOT_FOUND 后清除旧卡和未决标记，允许重新描述请求 (4.2425ms)
+✔ 接受合法 offline 会话并显示服务端模式 (4.135ms)
+✔ 接受合法 model 会话并显示服务端模式 (3.0213ms)
+✔ 未知模式会话继续拒绝，不发送业务请求 (2.791ms)
+✔ 澄清提示允许按服务器问题补充，后续仍沿用同 thread (4.6628ms)
+✔ 未决批准只能以相同决定重试，旧卡按钮不能作用于新卡 (6.7327ms)
+✔ 重置响应丢失后收到401可清理旧确认，手动重连并查询真实余额 (4.5204ms)
+✔ 账单证据卡按后端条件展示类别与严格金额阈值 (3.1553ms)
+ℹ tests 46
+ℹ suites 0
+ℹ pass 46
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 350.864
+  agent_graph.py:12  | 恢复令牌 | ``auth_token == "demo-otp-ok"`` | 不存在这个概念 |
+  model_providers.py:53  ENV_API_KEY = "BANKAGENT_MODEL_API_KEY"
+  test_agent_streaming.py:33  model = OpenAICompatibleModel(ProviderConfig(api_key='test-only-placeholder'), transport=httpx.MockTransport(respond))
+  test_agent_streaming.py:48  model = OpenAICompatibleModel(ProviderConfig(api_key='test-only-placeholder'),
+  test_agent_streaming.py:71  model = OpenAICompatibleModel(ProviderConfig(api_key='test-only-placeholder'),
+  test_agent_streaming.py:85  model = OpenAICompatibleModel(ProviderConfig(api_key='test-only-placeholder'),
+  test_agent_streaming.py:206  model = OpenAICompatibleModel(ProviderConfig(api_key='test-only-placeholder'),transport=httpx.MockTransport(respond))
+  test_agent_streaming.py:227  model=OpenAICompatibleModel(ProviderConfig(api_key='test-only-placeholder'),
+  test_card_payment_form.py:16  model = OpenAICompatibleModel(ProviderConfig(api_key='test-only-placeholder'),
+  test_model_provider.py:35  API_KEY = "sk-secret-test-do-not-leak"
+  test_query_loop.py:75  model = OpenAICompatibleModel(ProviderConfig(api_key='test-only-placeholder'),
+  test_streaming_chat.py:41  provider = OpenAICompatibleModel(ProviderConfig(api_key='test-only-placeholder'),
+No broken requirements found.
