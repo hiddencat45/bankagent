@@ -12,7 +12,7 @@ class MessageInput(QPlainTextEdit):
     def __init__(self):
         super().__init__()
         self.setAccessibleName('业务请求')
-        self.setPlaceholderText('问一笔消费、一项费用，或拖入账单…')
+        self.setPlaceholderText('说说你想了解什么，也可以附上文件一起问…')
         self.setFixedHeight(92)
         self.composing = False
 
@@ -74,13 +74,13 @@ class AssistantSpace(QFrame):
         self.column = QVBoxLayout(self.center); self.column.setContentsMargins(0, 0, 0, 0); self.column.setSpacing(14)
         self.top_space = QWidget(); self.column.addWidget(self.top_space, 1)
         self.welcome = QWidget(); welcome = QVBoxLayout(self.welcome)
-        title = QLabel('我的财务'); title.setObjectName('welcomeTitle'); title.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        title = QLabel('今天想了解什么？'); title.setObjectName('welcomeTitle'); title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         welcome.addWidget(title); self.column.addWidget(self.welcome)
-        self.dataset_hint = QPushButton('还没有导入账单')
+        self.dataset_hint = QLabel('还没有导入账单')
         self.dataset_hint.setObjectName('datasetHint')
-        self.dataset_hint.clicked.connect(lambda: owner.open_statements())
+        self.dataset_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.dataset_hint.hide()
-        welcome.addWidget(self.dataset_hint,0,Qt.AlignmentFlag.AlignLeft)
+        welcome.addWidget(self.dataset_hint,0,Qt.AlignmentFlag.AlignHCenter)
         self.column.addWidget(owner.conversation, 1)
         from desktop.agent_progress import AgentProgress
         self.progress = AgentProgress()
@@ -90,7 +90,7 @@ class AssistantSpace(QFrame):
         self.confirm_scroll = QScrollArea(); self.confirm_scroll.setWidgetResizable(True)
         self.confirm_scroll.setMaximumHeight(270); self.confirm_scroll.setMinimumHeight(240)
         self.column.addWidget(self.confirm_scroll)
-        self.shortcuts = QWidget(); shortcuts = QHBoxLayout(self.shortcuts)
+        self.shortcuts = QWidget(); shortcuts = QHBoxLayout(self.shortcuts); shortcuts.addStretch()
         self.shortcut_buttons = []
         for kind, label, prompt in [('ledger', '分析我的账单', '查看导入账单'),
                               ('overview', '最近钱花在哪', '最近钱花在哪里了'),
@@ -99,10 +99,8 @@ class AssistantSpace(QFrame):
             button.setIcon(icon(kind))
             button.clicked.connect(lambda checked=False, value=prompt: self.prefill(value))
             shortcuts.addWidget(button); self.shortcut_buttons.append(button)
-        shortcuts.addStretch()
+        shortcuts.addStretch(); self.column.addWidget(self.shortcuts)
         composer = QFrame(); composer.setObjectName('composer'); compose = QVBoxLayout(composer)
-        compose.setContentsMargins(12, 8, 12, 8)
-        compose.setSpacing(2)
         self.attachment_row = QWidget()
         self.attachment_layout = QHBoxLayout(self.attachment_row)
         self.attachment_layout.setContentsMargins(8, 4, 8, 0)
@@ -134,7 +132,6 @@ class AssistantSpace(QFrame):
         self.diagnostics.hide()
         footer.addWidget(self.context); footer.addStretch(); footer.addWidget(self.diagnostics); footer.addWidget(owner.submit); compose.addLayout(footer)
         self.column.addWidget(composer)
-        self.column.addWidget(self.shortcuts)
         self.feedback = QLabel(); self.feedback.setObjectName('muted'); self.feedback.setWordWrap(True)
         self.column.addWidget(self.feedback)
         self.bottom_space = QWidget(); self.column.addWidget(self.bottom_space, 1)
@@ -162,7 +159,7 @@ class AssistantSpace(QFrame):
         owner.input.setFixedHeight(48 if owner.pending else 58 if active else 92)
         mode = '在线 Agent' if owner.mode == '真实模型' else '离线演示 · 有限规则' if owner.mode == '离线规则' else owner.mode
         self.context.setText('离线演示' if owner.mode == '离线规则' else '')
-        self.dataset_hint.setVisible(not active and bool(self.dataset_hint.property('hasRecords')))
+        self.dataset_hint.hide()
         self.feedback.setText(('' if self.progress.isVisible() else '正在处理，请稍候…') if owner.busy else
                               '结果待核对，请使用原操作的核对按钮。' if owner.uncertain else
                               '' if owner.pending else

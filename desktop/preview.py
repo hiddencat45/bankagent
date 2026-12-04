@@ -70,7 +70,6 @@ class PreviewWindow(BankWindow):
         brand_mark = QLabel()
         brand_icon = icon('passbook', size=32, color='#31584c')
         brand_mark.setPixmap(brand_icon.pixmap(32, 32))
-        self.setWindowIcon(brand_icon)
         brand_row.addWidget(brand_mark)
         brand_copy=QVBoxLayout(); brand_copy.setSpacing(0)
         brand_copy.addWidget(text('来财','brand'))
@@ -408,10 +407,9 @@ class PreviewWindow(BankWindow):
 
     def set_statement_overview(self, data):
         self.latest_statement_version = data['dataset_version']
-        self.assistant_box.dataset_hint.setProperty('hasRecords', bool(data['count']))
-        self.assistant_box.dataset_hint.setText(f"打开我的账单 · {data['count']} 笔 →"
+        self.assistant_box.dataset_hint.hide()
+        self.assistant_box.dataset_hint.setText(f"当前账单 · {data['count']} 条 · 版本 {data['dataset_version']}"
                                                if data['count'] else '还没有导入账单')
-        self.assistant_box.sync()
         self.conversation.mark_statement_version(data['dataset_version'])
 
     def open_statements(self, filters=None):
@@ -1084,8 +1082,6 @@ class PreviewWindow(BankWindow):
             self.statement_controller.clear()
             self.assistant_box.progress.reset()
             self.statement_page.clear()
-            self.assistant_box.dataset_hint.setProperty('hasRecords', False)
-            self.assistant_box.dataset_hint.hide()
             self.assistant_box.dataset_hint.setText('尚未读取当前账单')
             self.wealth_page.clear()
             self.bills_page.clear()

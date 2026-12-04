@@ -99,7 +99,7 @@ class ConsumptionSeries(Plot):
 class StatementVisuals(QWidget):
     selected = Signal(dict)
 
-    def __init__(self, data, *, conversation=False):
+    def __init__(self, data):
         super().__init__()
         self.data=deepcopy(data)
         self.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Preferred)
@@ -136,18 +136,7 @@ class StatementVisuals(QWidget):
         trend.addWidget(self.series);trend.addStretch()
         self.daily.clicked.connect(lambda:self.mode(False));self.cumulative.clicked.connect(lambda:self.mode(True))
         self.series.selected.connect(lambda point:self.select(start=point['start'],end=point['end']))
-        self.columns.addWidget(left,1)
-        self.columns.addWidget(right,1)
-        self.conversation = conversation
-        if conversation:
-            right.hide()
-            toggle = QPushButton('查看消费趋势')
-            toggle.setObjectName('reportLink')
-            toggle.setCheckable(True)
-            toggle.toggled.connect(right.setVisible)
-            toggle.toggled.connect(lambda shown: toggle.setText('收起趋势' if shown else '查看消费趋势'))
-            box.insertWidget(box.indexOf(self.categories) + 1, toggle, 0, Qt.AlignmentFlag.AlignLeft)
-            self.trend_toggle = toggle
+        self.columns.addWidget(left,1);self.columns.addWidget(right,1)
 
     def mode(self, cumulative):
         self.daily.setChecked(not cumulative);self.cumulative.setChecked(cumulative)
@@ -159,7 +148,7 @@ class StatementVisuals(QWidget):
         self.selected.emit(filters)
 
     def resizeEvent(self,event):
-        self.columns.setDirection(QBoxLayout.Direction.LeftToRight if self.width()>=700 and not self.conversation else QBoxLayout.Direction.TopToBottom)
+        self.columns.setDirection(QBoxLayout.Direction.LeftToRight if self.width()>=700 else QBoxLayout.Direction.TopToBottom)
         for index,button in enumerate(self.category_buttons):
             button.setGeometry(0,6+index*48,self.categories.width(),44)
         super().resizeEvent(event)

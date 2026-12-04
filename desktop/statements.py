@@ -48,7 +48,7 @@ def render(chat, receipt, body=None):
     else:
         source = ' / '.join({'wechat':'微信','alipay':'支付宝','standard':'标准账单'}.get(value,value)
                             for value in data.get('sources',[])) or '导入账单'
-        body.addWidget(chat.label(f"{data['start']} — {data['end']}   ·   {data['count']} 笔", 'speaker'))
+        body.addWidget(chat.label(f"{source} · {data['start']} 至 {data['end']} · 匹配 {data['count']} 笔", 'speaker'))
     body.parentWidget().setProperty('statementVersion', data['dataset_version'])
     basis = chat.label(summary(data), 'speaker')
     basis.hide()
@@ -73,13 +73,12 @@ def render(chat, receipt, body=None):
     if 'net_expense_minor' in data and data['count']:
         answered = has_reply and any(metric_is_present(data,label.accessibleDescription())
             for label in body.parentWidget().findChildren(QLabel) if label.accessibleDescription())
-        if view in {'categories', 'summary'} and not answered:
+        if view == 'categories' or (view == 'summary' and not answered):
             metric = data.get('metric','net_expense_minor') if view == 'summary' else 'net_expense_minor'
             body.addWidget(chat.label(f"{METRIC_LABELS[metric]}  ¥ {money(data[metric])}", 'statementMetric'))
         if view == 'categories' and data.get('by_category'):
             from desktop.statement_visuals import StatementVisuals
-            charts = StatementVisuals(data, conversation=True)
-            charts.trend_toggle.toggled.connect(chat.fit_bubbles)
+            charts = StatementVisuals(data)
             charts.selected.connect(chat.statement_query_requested.emit)
             body.addWidget(charts)
         elif view == 'trend' and data.get('cash_trend'):
