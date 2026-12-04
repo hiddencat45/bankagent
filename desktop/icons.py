@@ -1,9 +1,12 @@
 """Small native line icons, independent of installed symbol fonts."""
+from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon, QPixmap, QPainter, QPen, QColor, QPainterPath
 
 
 def icon(kind, size=24, color='#42755b'):
+    if kind == 'brand':
+        return QIcon(str(Path(__file__).with_name('assets') / 'youdu-brand.svg'))
     pixmap = QPixmap(size*2, size*2); pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap); painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.scale(size/12, size/12)
@@ -39,6 +42,12 @@ def icon(kind, size=24, color='#42755b'):
         y=20 if kind=='incoming' else 4
         end=14 if kind=='incoming' else 10
         painter.drawLine(6,end,12,y); painter.drawLine(18,end,12,y)
+    elif kind == 'wealth':
+        painter.drawLine(4,4,4,20); painter.drawLine(4,20,21,20)
+        painter.drawLine(7,15,12,10); painter.drawLine(12,10,15,12); painter.drawLine(15,12,21,5)
+    elif kind == 'home':
+        painter.drawLine(2,11,12,3); painter.drawLine(12,3,22,11)
+        painter.drawLine(5,9,5,21); painter.drawLine(5,21,19,21); painter.drawLine(19,21,19,9)
     elif kind == 'card':
         painter.drawRoundedRect(3, 5, 18, 14, 3, 3); painter.drawLine(4, 10, 20, 10)
         painter.drawLine(7, 15, 11, 15)

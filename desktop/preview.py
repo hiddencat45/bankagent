@@ -1,8 +1,7 @@
 """Native business workspace reusing BankWindow's session and confirmation controller."""
 import re
 from decimal import Decimal
-from pathlib import Path
-from PySide6.QtGui import QIcon
+
 from PySide6.QtCore import Qt, QTimer, QSize
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QGroupBox, QStackedWidget, QScrollArea, QLineEdit, QComboBox, QListWidget,
@@ -54,7 +53,7 @@ class PreviewWindow(BankWindow):
         self._statement_to_load = None
         self.setWindowTitle('来财 · 个人金融与财务智能助手')
         self.resize(1280, 850)
-        self.setMinimumSize(1040, 720)
+        self.setMinimumSize(1000, 680)
         root = QWidget()
         self.setCentralWidget(root)
         outer = QHBoxLayout(root)
@@ -62,10 +61,11 @@ class PreviewWindow(BankWindow):
         outer.setSpacing(0)
         rail = QWidget()
         rail.setObjectName('rail')
-        rail.setFixedWidth(214)
+        self.rail = rail
+        rail.setFixedWidth(226)
         nav = QVBoxLayout(rail)
         nav.setContentsMargins(18, 26, 18, 20)
-        nav.setSpacing(12)
+        nav.setSpacing(8)
         brand_row=QHBoxLayout(); brand_row.setSpacing(10)
         brand_mark = QLabel()
         brand_icon = icon('passbook', size=32, color='#31584c')
@@ -93,23 +93,26 @@ class PreviewWindow(BankWindow):
         self.home_nav.clicked.connect(lambda:self.toggle_assistant(True))
         self.statement_nav.clicked.connect(self.open_statements)
         self.account_nav.clicked.connect(lambda:self.show_page(0))
-        for button,kind in ((self.home_nav,'overview'),(self.statement_nav,'ledger'),(self.wealth_nav,'card'),(self.account_nav,'card')):
+        for button,kind in ((self.home_nav,'home'),(self.statement_nav,'ledger'),(self.wealth_nav,'wealth'),(self.account_nav,'card')):
             button.setCheckable(True)
             button.setObjectName('navigation')
-            button.setIcon(icon(kind,color='#65735f'))
+            button.setIcon(icon(kind,color='#42604d'))
+            button.setIconSize(QSize(21,21))
             nav.addWidget(button)
         self.business_menu = QPushButton('账户与卡 ▾')
         self.business_menu.clicked.connect(self.show_business_menu)
-        self.recent_toggle = QPushButton('最近会话 ▾')
-        self.recent_toggle.setObjectName('quietAction')
+        self.recent_toggle = QPushButton('最近会话')
+        self.recent_toggle.setObjectName('recentHeading')
         self.recent_toggle.setCheckable(True)
+        self.recent_toggle.setChecked(True)
         self.recent_toggle.setToolTip('保存在本机的最近会话')
-        self.recent_list = QWidget()
+        self.recent_list = QWidget();self.recent_list.setObjectName('recentList')
         recent_layout = QVBoxLayout(self.recent_list)
         recent_layout.setContentsMargins(0, 0, 0, 0)
         self.recent_list.hide()
         self.recent_toggle.hide()
         self.recent_toggle.toggled.connect(self.recent_list.setVisible)
+        nav.addSpacing(18)
         nav.addWidget(self.recent_toggle)
         nav.addWidget(self.recent_list)
         nav.addStretch()
@@ -132,11 +135,11 @@ class PreviewWindow(BankWindow):
         self.customer_picker.setAccessibleName('切换演示客户')
         self.customer_picker.clicked.connect(lambda: self.show_context_menu('customer'))
         self.customer_picker.setParent(self.legacy_root); self.customer_picker.hide()
-        nav.addWidget(text('—','railFooter'))
+        nav.addSpacing(10)
         outer.addWidget(rail)
         body = QWidget()
         layout = QVBoxLayout(body)
-        layout.setContentsMargins(24, 18, 24, 28)
+        layout.setContentsMargins(32, 24, 32, 20)
         layout.setSpacing(14)
         identity = QHBoxLayout()
         self.context_heading = text('正在读取当前客户与账户…')
@@ -159,7 +162,7 @@ class PreviewWindow(BankWindow):
         self.more_actions.setAccessibleName('更多操作')
         self.more_actions.setToolTip('更多操作：重新连接')
         self.more_actions.clicked.connect(self.show_connection_menu)
-        self.more_actions.setIcon(QIcon())
+        self.more_actions.setIcon(icon('avatar',22));self.more_actions.setIconSize(QSize(22,22))
         nav.addWidget(self.more_actions)
         layout.addLayout(identity)
         self.status.setObjectName('status')
@@ -173,13 +176,22 @@ class PreviewWindow(BankWindow):
         self.main_layout = main_layout
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(14)
+        self.account_header = QWidget()
+        account_heading = QHBoxLayout(self.account_header)
+        account_heading.setContentsMargins(0,0,0,0)
+        account_heading.addWidget(text('账户','title'))
+        account_heading.addWidget(text('模拟','simulationTag'))
+        account_heading.addStretch()
+        main_layout.addWidget(self.account_header)
         self.account_navigation = QWidget()
         account_navigation = QHBoxLayout(self.account_navigation)
         account_navigation.setContentsMargins(0,0,0,0)
-        for button in (self.overview_nav,self.transfer_nav,self.ledger_nav,self.business_menu):
-            account_navigation.addWidget(button)
+        self.cards_nav = QPushButton('卡片');self.cards_nav.setCheckable(True)
+        self.cards_nav.clicked.connect(lambda:self.show_page(4))
+        for button in (self.overview_nav,self.cards_nav,self.transfer_nav,self.ledger_nav):
+            button.setObjectName('accountTab');account_navigation.addWidget(button)
         account_navigation.addStretch()
-        account_navigation.addWidget(text('本地模拟账户','muted'))
+        account_navigation.addWidget(self.business_menu)
         main_layout.addWidget(self.account_navigation)
         self.pages = QStackedWidget()
         self.pages.addWidget(self.build_overview())
@@ -199,8 +211,14 @@ class PreviewWindow(BankWindow):
         self.wealth_page.plan_reply_requested.connect(self.send_wealth_reply)
         self.wealth_page.refresh_requested.connect(self.load_accounts)
         self.wealth_page.geometry_changed.connect(lambda: QTimer.singleShot(0, self.fit_page))
+        self.wealth_page.products.view_changed.connect(self.reveal_catalog_heading)
         self.wealth_page.tabs.currentChanged.connect(lambda: QTimer.singleShot(0, lambda: self.main_scroll.verticalScrollBar().setValue(0)))
         self.pages.addWidget(self.wealth_page)
+        cards_page = QWidget()
+        cards_layout = QVBoxLayout(cards_page)
+        cards_layout.setContentsMargins(0,0,0,0)
+        cards_layout.addWidget(self.cards_panel)
+        self.pages.addWidget(cards_page)
         main_layout.addWidget(self.pages)
         self.confirmation.setTitle('')
         self.confirmation.setObjectName('operationConfirmation')
@@ -218,6 +236,39 @@ class PreviewWindow(BankWindow):
         self.confirmation.layout().addWidget(self.confirm_actions)
         self.confirmation_heading = text('确认本次办理 · 确认前不会扣款', 'confirmationHeading')
         self.confirmation.layout().insertWidget(0, self.confirmation_heading)
+        self.transfer_review = QWidget()
+        review = QVBoxLayout(self.transfer_review)
+        review.setContentsMargins(12,10,12,12)
+        review.setSpacing(22)
+        review_heading = QHBoxLayout()
+        review_heading.addWidget(text('核对转账','sectionTitle'))
+        review_heading.addStretch()
+        review_heading.addWidget(text('待确认','pendingTag'))
+        review.addLayout(review_heading)
+        review.addWidget(text('转账金额','muted'))
+        self.review_amount = text('', 'reviewAmount')
+        review.addWidget(self.review_amount)
+        self.review_values = {}
+        parties = QHBoxLayout();parties.setSpacing(14)
+        for field in ('付款账户','收款人'):
+            if field == '收款人':
+                parties.addWidget(text('→','reviewArrow'))
+            card = QWidget();card.setObjectName('reviewParty')
+            card_box = QHBoxLayout(card);card_box.setContentsMargins(16,16,16,16)
+            mark = QLabel();mark.setPixmap(icon('card',26).pixmap(26,26));card_box.addWidget(mark)
+            lines = QVBoxLayout();lines.addWidget(text(field,'muted'))
+            value = text('', 'reviewValue');self.review_values[field] = value
+            lines.addWidget(value);card_box.addLayout(lines,1);parties.addWidget(card,1)
+        review.addLayout(parties)
+        balance_row = QHBoxLayout();balance_row.addWidget(text('当前可用余额','muted'))
+        self.review_values['当前可用余额'] = text('', 'reviewValue')
+        balance_row.addWidget(self.review_values['当前可用余额']);balance_row.addStretch()
+        review.addLayout(balance_row)
+        self.review_security = text('', 'muted')
+        review.addWidget(self.review_security)
+        self.review_security.hide()
+        self.transfer_review.hide()
+        self.confirmation.layout().insertWidget(1,self.transfer_review)
         self.confirmation.layout().setContentsMargins(20,16,20,16)
         self.confirmation.layout().setSpacing(10)
         self.confirm_text.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
@@ -245,6 +296,7 @@ class PreviewWindow(BankWindow):
         self.workspace.addWidget(scroll)
         self.statement_page = StatementPage()
         self.statement_page.requested.connect(self.load_personal_statements)
+        self.statement_page.details_requested.connect(self.load_statement_details)
         self.statement_page.correction_requested.connect(self.correct_statement)
         self.statement_page.deletion_requested.connect(self.delete_statement_batch)
         self.statement_page.clear_requested.connect(self.clear_personal_statements)
@@ -280,7 +332,7 @@ class PreviewWindow(BankWindow):
         outer.addWidget(body, 1)
         self.setStyleSheet(STYLE + ASSISTANT_STYLE)
         for button, kind, label in ((self.overview_nav, 'overview', '账户概览'), (self.transfer_nav, 'transfer', '转账'),
-                              (self.ledger_nav, 'ledger', '交易记录'), (self.business_menu, 'card', '账户与卡')):
+                              (self.ledger_nav, 'ledger', '交易记录'), (self.business_menu, 'card', '更多业务')):
             button.setText(label)
             button.setIcon(icon(kind, color='#65735f'))
             button.setIconSize(QSize(22,22))
@@ -323,6 +375,7 @@ class PreviewWindow(BankWindow):
         action = menu.addAction('重新连接张伟' if self.client.startup_customer == 'zhang-wei' else '重新连接启动客户')
         action.setEnabled(self.reconnect.isEnabled())
         action.triggered.connect(self.reconnect.click)
+        menu.addAction('切换当前账户').triggered.connect(lambda:self.show_context_menu('account',self.more_actions))
         menu.addAction('切换演示客户').triggered.connect(lambda:self.show_context_menu('customer',self.more_actions))
         menu.addSeparator()
         menu.addAction('管理本地账单').triggered.connect(self.open_statements)
@@ -354,6 +407,8 @@ class PreviewWindow(BankWindow):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        if hasattr(self, 'rail'):
+            self.rail.setFixedWidth(max(176,min(250,round(self.width()*.178))))
         self.position_assistant()
         # The central widget's layout can settle after QMainWindow.resizeEvent.
         QTimer.singleShot(0, self.position_assistant)
@@ -380,7 +435,7 @@ class PreviewWindow(BankWindow):
             self.assistant_box.column.insertWidget(self.assistant_box.column.indexOf(self.assistant_box.confirm_scroll)+1, self.confirm_actions)
         elif not shown and self.assistant_box.confirm_scroll.widget() is not None:
             self.assistant_box.confirm_scroll.takeWidget()
-            self.main_layout.insertWidget(1, self.confirmation)
+            self.main_layout.insertWidget(self.main_layout.indexOf(self.pages)+1, self.confirmation)
             self.assistant_box.column.removeWidget(self.confirm_actions)
             self.confirmation.layout().addWidget(self.confirm_actions)
         self.confirmation.setVisible(self.pending is not None)
@@ -397,9 +452,11 @@ class PreviewWindow(BankWindow):
         self.account_nav.setChecked(current == self.main_scroll and self.pages.currentIndex() != 3)
         self.bills_page.header.setVisible(current == self.main_scroll and self.pages.currentIndex() == 2)
         home = current == self.assistant_box
-        self.account_picker.setVisible(not home and not (current == self.main_scroll and self.pages.currentIndex() == 2))
-        self.connection_state.setVisible(not home)
-        self.refresh_accounts.setVisible(not home)
+        overview = current == self.main_scroll and self.pages.currentIndex() in (0,4)
+        self.account_picker.setVisible(overview)
+        self.connection_state.setVisible(overview or (not home and self.blocked and not self.pending))
+        self.refresh_accounts.setVisible(overview)
+        self.sync_transfer_review()
         if current in (self.assistant_box,self.statement_page):
             self.account_picker.setText('账单所属：'+self.context_account.text()+'  切换')
         else:
@@ -426,6 +483,16 @@ class PreviewWindow(BankWindow):
         self._statement_to_load = None
         self.run('statement_page',lambda:{'overview':self.client.statement_overview(),
                                           'analysis':self.client.statement_request('/query',filters)})
+
+    def load_statement_details(self, filters):
+        if self.busy or not self.client.token or not self.statement_page.allowed:
+            return
+        def read():
+            try:
+                return self.client.statement_request('/query', filters)
+            except (ValueError, OSError):
+                return None
+        self.run('statement_details', read)
 
     def correct_statement(self, correction):
         if not self.busy and self.pending is None and not self.uncertain:
@@ -587,14 +654,15 @@ class PreviewWindow(BankWindow):
                 self.bills_page.search.clear(); self.bills_page.category.setCurrentIndex(0)
                 self.bills_page.focus_receipt(data)
         else:
-            self.show_page(0)
             name = (receipt.get('data') or {}).get('display_name')
+            self.show_page(4 if name else 0)
             if name and self.snapshot:
                 for index, row in enumerate(self.snapshot['objects']['cards']):
                     if row['display_name'] == name:
                         self.card_list.setCurrentRow(index)
                         break
-            self.main_scroll.ensureWidgetVisible(self.card_list)
+            if name:
+                self.main_scroll.ensureWidgetVisible(self.card_list)
 
     def show_business_menu(self):
         menu = QMenu(self)
@@ -620,7 +688,6 @@ class PreviewWindow(BankWindow):
         layout = QVBoxLayout(page)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(14)
-        layout.addWidget(text('账户概览', 'title'))
         balance, content = box('当前账户')
         self.balance_value = text('正在读取…', 'balance')
         balance_row = QHBoxLayout()
@@ -656,7 +723,7 @@ class PreviewWindow(BankWindow):
         card_info.addWidget(self.card_action)
         card_row.addLayout(card_info, 1)
         card_layout.addLayout(card_row)
-        layout.addWidget(cards)
+        self.cards_panel = cards
         ledger, entries = box('近期流水 · 当前业务月')
         self.transactions = QTableWidget(0, 3)
         self.transactions.setHorizontalHeaderLabels(['日期', '类型 / 对象', '金额（元）'])
@@ -679,7 +746,6 @@ class PreviewWindow(BankWindow):
         layout = QVBoxLayout(page)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(14)
-        layout.addWidget(text('转账', 'title'))
         form, fields = box('转账信息')
         self.transfer_form = form
         self.payer = text('付款账户正在读取…')
@@ -710,7 +776,7 @@ class PreviewWindow(BankWindow):
         fields.addWidget(self.amount)
         self.amount_error = text('', 'error')
         fields.addWidget(self.amount_error)
-        self.prepare_transfer = QPushButton('下一步 · 核对转账')
+        self.prepare_transfer = QPushButton('核对转账')
         self.prepare_transfer.setObjectName('primary')
         self.prepare_transfer.clicked.connect(self.prepare_form_transfer)
         fields.addWidget(self.prepare_transfer)
@@ -723,6 +789,8 @@ class PreviewWindow(BankWindow):
             self.workspace.setCurrentWidget(self.main_scroll)
             self.toggle_assistant(False)
         self.account_navigation.setVisible(index != 3)
+        self.account_header.setVisible(index != 3)
+        self.cards_nav.setChecked(index == 4)
         self.overview_nav.setChecked(index == 0)
         self.transfer_nav.setChecked(index == 1)
         self.ledger_nav.setChecked(index == 2)
@@ -738,6 +806,29 @@ class PreviewWindow(BankWindow):
             self.main_scroll.verticalScrollBar().setValue(0)
         if hasattr(self,'workspace'):
             self.sync_navigation()
+
+    def sync_transfer_review(self):
+        transfer = self.pending or {}
+        single = bool(transfer.get('recipient') and transfer.get('amount_minor') and not transfer.get('items'))
+        review = (single and transfer.get('risk_level') == 'YELLOW' and self.decision is None
+                  and not self.uncertain and self.workspace.currentWidget() == self.main_scroll
+                  and self.pages.currentIndex() == 1 and self.snapshot is not None)
+        self.transfer_review.setVisible(review)
+        self.confirmation_heading.setVisible(not review)
+        self.confirm_text.setVisible(not review)
+        if review:
+            account = next(a for a in self.snapshot['accounts'] if a['account_ref'] == self.snapshot['current_account_ref'])
+            self.review_amount.setText('¥ ' + money(transfer['amount_minor']))
+            payer = transfer.get('payer_card')
+            self.review_values['付款账户'].setText(account['display_name'] + ('\n'+payer if payer else ''))
+            self.review_values['收款人'].setText(transfer['recipient'])
+            self.review_values['当前可用余额'].setText('¥ ' + money(account['balance_minor']))
+        if single and self.decision is None:
+            self.approve.setText('确认模拟转账')
+
+    def reveal_catalog_heading(self):
+        self.wealth_page.browse_tab.setFocus(Qt.FocusReason.OtherFocusReason)
+        QTimer.singleShot(0, lambda:self.main_scroll.verticalScrollBar().setValue(0))
 
     def fit_page(self):
         page = self.pages.currentWidget()
@@ -756,7 +847,7 @@ class PreviewWindow(BankWindow):
         self.status.setText({'ledger': '正在查询账本…', 'accounts': '正在更新账户与流水…', 'query': '正在处理请求，请稍候…',
                              'statement_page':'正在筛选并计算账单…','statement_preview':'正在识别账单格式并核对记录…',
                              'statement_imported':'正在保存账单…','statement_report':'正在汇总导入记录…',
-                             'statement_changed':'正在更新账单…',
+                             'statement_changed':'正在更新账单…', 'statement_details':'正在读取所选范围的明细…',
                              'decision': '正在核对并办理，请勿重复提交…'}.get(kind, '正在连接服务…'))
         super().run(kind, function)
 
@@ -814,7 +905,7 @@ class PreviewWindow(BankWindow):
             '核对原操作 · 不要重新提交同一笔付款' if self.decision is not None else '确认本次办理 · 确认前不会扣款')
         if profile_confirmation:self.approve.setText('确认保存需求')
         else:self.approve.setText('确认转账 / 办理')
-        self.transfer_form.setVisible(not self.completed_form and not (self.pending and self._prepared_from_form))
+        self.transfer_form.setVisible(not self.completed_form and self.pending is None)
         self.another_transfer.setVisible(self.completed_form)
         self.another_transfer.setEnabled(not self.busy and not self.pending and not self.uncertain)
         self.bills_page.query.setEnabled(bool(self.client.token) and not self.busy)
@@ -835,8 +926,9 @@ class PreviewWindow(BankWindow):
         self.fit_page()
         self.status.setProperty('state', 'pending' if self.pending else 'error' if self.blocked or self.uncertain else 'normal')
         home = self.workspace.currentWidget() == self.assistant_box
-        self.status.setVisible((not home or self.blocked or self.uncertain) and
-            self.status.text() not in {'账户已更新','账单已更新 · 当前账户实际账本'})
+        duplicate_pending = (self.transfer_review.isVisible() and self.status.text() == '等待确认 · 尚未执行付款或业务变更')
+        self.status.setVisible(not duplicate_pending and (not home or self.blocked or self.uncertain) and
+            self.status.text() not in {'账户已更新','账单已更新 · 当前账户实际账本','账单分析已更新 · 当前数据集'})
         self.status.style().unpolish(self.status)
         self.status.style().polish(self.status)
         if not self.busy and getattr(self, '_replacement_question', None):
@@ -1044,6 +1136,19 @@ class PreviewWindow(BankWindow):
             self._stream_identity = None
             if kind == 'error':
                 self.assistant_box.progress.failed()
+        if kind == 'statement_details':
+            self.busy = False
+            base = self.statement_page.data
+            if result is None:
+                self.statement_page.restore_details()
+                self.status.setText('明细读取失败，已恢复原范围。请重新选择分类或日期。')
+            elif base and result.get('dataset_version') == base.get('dataset_version'):
+                self.statement_page.show_details(result)
+                self.status.setText('账单分析已更新 · 当前数据集')
+            elif base:
+                self.load_personal_statements(self.statement_page.filters)
+            self.controls()
+            return
         if kind == 'statement_page':
             self.busy = False
             self.statement_page.show_data(result)
@@ -1189,7 +1294,8 @@ class PreviewWindow(BankWindow):
                     if col == 2:
                         item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                     self.transactions.setItem(index, col, item)
-            self.empty_ledger.setText('最近5笔，数据来自当前账户实际账本。' if transactions else '本月暂无流水。')
+            self.empty_ledger.setText('本月暂无流水。' if not transactions else '')
+            self.empty_ledger.setVisible(not transactions)
         elif kind in {'error', 'decision_error'}:
             if kind == 'decision_error':
                 self.status.setText('办理结果待核对 · 请重试原决定，不要另建付款')
@@ -1224,7 +1330,8 @@ class PreviewWindow(BankWindow):
             if summaries:
                 partial = 'COMPLETED' in write_statuses and any(s != 'COMPLETED' for s in write_statuses)
                 if any(event == 'card' and data.get('type') == 'result'
-                       and data['payload']['operation'] not in {'GET_BALANCE', 'QUERY_BILLS', 'QUERY_CARD_LIMITS'}
+                       and not data['payload']['operation'].startswith('STATEMENT_')
+                       and data['payload']['operation'] not in {'GET_BALANCE', 'QUERY_BILLS', 'QUERY_CARD_LIMITS', 'WEALTH_TERMS', 'WEALTH_PLAN', 'RECOMMEND_WEALTH'}
                        for event, data in result):
                     self.result_box.setTitle('部分完成 · 已完成付款不会撤回' if partial else '本次办理结果')
                     self.result_text.setText('\n\n'.join(summaries))

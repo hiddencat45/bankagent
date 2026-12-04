@@ -228,7 +228,6 @@ class LoginWindow(QWidget):
     def show_bank(self):
         self.pending = None
         self.bank = AuthenticatedWindow(self)
-        self.bank.statusBar().showMessage('本地模拟账本 · 非真实资金')
         self.bank.show(); self.hide()
 
     def logged_out(self):
@@ -268,7 +267,12 @@ class AuthenticatedWindow(PreviewWindow):
             self.verify.hide()
             self.approve.setVisible(self.decision is None)
             self.approve.setEnabled(not self.busy and not self.uncertain and self.decision is None)
-            self.approve.setText('确认并追加安全验证' if self.pending['risk_level'] == 'RED' else '确认并验证交易密码')
+            if self.pending['risk_level'] == 'RED':
+                self.approve.setText('确认并追加安全验证')
+            elif self.transfer_review.isVisible():
+                self.approve.setText('确认模拟转账')
+            else:
+                self.approve.setText('确认并验证交易密码')
         else:
             self.approve.setVisible(self.pending is not None and self.decision is None)
             self.approve.setText('确认保存需求' if self.pending and self.pending.get('operation')=='SAVE_WEALTH_PROFILE' else '确认办理')
@@ -310,6 +314,7 @@ class AuthenticatedWindow(PreviewWindow):
 
     def present_security(self):
         if not self.pending or self.decision is not None:
+            self.review_security.hide()
             return
         transfer = 'recipient' in self.pending or 'items' in self.pending
         high = self.pending['risk_level'] == 'RED'
@@ -328,6 +333,8 @@ class AuthenticatedWindow(PreviewWindow):
             details.append('理财申购不论金额均需交易密码＋手机动态码。验证通过后仅提交模拟订单，尚未成交。')
         else:
             details.append('所需操作：核对内容并确认，尚未执行业务变更。')
+        self.review_security.setText('\n'.join(details) if transfer and not high else '')
+        self.review_security.setVisible(bool(self.review_security.text()))
         self.confirm_text.setText(('付款账户：' if transfer else '办理账户：') + self.context_account.text()
             + '\n' + self.pending['summary'] + '\n' + '\n'.join(details))
         self.confirm_text.setMinimumHeight(0)

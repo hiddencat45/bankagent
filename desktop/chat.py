@@ -61,7 +61,11 @@ class ChatView(QScrollArea):
         self.setStyleSheet('''
             QScrollArea {border:0;background:transparent;}
             QWidget#userBubble {background:#dceee4;border:1px solid #c6dfd1;border-radius:12px;}
-            QWidget#assistantBubble,QWidget#statementReport {background:#fffefb;border:1px solid #d5ded3;border-radius:14px;}
+            QWidget#assistantBubble,QWidget#statementReport {background:#fffefb;border:1px solid #ced8ca;border-radius:14px;}
+            QWidget#statementReport QLabel#assistantText,QWidget#statementReport QLabel#streamReply {font-size:21px;font-weight:600;}
+            QWidget#statementReport QLabel#statementMetric {font-size:40px;font-weight:700;color:#223c2b;}
+            QWidget#statementReport QLabel#metricCaption {font-size:16px;color:#516153;}
+            QPushButton#statementRows,QPushButton#reportLink,QPushButton#statementFullAnalysis {font-size:15px;font-weight:600;}
             QWidget#receiptCard {background:#f7fcf9;border:1px solid #bdd9cb;border-radius:12px;}
             QWidget#errorBubble {background:#fff3ee;border:1px solid #e7c0b5;border-radius:12px;}
             QLabel {background:transparent;border:0;}
@@ -118,8 +122,8 @@ class ChatView(QScrollArea):
         bubble.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
         bubble.setObjectName(style)
         body = QVBoxLayout(bubble)
-        body.setContentsMargins(12, 10, 12, 10)
-        body.setSpacing(7)
+        body.setContentsMargins(20, 15, 20, 16)
+        body.setSpacing(9)
         body.setAlignment(Qt.AlignmentFlag.AlignTop)
         speaker = self.label((display_name or '你') if role == 'user' else '来财', 'speaker')
         if role == 'user':
@@ -128,10 +132,11 @@ class ChatView(QScrollArea):
         if role == 'user':
             line.addStretch(1)
         else:
-            avatar = QLabel()
-            avatar.setFixedSize(28, 28)
-            avatar.setPixmap(native_icon('brand', 28).pixmap(28, 28))
-            line.addWidget(avatar, 0, Qt.AlignmentFlag.AlignTop)
+            speaker.setStyleSheet('font-size:17px;font-weight:600;color:#285943;padding-left:28px;')
+            brand = QLabel(speaker)
+            brand.setStyleSheet('padding:0;border:0;background:transparent;')
+            brand.setPixmap(native_icon('brand',22).pixmap(22,22))
+            brand.setGeometry(0,0,24,24)
         line.addWidget(bubble, 0, Qt.AlignmentFlag.AlignTop)
         if role == 'user':
             avatar = QLabel()
@@ -164,16 +169,16 @@ class ChatView(QScrollArea):
 
     def fit_bubbles(self):
         for _, bubble in self.rows:
-            width = max(120, int(self.viewport().width() * (.70 if bubble.objectName() == 'userBubble' else .95)) - 32)
+            width = max(120, int(self.viewport().width() * (.70 if bubble.objectName() == 'userBubble' else .94)) - 16)
             bubble.setMinimumHeight(0)
             bubble.setMaximumWidth(width)
             # Wrapped QLabel size hints otherwise collapse a long reply into a narrow column.
             if bubble.objectName() == 'userBubble':
                 label = bubble.layout().itemAt(1).widget()
-                ideal = max((label.fontMetrics().horizontalAdvance(line) for line in label.text().split('\n')),default=120)+24
+                ideal = max((label.fontMetrics().horizontalAdvance(line) for line in label.text().split('\n')),default=120)+42
                 bubble.setMinimumWidth(min(width,max(120,ideal)))
             else:
-                bubble.setMinimumWidth(min(width,620 if bubble.objectName() in {'assistantBubble','statementReport'} else 480))
+                bubble.setMinimumWidth(width if bubble.objectName()=='statementReport' else min(width,660 if bubble.objectName()=='assistantBubble' else 480))
             bubble.layout().invalidate()
             bubble.setMinimumHeight(max(bubble.minimumSizeHint().height(),
                                         bubble.layout().totalHeightForWidth(bubble.width())))
@@ -400,6 +405,7 @@ class ChatView(QScrollArea):
             note = bubble.findChild(QLabel, 'statementDatasetState')
             if note is not None:
                 note.setText('账单依据已变化；这是历史分析，请重新查询。' if old < self.statement_version else '')
+                note.setVisible(old < self.statement_version)
                 if old < self.statement_version:
                     for button in bubble.findChildren(QPushButton, 'confirmStatementCategory'):
                         button.setEnabled(False)

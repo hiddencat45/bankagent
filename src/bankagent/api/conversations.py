@@ -10,7 +10,7 @@ from fastapi import Request
 from bankagent.api.contracts import ApiError
 from bankagent.banking.bank_types import TrustedContext
 from bankagent.banking.statements import redact
-from bankagent.agent.conversation_titles import fallback_title, summarize_title
+from bankagent.agent.conversation_titles import current_title, fallback_title, summarize_title
 
 
 def public_text(text):
@@ -52,7 +52,8 @@ class ConversationArchive:
         content['results'] = [deepcopy(result) for result in (state.get('query_results') or [state.get('result') or {}])
             if result.get('operation') in {'STATEMENT_QUERY','STATEMENT_OVERVIEW','STATEMENT_DETAILS','WEALTH_PLAN','WEALTH_TERMS'}]
         previous = self.read(owner, account, thread) or {}
-        content['title'] = previous.get('title') or fallback_title(state)
+        content['title'] = (previous['title'] if previous.get('title_turns') and getattr(self.service, 'title_model', None)
+                            else current_title(state, previous.get('title')))
         content['title_turns'] = previous.get('title_turns', 0)
         content['turn_count'] = previous.get('turn_count', 0) + 1
         content['title_revision'] = state.get('request_id') or uuid4().hex

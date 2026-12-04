@@ -12,7 +12,7 @@ class MessageInput(QPlainTextEdit):
     def __init__(self):
         super().__init__()
         self.setAccessibleName('业务请求')
-        self.setPlaceholderText('说说你想了解什么，也可以附上文件一起问…')
+        self.setPlaceholderText('输入问题，或拖入账单')
         self.setFixedHeight(92)
         self.composing = False
 
@@ -61,8 +61,9 @@ class AssistantSpace(QFrame):
         self.owner = owner
         self.setObjectName('assistantSpace')
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(20, 14, 20, 14)
+        outer.setContentsMargins(8, 8, 8, 6)
         header = QHBoxLayout()
+        self.title = QLabel('主页'); self.title.setObjectName('title'); header.addWidget(self.title)
         self.context = QLabel(); self.context.setObjectName('muted')
         self.context.setWordWrap(True)
         header.addStretch(1)
@@ -70,7 +71,7 @@ class AssistantSpace(QFrame):
             button.setObjectName('quietAction'); header.addWidget(button)
         outer.addLayout(header)
         center_row = QHBoxLayout(); center_row.addStretch()
-        self.center = QWidget(); self.center.setObjectName('conversationCenter'); self.center.setMaximumWidth(880)
+        self.center = QWidget(); self.center.setObjectName('conversationCenter'); self.center.setMaximumWidth(1220)
         self.column = QVBoxLayout(self.center); self.column.setContentsMargins(0, 0, 0, 0); self.column.setSpacing(14)
         self.top_space = QWidget(); self.column.addWidget(self.top_space, 1)
         self.welcome = QWidget(); welcome = QVBoxLayout(self.welcome)
@@ -92,8 +93,7 @@ class AssistantSpace(QFrame):
         self.column.addWidget(self.confirm_scroll)
         self.shortcuts = QWidget(); shortcuts = QHBoxLayout(self.shortcuts); shortcuts.addStretch()
         self.shortcut_buttons = []
-        for kind, label, prompt in [('ledger', '分析我的账单', '查看导入账单'),
-                              ('overview', '最近钱花在哪', '最近钱花在哪里了'),
+        for kind, label, prompt in [('ledger', '最近钱花在哪', '最近钱花在哪里了'),
                               ('card', '比较理财产品', '帮我推荐理财产品')]:
             button = QPushButton(label); button.setObjectName('suggestion')
             button.setIcon(icon(kind))
@@ -113,24 +113,23 @@ class AssistantSpace(QFrame):
         self.attachment_layout.addWidget(self.remove_attachment)
         self.attachment_row.hide()
         compose.addWidget(self.attachment_row)
-        compose.addWidget(owner.input)
-        self.attachment_notice = QLabel('文件先在本机解析；在线分析仅发送必要的脱敏摘要与相关明细。')
-        self.attachment_notice.setObjectName('muted')
-        self.attachment_notice.setWordWrap(True)
-        self.attachment_notice.hide()
-        compose.addWidget(self.attachment_notice)
+        compose.setContentsMargins(12, 9, 12, 9)
+
         self.diagnostics = QPushButton('处理过程'); self.diagnostics.setObjectName('quietAction'); self.diagnostics.setCheckable(True)
         self.diagnostics.toggled.connect(self.progress.details_toggle.setChecked)
         self.diagnostics.toggled.connect(lambda _:self.sync())
         footer = QHBoxLayout()
-        self.import_statements = QPushButton('＋')
+        self.import_statements = QPushButton('＋ 附件')
         self.import_statements.setAccessibleName('添加附件')
         self.import_statements.setObjectName('quietAction')
         self.import_statements.setToolTip('添加微信/支付宝 CSV、XLSX 或标准 JSON，与问题一起发送')
         footer.addWidget(self.import_statements)
         owner.input.setToolTip('Enter 发送，Shift+Enter 换行')
         self.diagnostics.hide()
-        footer.addWidget(self.context); footer.addStretch(); footer.addWidget(self.diagnostics); footer.addWidget(owner.submit); compose.addLayout(footer)
+        footer.addWidget(owner.input, 1)
+        footer.addWidget(owner.submit); compose.addLayout(footer)
+        header.insertWidget(1, self.context)
+        header.addWidget(self.diagnostics)
         self.column.addWidget(composer)
         self.feedback = QLabel(); self.feedback.setObjectName('muted'); self.feedback.setWordWrap(True)
         self.column.addWidget(self.feedback)
@@ -156,8 +155,10 @@ class AssistantSpace(QFrame):
         self.confirm_scroll.setVisible(owner.pending is not None and self.isVisible())
         owner.confirm_actions.setVisible(owner.pending is not None)
         owner.conversation.setMinimumHeight(40 if owner.pending else 140)
-        owner.input.setFixedHeight(48 if owner.pending else 58 if active else 92)
-        mode = '在线 Agent' if owner.mode == '真实模型' else '离线演示 · 有限规则' if owner.mode == '离线规则' else owner.mode
+        owner.input.setFixedHeight(54 if active else 60)
+        if hasattr(owner, 'recent_chats'):
+            item = next((x for x in owner.recent_chats.items if x['actor'] == owner.actor and x['thread'] == owner.thread), None)
+            self.title.setText(item['title'] if item and active else '主页')
         self.context.setText('离线演示' if owner.mode == '离线规则' else '')
         self.dataset_hint.hide()
         self.feedback.setText(('' if self.progress.isVisible() else '正在处理，请稍候…') if owner.busy else

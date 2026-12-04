@@ -61,6 +61,13 @@ def test_category_and_period_controls_keep_source_query_and_use_full_aggregation
     assert widget.series.values == [35000,-5000]
     widget.findChild(QPushButton,'cumulativeConsumption').click()
     assert widget.series.values == [35000,30000]
+    widget.series.activate(1)
+    assert (selected[-1]['start'],selected[-1]['end']) == ('2026-11-01','2026-11-02')
+    assert '300.00' in widget.series.point_label(1) and selected[-1]['merchant'] == '出行'
+    widget.daily.click()
+    widget.series.activate(1)
+    assert (selected[-1]['start'],selected[-1]['end']) == ('2026-11-02','2026-11-02')
+    assert '50.00' in widget.series.point_label(1)
     widget.category_buttons[0].click()
     assert selected[-1]['merchant'] == '出行' and selected[-1]['start'] == '2026-11-01'
     assert selected[-1]['categories'] == ['交通'] and selected[-1]['offset'] == 0
@@ -88,6 +95,20 @@ def test_background_title_does_not_hold_chat_or_recreate_cleared_history():
         release.set()
     archive=api.app.state.service.conversation_archive
     assert not archive.read('user-001','account-001')
+
+def test_offline_title_follows_the_current_topic_and_week_uses_the_analysis_clock(tmp_path):
+    from test_personal_statements import client
+    from test_api_http import login, chat
+    with client(tmp_path) as api:
+        auth = login(api)
+        first = chat(api,auth,message='查询余额')
+        thread = first[0][1]['thread_id']
+        frames = chat(api,auth,thread_id=thread,message='这周的钱主要花在哪？')
+        result = next(data['payload'] for event,data in frames if event=='card' and data.get('type')=='result')
+        assert (result['data']['start'],result['data']['end']) == ('2026-10-05','2026-10-08')
+        rows = api.get('/agent/conversations', headers=auth).json()['conversations']
+        assert rows[0]['title']=='本周消费'
+
 
 def test_latest_title_survives_overlapping_turns():
     from fastapi.testclient import TestClient

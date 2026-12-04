@@ -44,9 +44,9 @@ class WealthPage(QWidget):
         super().__init__(); self.data=None; self.actor=None; self.profile_stamp=None; self.buttons=[]
         self.available=False;self.setStyleSheet(WEALTH_STYLE)
         layout=QVBoxLayout(self); layout.setContentsMargins(0,0,0,0); layout.setSpacing(14)
-        heading=QHBoxLayout(); self.title=text('产品浏览','title');heading.addWidget(self.title)
+        heading=QHBoxLayout(); self.title=text('理财推荐','title');heading.addWidget(self.title);heading.addStretch()
         self.simulation_toggle=QPushButton('模拟演示');self.simulation_toggle.setCheckable(True);heading.addWidget(self.simulation_toggle)
-        heading.addStretch(); self.refresh=QPushButton('刷新理财'); self.refresh.clicked.connect(self.refresh_requested.emit); heading.addWidget(self.refresh)
+        self.refresh=QPushButton('刷新'); self.refresh.clicked.connect(self.refresh_requested.emit); heading.addWidget(self.refresh)
         self.refresh.setToolTip('刷新模拟账户与订单；公开收益为已核验快照，不随此按钮实时更新。')
         self.heading_bar=QWidget();self.heading_bar.setLayout(heading);heading.setContentsMargins(0,0,0,0)
         layout.addWidget(self.heading_bar)
@@ -138,9 +138,8 @@ class WealthPage(QWidget):
             self.simulation_toggle.setChecked(False)
         self.browse_tab.setChecked(not plans);self.plan_tab.setChecked(plans)
         self.plan_panel.setVisible(plans);self.tabs.setVisible(not plans)
-        self.title.setText('我的资金计划' if plans else '产品浏览')
-        self.intro.setVisible(not plans or self.plan_panel.context is None)
-        self.heading_bar.setVisible(not plans);self.subtitle.setVisible(not plans)
+        self.intro.setVisible((plans and self.plan_panel.context is None) or self.simulation_toggle.isChecked())
+        self.subtitle.hide()
         self.fit_tab()
 
     def show_simulation(self, shown):

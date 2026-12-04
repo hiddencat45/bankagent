@@ -5,22 +5,29 @@ from PySide6.QtWidgets import (QWidget,QLabel,QPushButton,QVBoxLayout,QHBoxLayou
 from desktop.theme import STYLE
 
 WEALTH_STYLE='''
-QWidget {font-family:"Microsoft YaHei";font-size:14px;}
-QLabel#title {font-size:28px;font-weight:600;color:#173e30;}
+QWidget {font-family:"Microsoft YaHei";font-size:16px;}
+QLabel#title {font-size:32px;font-weight:700;color:#263b2b;}
 QLabel#wealthSection {font-size:24px;font-weight:600;color:#173e30;}
 QLabel#wealthMetric {font-size:16px;font-weight:600;color:#254937;}
 QWidget#wealthMetricGroup {background:transparent;}
 QFrame#wealthTrial {background:#fff6e7;border:1px solid #e6d4b3;border-radius:12px;}
 QFrame#wealthTrial QLabel {background:transparent;color:#7b542a;}
 QPushButton#wealthDisclosure {text-align:left;background:#f3f6f1;padding:12px;border-radius:8px;}
-QPushButton#wealthSectionTab {background:transparent;padding:12px 18px;font-size:16px;}
-QPushButton#wealthSectionTab:checked {background:#e1ecdf;color:#1f573a;font-weight:600;}
+QPushButton#wealthSectionTab {background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 14px;font-size:16px;}
+QPushButton#wealthSectionTab:checked {border-bottom:2px solid #285943;color:#285943;font-weight:600;}
+QFrame#comparisonMatrix {background:#fffefb;border:1px solid #d5ded2;border-radius:14px;}
+QFrame#comparisonMatrix QLabel {background:transparent;}
+QLabel#matrixCaption,QLabel#matrixValue,QLabel#matrixKey,QLabel#matrixProduct {padding:8px 4px;border-bottom:1px solid #e1e6db;}
+QLabel#matrixCaption {color:#57655b;}
+QLabel#matrixValue {font-size:17px;color:#243b30;}
+QLabel#matrixProduct,QLabel#matrixKey {font-size:21px;font-weight:600;color:#254937;}
+QFrame#comparisonMatrix QLabel[band="true"] {background:#f1f4ec;}
 QTextBrowser {background:transparent;border:0;font-size:13px;padding:4px;}
 QFrame#wealthPanel {background:white;border:1px solid #e0e8e2;border-radius:14px;}
 QFrame#wealthPanel QLabel {background:transparent;}
 QFrame#wealthHero {background:#184f40;border-radius:14px;}
 QFrame#wealthHero QLabel {background:transparent;color:white;}
-QLabel#wealthCaption {color:#718479;font-size:12px;}
+QLabel#wealthCaption {color:#566a5d;font-size:13px;}
 QLabel#wealthNumber {font-size:26px;font-weight:600;}
 QLabel#wealthYield {color:#ad5835;font-size:32px;font-weight:600;}
 QLabel#wealthName {font-size:18px;font-weight:600;}

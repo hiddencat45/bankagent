@@ -50,7 +50,7 @@ def test_four_areas_statement_correction_delete_and_shared_chat(tmp_path,monkeyp
         w.statement_nav.click()
         wait(lambda:not w.busy and w.statement_page.data is not None)
         assert w.statement_page.table.rowCount()==0
-        assert '尚无导入记录' in w.statement_page.coverage.text()
+        assert '还没有账单' in w.statement_page.coverage.text() and w.statement_page.import_button.isEnabled()
         assert w.wealth_page.data['orders']==[]
         # A navigation click during the account refresh must load after it finishes.
         gate=threading.Event()
@@ -101,6 +101,8 @@ def test_four_areas_statement_correction_delete_and_shared_chat(tmp_path,monkeyp
         assert w.thread==thread and w.conversation.toPlainText()==transcript
         w.statement_nav.click()
         wait(lambda:not w.busy)
+        page.manage.click()
+        assert page.delete.isVisible()
         page.delete.click()
         wait(lambda:not w.busy and page.overview['dataset_version']==3)
         assert page.table.rowCount()==0 and page.metrics['net_expense_minor'].text()=='¥ 0.00'

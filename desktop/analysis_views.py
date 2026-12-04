@@ -24,6 +24,7 @@ def scroll(widget):
 
 class StatementCharts(QTabWidget):
     selected = Signal(dict)
+    selection_cleared = Signal()
     def __init__(self):
         super().__init__()
         self.categories = BarChart()
@@ -36,7 +37,7 @@ class StatementCharts(QTabWidget):
         self.category_note = note('蓝色表示本期关联退款超过消费。')
         self.category_note.hide()
         box.addWidget(self.category_note)
-        self.addTab(category, '消费分类')
+        self.addTab(category, '消费分析')
         trend = QWidget()
         box = QVBoxLayout(trend)
         box.setContentsMargins(0, 4, 0, 0)
@@ -62,6 +63,7 @@ class StatementCharts(QTabWidget):
         previous.deleteLater()
         self.visuals = StatementVisuals(data)
         self.visuals.selected.connect(self.selected.emit)
+        self.visuals.selection_cleared.connect(self.selection_cleared.emit)
         self.category_layout.insertWidget(0, self.visuals)
         self.categories = self.visuals.categories
         self.category_note.setVisible(any(row['amount_minor'] < 0 for row in data.get('by_category', [])))
@@ -69,8 +71,8 @@ class StatementCharts(QTabWidget):
         self.resize_chart()
 
     def resize_chart(self):
-        height = 320 if self.currentIndex() else (max(330,85+48*len(self.data.get('by_category', [])))
-            +(300 if self.width()<700 else 0))
+        height = 300 if self.currentIndex() else (max(298,128+48*len(self.data.get('by_category', [])))
+            +(235 if self.width()<700 else 0))
         self.setFixedHeight(height)
 
     def resizeEvent(self,event):

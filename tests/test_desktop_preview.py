@@ -24,6 +24,7 @@ def test_preview_transfer_back_edit_cancel_and_shared_account(tmp_path, monkeypa
         assert predicate(), window.status.text()
     try:
         window = PreviewWindow(service.start())
+        window.show()
         wait(lambda: not window.busy and window.snapshot is not None)
         assert window.balance_value.text() == '¥ 5,000.00'
         original_customer = window.snapshot['current_customer_ref']
@@ -39,11 +40,14 @@ def test_preview_transfer_back_edit_cancel_and_shared_account(tmp_path, monkeypa
         assert '默认演示客户' in window.customer_picker.text()
         window.choose_context('customer', 'not-a-server-reference')
         assert not window.busy
-        assert window.card_list.count() == 1
+        window.account_nav.click()
+        window.cards_nav.click()
+        assert window.card_list.isVisible() and window.card_list.count() == 1
         window.card_list.setCurrentRow(0)
         assert '日常消费卡' in window.card_note.text() and '已激活' in window.card_note.text()
         window.card_limits.click()
         wait(lambda: not window.busy and '单笔限额' in window.card_note.text())
+        window.overview_nav.click()
         window.go_transfer.click()
         window.recipient.setCurrentIndex(window.recipient.findData('张伟'))
         window.amount.setText('40.123')
@@ -57,6 +61,9 @@ def test_preview_transfer_back_edit_cancel_and_shared_account(tmp_path, monkeypa
         window.prepare_transfer.click()
         wait(lambda: not window.busy and window.pending is not None)
         old = dict(window.pending)
+        assert window.transfer_review.isVisible() and window.review_amount.text()=='¥ 40.00'
+        assert window.pending['recipient'] == window.review_values['收款人'].text()
+        assert window.approve.text()=='确认模拟转账'
         assert not window.amount.isEnabled() and not window.switch_account.isEnabled()
         assert not window.account_picker.isEnabled() and not window.customer_picker.isEnabled()
         window.choose_context('customer', 'zhang-wei')
@@ -81,6 +88,7 @@ def test_preview_transfer_back_edit_cancel_and_shared_account(tmp_path, monkeypa
         wait(lambda: not window.busy and window.uncertain)
         assert '付款可能已经完成' in window.result_text.text()
         assert '待核对' in window.status.text()
+        assert not window.transfer_review.isVisible() and window.confirm_text.isVisible()
         assert not window.approve.isEnabled() and window.retry.isEnabled()
         assert not window.prepare_transfer.isEnabled()
         monkeypatch.setattr(window.client, 'resume', original_resume)
