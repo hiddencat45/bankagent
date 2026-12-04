@@ -93,10 +93,10 @@ class StatementPage(QWidget):
         self.plan_button.setToolTip('只带入当前账单范围作为参考，比较金额仍由你确认。')
         self.plan_button.clicked.connect(lambda:self.ask_about(for_plan=True))
         layout.addWidget(self.plan_button, 0, Qt.AlignmentFlag.AlignLeft)
-        content = QHBoxLayout()
+        content = QVBoxLayout()
         self.chart = StatementCharts()
-        self.chart.setMinimumWidth(280)
-        self.chart.setMaximumWidth(420)
+        self.chart.setMinimumWidth(0)
+        self.chart.selected.connect(self.requested.emit)
         content.addWidget(self.chart,2)
         self.table = QTableWidget(0,6)
         self.table.setObjectName('statementTable')
@@ -114,7 +114,8 @@ class StatementPage(QWidget):
         self.table.setMinimumHeight(220)
         content.addWidget(self.table,4)
         layout.addLayout(content,1)
-        self.note = label('仅涵盖已导入的数据，不能据此确定完整资产或可投资金额。','muted')
+        self.note = label('','muted')
+        self.note.hide()
         layout.addWidget(self.note)
         actions = QHBoxLayout()
         self.correct = QPushButton('纠正所选分类')
@@ -169,10 +170,10 @@ class StatementPage(QWidget):
         self.filters = dict(data.get('filters',self.filters))
         self.offset = self.filters.get('offset',0)
         info = self.overview
-        self.coverage.setText(f"当前数据集 · {info['count']} 条 · 版本 {info['dataset_version']} · "
+        self.coverage.setText(f"{info['count']} 笔 · "
                              +(f"{info['start']} 至 {info['end']}" if info['count'] else '尚无导入记录'))
         scope = (data['question'] if data.get('needs_clarification') else
-                 f"本次范围：{data['start']} 至 {data['end']} · {data['count']} 条；日期包含两端。")
+                 f"{data['start']} 至 {data['end']}")
         self.scope.setText(scope)
         conditions = []
         for key,title in (('categories','分类'),('exclude_categories','排除分类'),('city','地点'),('merchant','商户')):
@@ -202,8 +203,8 @@ class StatementPage(QWidget):
                 item.setToolTip(value)
                 self.table.setItem(i,j,item)
         self.pagination.setText(f"{self.offset+1 if rows else 0}—{self.offset+len(rows)} / {data.get('count',0)} 条")
-        self.note.setText(data.get('scope_note','地点不足，请在对话中补充行程范围。')+
-                          (f"另有 {data['unlinked_refund_count']} 条退款待核实。" if data.get('unlinked_refund_count') else ''))
+        self.note.setText(f"{data['unlinked_refund_count']} 笔退款待核实。" if data.get('unlinked_refund_count') else '')
+        self.note.setVisible(bool(self.note.text()))
         self.batches.clear()
         for batch in info.get('imports',[]):
             source = {'wechat':'微信','alipay':'支付宝','standard':'标准账单'}[batch['source']]

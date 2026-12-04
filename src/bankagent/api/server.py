@@ -281,7 +281,8 @@ class Service:
 
 
 def create_app(*, demo=False, clock=None, analysis_clock=None, authenticate=None, candidate_model=None,
-               registry=None, allow_lan=False, phraser=None, query_model=None, database_path=None, local_login=False):
+               registry=None, allow_lan=False, phraser=None, query_model=None, database_path=None, local_login=False,
+               title_model=None):
     if local_login and (demo or not database_path or allow_lan):
         raise ValueError('Local login requires a persistent local non-demo service')
     service = Service(clock=clock, analysis_clock=analysis_clock, authenticate=authenticate,
@@ -289,6 +290,7 @@ def create_app(*, demo=False, clock=None, analysis_clock=None, authenticate=None
                       database_path=database_path, allow_demo_customers=demo and not allow_lan)
     app = FastAPI(title='有度 · 本地银行 Demo')
     app.state.service = service
+    service.title_model = title_model
     from bankagent.api.streaming import install_cancel, response as live_response
     install_cancel(app, service)
     from bankagent.api.external_data import install_external
@@ -605,7 +607,12 @@ def create_demo_app():
     # 标记成模型不可用，而识别其实是好的——这会把人带偏。
     phraser_model = build_model_from_env()
     model = build_model_from_env()
+    title_model = build_model_from_env()
+    # Background metadata must have its own client and lifecycle.
+    if title_model is model or title_model is phraser_model:
+        title_model = None
     local_login = os.environ.get('BANKAGENT_LOCAL_LOGIN') == '1'
     return create_app(demo=not local_login, local_login=local_login, candidate_model=model, query_model=model,
                       phraser=ResponsePhraser(phraser_model) if phraser_model is not None else None,
+                      title_model=title_model,
                       allow_lan=allow_lan, database_path=os.environ.get('BANKAGENT_DB_PATH') or None)

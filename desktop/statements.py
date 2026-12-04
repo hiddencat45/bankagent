@@ -50,7 +50,7 @@ def render(chat, receipt, body=None):
                             for value in data.get('sources',[])) or '导入账单'
         body.addWidget(chat.label(f"{source} · {data['start']} 至 {data['end']} · 匹配 {data['count']} 笔", 'speaker'))
     body.parentWidget().setProperty('statementVersion', data['dataset_version'])
-    basis = chat.label(summary(data) + f"\n账单数据版本 {data['dataset_version']} · 金额由本地程序计算", 'speaker')
+    basis = chat.label(summary(data), 'speaker')
     basis.hide()
     evidence = QPushButton('数据依据')
     evidence.setObjectName('quietAction')
@@ -68,7 +68,6 @@ def render(chat, receipt, body=None):
         button.setObjectName('confirmStatementCategory')
         button.clicked.connect(lambda:chat.statement_correction_requested.emit(dict(proposal)))
         body.addWidget(button)
-        body.addWidget(chat.label('确认后账单数据版本更新，旧分析会标为历史结果。', 'speaker'))
         return body
     view = presentation(data)
     if 'net_expense_minor' in data and data['count']:
@@ -78,12 +77,10 @@ def render(chat, receipt, body=None):
             metric = data.get('metric','net_expense_minor') if view == 'summary' else 'net_expense_minor'
             body.addWidget(chat.label(f"{METRIC_LABELS[metric]}  ¥ {money(data[metric])}", 'statementMetric'))
         if view == 'categories' and data.get('by_category'):
-            chart = BarChart([{'label':row['category'], 'value':row['amount_minor'],
-                              'text':'¥ '+amount(row['amount_minor'])} for row in data['by_category']])
-            chart.setObjectName('categoryChart')
-            body.addWidget(chart)
-            if any(row['amount_minor'] < 0 for row in data['by_category']):
-                body.addWidget(chat.label('蓝色表示本期关联退款超过消费。','speaker'))
+            from desktop.statement_visuals import StatementVisuals
+            charts = StatementVisuals(data)
+            charts.selected.connect(chat.statement_query_requested.emit)
+            body.addWidget(charts)
         elif view == 'trend' and data.get('cash_trend'):
             chart = TrendChart()
             chart.set_data(data['cash_trend']['points'])
@@ -117,11 +114,12 @@ def render(chat, receipt, body=None):
         table.resizeColumnsToContents()
         table.horizontalHeader().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
         table.setFixedHeight(min(280,45+table.verticalHeader().defaultSectionSize()*len(rows)))
-        table.setVisible(view == 'details')
+        expanded = view == 'details' or data.get('expand_details', False)
+        table.setVisible(expanded)
         button = QPushButton(f'明细与依据（{len(rows)}）')
         button.setObjectName('quietAction')
         button.setCheckable(True)
-        button.setChecked(view == 'details')
+        button.setChecked(expanded)
         button.toggled.connect(table.setVisible)
         button.toggled.connect(chat.fit_bubbles)
         actions.addWidget(button)
@@ -229,6 +227,13 @@ class StatementController(QObject):
         self.review = None
         self.notice = None
         owner.assistant_box.remove_attachment.clicked.connect(self.clear)
+        owner.conversation.statement_query_requested.connect(self.query_filters)
+
+    def query_filters(self, filters):
+        owner = self.owner
+        if owner.busy or owner.pending or owner.uncertain or not owner.client.token:
+            return
+        owner.run('statement_report', lambda:{**owner.client.statement_request('/query',filters),'view':'categories','expand_details':True})
 
     def clear(self):
         self.path = None
@@ -372,8 +377,9 @@ class StatementController(QObject):
                 owner.continue_attachment(question)
         elif kind == 'statement_report':
             receipt = {'operation':'STATEMENT_QUERY', 'status':'COMPLETED', 'data':data, 'error_code':None}
+            owner.conversation.add_message('assistant', '筛选后的账单', thread=owner.thread)
             owner.conversation.add_receipt(receipt, summary(data), owner.thread)
-            owner.assistant_box.dataset_hint.setText(f"当前账单 · {data['count']} 条 · 版本 {data['dataset_version']}")
+            owner.assistant_box.dataset_hint.hide()
             owner.statement_page.data = None
             owner.status.setText('账单已更新 · '+('可继续自然语言追问' if owner.mode == '真实模型' else '离线演示，支持查看全部导入账单'))
             owner.assistant_box.sync()

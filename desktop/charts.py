@@ -32,7 +32,7 @@ class Plot(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         font = self.font()
-        font.setPointSize(9)
+        font.setPixelSize(15)
         painter.setFont(font)
         painter.setPen(QColor('#36584b'))
         self.hits = []

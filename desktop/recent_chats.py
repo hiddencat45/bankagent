@@ -1,20 +1,71 @@
 """Recent local conversations and server-owned restart restoration."""
 from copy import deepcopy
+import threading
 from PySide6.QtWidgets import QPushButton, QMessageBox
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QObject, Signal, QTimer
+from bankagent.agent.conversation_titles import fallback_title
 
 
-class RecentChats:
+class RecentChats(QObject):
+    titles_loaded = Signal(object, object)
     def __init__(self, owner):
+        super().__init__(owner)
         self.owner, self.items = owner, []
+        self.reading = False
+        self.titles_loaded.connect(self.receive_titles)
+        self.timer = QTimer(self)
+        self.timer.setInterval(3000)
+        self.timer.timeout.connect(self.refresh_titles)
+        self.remaining_reads = 0
+
+    def after_reply(self):
+        self.save()
+        self.remaining_reads = 4
+        self.timer.start()
+
+    def refresh_titles(self):
+        owner = self.owner
+        if (self.reading or owner.busy or owner.pending or not owner.client.token
+                or owner.closed.is_set()):
+            return
+        self.remaining_reads -= 1
+        if self.remaining_reads <= 0:
+            self.timer.stop()
+        if not self.items:
+            return
+        self.reading = True
+        actor = owner.actor
+        def read():
+            try:
+                rows = owner.client.conversation_list()
+            except Exception:
+                rows = None
+            if not owner.closed.is_set():
+                self.titles_loaded.emit(actor, rows)
+        threading.Thread(target=read, daemon=True).start()
+
+    def receive_titles(self, actor, rows):
+        self.reading = False
+        if actor != self.owner.actor or rows is None:
+            return
+        by_thread = {row['thread_id']:row['title'] for row in rows}
+        changed = False
+        for item in self.items:
+            if item['actor']==actor and item['thread'] in by_thread:
+                title = by_thread[item['thread']]
+                changed = changed or item['title'] != title
+                item['title'] = title
+        if changed:
+            self.refresh()
 
     def save(self):
         owner = self.owner
         if not owner.thread or not owner.conversation.entries:
             return
-        messages = [entry[2] for entry in owner.conversation.entries
-                    if entry[0]=='message' and entry[1]=='user']
-        item = {'actor':owner.actor, 'thread':owner.thread, 'title':(messages[0] if messages else '对话')[:22],
+        previous = next((row for row in self.items if row['thread']==owner.thread), {})
+        results = [entry[1] for entry in owner.conversation.entries if entry[0]=='receipt']
+        title = previous.get('title') or fallback_title({'query_results':results})
+        item = {'actor':owner.actor, 'thread':owner.thread, 'title':title,
                 'entries':deepcopy(owner.conversation.entries), 'draft':owner.input.text(),
                 'history':owner.history.toPlainText(), 'last_query':owner.last_query,
                 'wealth_context':deepcopy(owner.wealth_page.plan_panel.latest_context),
@@ -40,7 +91,7 @@ class RecentChats:
     def load(self, rows):
         cached = {item['thread']:item for item in self.items if item['actor']==self.owner.actor}
         loaded = [{**{'actor':self.owner.actor,'thread':row['thread_id'],'title':row['title'],
-                         'persisted':True}, **cached.get(row['thread_id'],{})} for row in rows[:5]]
+                         'persisted':True}, **cached.get(row['thread_id'],{}), 'title':row['title']} for row in rows[:5]]
         known = {item['thread'] for item in loaded}
         self.items = (loaded+[item for key,item in cached.items() if key not in known])[:5]
         self.refresh()
@@ -95,12 +146,14 @@ class RecentChats:
         owner.input.setText(item['draft'])
         latest = max(owner.conversation.statement_version, getattr(owner, 'latest_statement_version', 0))
         owner.conversation.clear()
+        owner.conversation.restoring = True
         for entry in item['entries']:
             if entry[0]=='message':
                 _, role, value, name, replies, thread = entry
                 owner.conversation.add_message(role, value, display_name=name, date_replies=replies, thread=thread)
             else:
                 owner.conversation.add_receipt(*entry[1:])
+        owner.conversation.restoring = False
         owner.conversation.mark_statement_version(latest)
         owner.assistant_box.progress.reset()
         owner.toggle_assistant(True)

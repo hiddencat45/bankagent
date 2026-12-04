@@ -70,7 +70,7 @@ class PreviewWindow(BankWindow):
         brand_mark=text('┃','brand')
         brand_row.addWidget(brand_mark)
         brand_copy=QVBoxLayout(); brand_copy.setSpacing(0)
-        brand_copy.addWidget(text('来财','brand')); brand_copy.addWidget(text('个人理财助手','muted'))
+        brand_copy.addWidget(text('来财','brand'))
         brand_row.addLayout(brand_copy); brand_row.addStretch(); nav.addLayout(brand_row)
         nav.addSpacing(28)
         self.overview_nav = QPushButton('账户概览')
@@ -400,7 +400,7 @@ class PreviewWindow(BankWindow):
 
     def set_statement_overview(self, data):
         self.latest_statement_version = data['dataset_version']
-        self.assistant_box.dataset_hint.setVisible(bool(data['count']))
+        self.assistant_box.dataset_hint.hide()
         self.assistant_box.dataset_hint.setText(f"当前账单 · {data['count']} 条 · 版本 {data['dataset_version']}"
                                                if data['count'] else '还没有导入账单')
         self.conversation.mark_statement_version(data['dataset_version'])
@@ -636,7 +636,7 @@ class PreviewWindow(BankWindow):
         card_row = QHBoxLayout()
         card_row.addWidget(self.card_list, 1)
         card_info = QVBoxLayout()
-        self.card_note = text('从当前账户的实际卡片中选择。', 'muted')
+        self.card_note = text('', 'muted')
         card_info.addWidget(self.card_note)
         self.card_limits = QPushButton('查看所选卡限额')
         self.card_limits.clicked.connect(self.read_card_limits)
@@ -673,7 +673,6 @@ class PreviewWindow(BankWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(14)
         layout.addWidget(text('转账', 'title'))
-        layout.addWidget(text('填写信息 → 核对并确认 → 查看实际结果', 'muted'))
         form, fields = box('转账信息')
         self.transfer_form = form
         self.payer = text('付款账户正在读取…')
@@ -704,7 +703,6 @@ class PreviewWindow(BankWindow):
         fields.addWidget(self.amount)
         self.amount_error = text('', 'error')
         fields.addWidget(self.amount_error)
-        fields.addWidget(text('填写后先核对确认，不会直接扣款。返回概览保留本页内容。', 'muted'))
         self.prepare_transfer = QPushButton('下一步 · 核对转账')
         self.prepare_transfer.setObjectName('primary')
         self.prepare_transfer.clicked.connect(self.prepare_form_transfer)
@@ -1240,6 +1238,8 @@ class PreviewWindow(BankWindow):
             elif result[-1][1]['status'] == 'REJECTED' and not summaries:
                 self.result_text.setText('本次操作未执行。填写内容已保留，可返回修改。')
                 self.result_box.show()
+            if not self.pending:
+                self.recent_chats.after_reply()
         self.controls()
 
     @staticmethod
