@@ -2,6 +2,9 @@
 STYLE = '''
 QWidget {color:#29332e;background:#faf9f5;font-size:14px;}
 QWidget#rail {background:#f1f1eb;border-right:1px solid #e6e6df;}
+QPushButton#railCompose {background:#214f41;color:white;border:0;text-align:left;padding:11px 15px;font-weight:600;border-radius:9px;}
+QPushButton#railCompose:hover {background:#306a55;}
+QPushButton#railCompose:disabled {background:#d4ded7;color:#68776d;}
 QWidget#rail QLabel {color:#293d31;}
 QWidget#rail QLabel#muted,QWidget#rail QLabel#railFooter {color:#788078;}
 QWidget#rail QPushButton#navigation {background:transparent;color:#48544c;padding:15px 12px;border:0;border-radius:10px;}

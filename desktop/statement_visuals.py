@@ -1,4 +1,5 @@
 """Readable statement charts driven by complete, trusted query aggregates."""
+import os
 from copy import deepcopy
 
 from PySide6.QtCore import Qt, Signal, QRectF, QPointF, QVariantAnimation, QEasingCurve
@@ -17,8 +18,8 @@ class ConsumptionSeries(Plot):
         self.values = []
         self.progress = 1.0
         self.animation = QVariantAnimation(self)
-        self.animation.setDuration(180)
-        self.animation.setStartValue(.25)
+        self.animation.setDuration(420)
+        self.animation.setStartValue(0.0)
         self.animation.setEndValue(1.0)
         self.animation.setEasingCurve(QEasingCurve.Type.OutCubic)
         self.animation.valueChanged.connect(self.animate)
@@ -36,8 +37,18 @@ class ConsumptionSeries(Plot):
             self.values.append(running if cumulative else point['net_expense_minor'])
         self.setAccessibleDescription('\n'.join(p['start']+'：¥ '+amount(v)
             for p,v in zip(self.points,self.values)))
-        self.animation.start()
+        self.animation.stop()
+        self.progress = 1.0
+        if self.isVisible() and os.environ.get('BANKAGENT_REDUCED_MOTION') != '1':
+            self.animation.start()
         self.update()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not getattr(self, '_revealed', False):
+            self._revealed = True
+            if os.environ.get('BANKAGENT_REDUCED_MOTION') != '1':
+                self.animation.start()
 
     def paintEvent(self, event):
         painter = self.painter()
@@ -46,7 +57,7 @@ class ConsumptionSeries(Plot):
             return
         low, high = min(0,min(self.values)), max(0,max(self.values))
         font = painter.font(); font.setPixelSize(14); painter.setFont(font)
-        left = min(108,painter.fontMetrics().horizontalAdvance(amount(max(abs(low),high)))+15)
+        left = max(painter.fontMetrics().horizontalAdvance('¥ '+amount(v)) for v in (low,high)) + 14
         right, top, bottom = max(left+1,self.width()-12), 20, self.height()-36
         x = lambda i:left+(right-left)*i/max(1,len(self.values)-1)
         y = lambda v:bottom-(v-low)*(bottom-top)/max(1,high-low)
@@ -61,7 +72,8 @@ class ConsumptionSeries(Plot):
         area=QPainterPath(line);area.lineTo(x(len(self.values)-1),y(0));area.lineTo(x(0),y(0));area.closeSubpath()
         gradient=QLinearGradient(0,top,0,bottom)
         gradient.setColorAt(0,QColor('#d4e2ca'));gradient.setColorAt(1,QColor('#f7f8f3'))
-        painter.setOpacity(self.progress)
+        painter.save()
+        painter.setClipRect(QRectF(left-4,top-5,(right-left+9)*self.progress,bottom-top+10))
         painter.fillPath(area,gradient)
         painter.setPen(QPen(QColor('#59784e'),2.3));painter.drawPath(line)
         painter.setOpacity(1)
@@ -71,6 +83,7 @@ class ConsumptionSeries(Plot):
             span=(right-left)/(2*max(1,len(self.points)-1))
             self.hits.append((QRectF(x(i)-span,top,span*2,bottom-top),
                               point['start']+' 至 '+point['end']+'\n¥ '+amount(value)))
+        painter.restore()
         for i in sorted({0,len(self.points)-1}):
             painter.setPen(QColor('#53634f'))
             painter.drawText(QRectF(max(left,min(x(i)-24,right-55)),bottom+10,58,23),

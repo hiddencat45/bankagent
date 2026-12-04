@@ -11,6 +11,9 @@ def icon(kind, size=24, color='#42755b'):
     if kind == 'avatar':
         painter.setPen(Qt.PenStyle.NoPen); painter.setBrush(QColor('#cee4da')); painter.drawEllipse(1,1,22,22)
         painter.setBrush(QColor('#0c4936')); painter.drawEllipse(8,4,8,8); painter.drawRoundedRect(5,13,14,9,5,5)
+    elif kind == 'compose':
+        painter.drawLine(12, 5, 12, 19)
+        painter.drawLine(5, 12, 19, 12)
     elif kind == 'search':
         painter.drawEllipse(3,3,12,12); painter.drawLine(14,14,21,21)
     elif kind == 'filter':

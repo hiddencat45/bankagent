@@ -66,7 +66,7 @@ class AssistantSpace(QFrame):
         self.context = QLabel(); self.context.setObjectName('muted')
         self.context.setWordWrap(True)
         header.addStretch(1)
-        for button in (owner.new, owner.ai_expand, owner.ai_close):
+        for button in (owner.ai_expand, owner.ai_close):
             button.setObjectName('quietAction'); header.addWidget(button)
         outer.addLayout(header)
         center_row = QHBoxLayout(); center_row.addStretch()
