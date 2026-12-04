@@ -61,7 +61,7 @@ class ChatView(QScrollArea):
         self.setStyleSheet('''
             QScrollArea {border:0;background:transparent;}
             QWidget#userBubble {background:#dceee4;border:1px solid #c6dfd1;border-radius:12px;}
-            QWidget#assistantBubble,QWidget#statementReport {background:#fffefb;border:1px solid #d5ded3;border-radius:14px;}
+            QWidget#assistantBubble,QWidget#statementReport {background:transparent;border:0;}
             QWidget#receiptCard {background:#f7fcf9;border:1px solid #bdd9cb;border-radius:12px;}
             QWidget#errorBubble {background:#fff3ee;border:1px solid #e7c0b5;border-radius:12px;}
             QLabel {background:transparent;border:0;}
@@ -130,7 +130,7 @@ class ChatView(QScrollArea):
         else:
             avatar = QLabel()
             avatar.setFixedSize(28, 28)
-            avatar.setPixmap(native_icon('brand', 28).pixmap(28, 28))
+            avatar.setPixmap(native_icon('passbook', 28).pixmap(28, 28))
             line.addWidget(avatar, 0, Qt.AlignmentFlag.AlignTop)
         line.addWidget(bubble, 0, Qt.AlignmentFlag.AlignTop)
         if role == 'user':
@@ -225,6 +225,10 @@ class ChatView(QScrollArea):
     def add_message(self, role, value, error=False, display_name=None, date_replies=(), thread=None):
         if not value:
             return
+        # Older archived quick replies also carry the scope sent to the agent.
+        prefix = '请重新查询导入账单，替换当前筛选为：'
+        if role == 'user' and value.startswith(prefix) and '。' in value:
+            value = value.split('。', 1)[1]
         reused_label = None
         for button in self.findChildren(QPushButton,'wealthQuickReply'):button.setEnabled(False)
         style = 'errorBubble' if error else 'userBubble' if role == 'user' else 'assistantBubble'
