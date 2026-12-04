@@ -3,7 +3,7 @@ from decimal import Decimal
 from html import escape
 from PySide6.QtCore import Qt, Signal, QTimer
 from PySide6.QtWidgets import (QWidget, QFrame, QLabel, QPushButton, QVBoxLayout,
-    QHBoxLayout, QGridLayout, QLineEdit, QComboBox, QSizePolicy, QDialog, QScrollArea)
+    QHBoxLayout, QGridLayout, QLineEdit, QComboBox, QSizePolicy)
 from desktop.client import money
 from bankagent.banking.wealth_contracts import contract_for
 
@@ -50,6 +50,7 @@ def metric(title, value):
 class ProductCards(QWidget):
     itemSelectionChanged = Signal()
     geometryChanged = Signal()
+    view_changed = Signal()
     ask_requested = Signal(int)
     detail_requested = Signal(int)
 
@@ -84,12 +85,17 @@ class ProductCards(QWidget):
         filters.addWidget(self.reset)
         outer.addLayout(filters)
         self.count = text('正在读取产品', 'wealthCaption')
-        outer.addWidget(self.count)
+        self.browse = QWidget()
+        listing = QVBoxLayout(self.browse)
+        listing.setContentsMargins(0,0,0,0)
+        listing.setSpacing(14)
+        outer.addWidget(self.browse)
+        listing.addWidget(self.count)
         self.box = QGridLayout()
         self.box.setSpacing(18)
-        outer.addLayout(self.box)
+        listing.addLayout(self.box)
         self.empty = text('没有符合这些浏览条件的产品。可以清除关键词或放宽筛选。')
-        outer.addWidget(self.empty)
+        listing.addWidget(self.empty)
         pager = QHBoxLayout()
         self.previous, self.next = QPushButton('上一页'), QPushButton('下一页')
         self.pagination = text('1 / 1')
@@ -97,7 +103,7 @@ class ProductCards(QWidget):
         for item in (self.previous, self.pagination, self.next):
             pager.addWidget(item)
         pager.addStretch()
-        outer.addLayout(pager)
+        listing.addLayout(pager)
         tray, tray_box = panel()
         tray_row = QHBoxLayout()
         self.selection = text('已选 0 款 · 最多比较 3 款')
@@ -108,8 +114,8 @@ class ProductCards(QWidget):
         tray_row.addWidget(self.clear_selection)
         tray_row.addWidget(self.compare)
         tray_box.addLayout(tray_row)
-        outer.addWidget(tray)
-        outer.addWidget(text('非保本 · 历史表现、费用和资料日期见产品详情；浏览筛选不代表个人推荐。', 'wealthCaption'))
+        listing.addWidget(tray)
+        self.matrix = None
         self.search.textChanged.connect(self.apply_filters)
         self.risk.currentIndexChanged.connect(self.apply_filters)
         self.holding.currentIndexChanged.connect(self.apply_filters)
@@ -151,6 +157,8 @@ class ProductCards(QWidget):
         self.apply_filters()
 
     def apply_filters(self, *args, reset_page=True):
+        was_comparing = self.matrix is not None
+        self.close_comparison()
         query = self.search.text().strip().casefold()
         risk, days = self.risk.currentData(), self.holding.currentData()
         self.filtered = [i for i, p in enumerate(self.products)
@@ -158,6 +166,8 @@ class ProductCards(QWidget):
                          and (risk is None or p['issuer_risk'] == risk)
                          and (days is None or (p['hold_days'] > 30 if days == -1 else p['hold_days'] <= days))]
         self.show_page(0 if reset_page else self.page)
+        if was_comparing and not reset_page and len(self.chosen) >= 2:
+            self.build_comparison()
 
     def show_page(self, page):
         while self.box.count():
@@ -178,17 +188,19 @@ class ProductCards(QWidget):
             title = text(product['short_name'], 'wealthName')
             title.setMinimumHeight(50)
             box.addWidget(title)
-            box.addWidget(text(f"管理人 R{product['issuer_risk']} · {product['issuer']}", 'wealthTag'))
+            doc = contract_for(product)
+            box.addWidget(text(f"{product['code']}  ·  " + (doc['channel'] if doc else '渠道待核实'), 'wealthCaption'))
+            box.addWidget(text(f"管理人 R{product['issuer_risk']}  ·  非保本", 'wealthTag'))
             box.addSpacing(8)
             for label, value in [('持有要求', hold_label(product)),
                                  ('起购门槛', money(product['minimum_minor']) + ' 元'),
-                                 ('赎回安排', '按渠道条款核对')]:
+                                 ('常规年费率', fee_label(product))]:
                 row = QHBoxLayout()
                 row.addWidget(text(label), 1)
                 row.addWidget(text(value, 'wealthMetric'), 1)
                 box.addLayout(row)
             box.addSpacing(8)
-            detail = QPushButton('历史表现、费用与原文  ↗')
+            detail = QPushButton('条款与历史表现  ↗')
             detail.setObjectName('quietAction')
             detail.clicked.connect(lambda checked=False, i=index: self.detail_requested.emit(i))
             box.addWidget(detail)
@@ -268,6 +280,8 @@ class ProductCards(QWidget):
     def update_selection(self):
         names = [p['short_name'] for p in self.products if p['code'] in self.chosen]
         self.selection.setText(f'已选 {len(names)} 款 · 最多比较 3 款' + ('\n' + '、'.join(names) if names else ''))
+        if self.matrix:
+            self.matrix.setEnabled(self.allowed)
         self.compare.setEnabled(self.allowed and len(names) >= 2)
         self.clear_selection.setEnabled(bool(names))
 
@@ -281,39 +295,81 @@ class ProductCards(QWidget):
     def show_comparison(self):
         if not self.allowed or len(self.chosen) < 2:
             return
-        dialog = QDialog(self)
-        dialog.setWindowTitle('产品条款对照')
-        dialog.resize(1000, 680)
-        outer = QVBoxLayout(dialog)
-        outer.addWidget(text('产品条款对照', 'wealthSection'))
-        outer.addWidget(text('相同维度并排查看；是否适合你的用钱安排，需要结合资金计划判断。'))
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        content = QWidget()
+        self.close_comparison()
+        self.build_comparison()
+        self.view_changed.emit()
+
+    def return_to_list(self):
+        self.close_comparison()
+        self.view_changed.emit()
+
+    def close_comparison(self):
+        if self.matrix is None:
+            return
+        self.layout().removeWidget(self.matrix)
+        self.matrix.hide()
+        self.matrix.deleteLater()
+        self.matrix = None
+        self.browse.show()
+        self.refresh_geometry()
+
+    def build_comparison(self):
         from desktop.analysis_views import ProductComparison
-        selected = [p for p in self.products if p['code'] in self.chosen]
-        content_box = QVBoxLayout(content)
-        content_box.addWidget(ProductComparison(selected))
+        selected = [(i,p) for i,p in enumerate(self.products) if p['code'] in self.chosen]
+        self.matrix, box = panel()
+        self.matrix.setObjectName('comparisonMatrix')
+        top = QHBoxLayout()
+        top.addWidget(text('产品条款对照', 'wealthSection'), 1)
+        top.addWidget(text(f'已选 {len(selected)} / 3', 'wealthCaption'))
+        back = QPushButton('返回产品列表')
+        back.clicked.connect(self.return_to_list)
+        top.addWidget(back)
+        box.addLayout(top)
         grid = QGridLayout()
-        content_box.addLayout(grid)
-        for col, product in enumerate(selected):
+        grid.setHorizontalSpacing(0)
+        grid.setVerticalSpacing(0)
+        box.addLayout(grid)
+        titles = ['产品 / 份额', '份额代码', '销售渠道', '风险等级', '最低持有期', '起购金额', '常规年费率', '资料日期']
+        for row, title in enumerate(titles):
+            label = text(title, 'matrixCaption')
+            label.setProperty('band',row%2==0)
+            grid.addWidget(label, row, 0)
+        for col, (index, product) in enumerate(selected, 1):
             doc = contract_for(product)
-            values = [product['short_name'], '份额 ' + product['code'],
-                      f"管理人 R{product['issuer_risk']}", '持有要求：' + hold_label(product),
-                      '起购：' + money(product['minimum_minor']) + ' 元', '合同费用：' + product['fee'],
-                      '渠道：' + (doc['channel'] if doc else '待核实'),
-                      '资料日期：' + (doc['version'] if doc else '待核实'),
-                      '赎回与到账：' + (doc['passages']['cash']['text'] if doc else '缺少可核验条款')]
+            values = [product['short_name'], product['code'], doc['channel'] if doc else '待核实',
+                      f"管理人 R{product['issuer_risk']}  ·  非保本", hold_label(product),
+                      '¥ '+money(product['minimum_minor']), fee_label(product), doc['version'] if doc else '待核实']
             for row, value in enumerate(values):
-                grid.addWidget(text(value, 'wealthName' if row == 0 else 'wealthHint'), row, col)
-            source = QLabel('<a href="' + escape(product['source'], quote=True) + '">查看官方产品原文 ↗</a>')
+                role = 'matrixProduct' if row == 0 else 'matrixKey' if row in (4,6) else 'matrixValue'
+                cell = text(value,role);cell.setProperty('band',row%2==0)
+                if row == 6:
+                    cell.setToolTip(product['fee'])
+                grid.addWidget(cell,row,col)
+            source = QLabel('<a style="color:#285943" href="' + escape(product['source'], quote=True) + '">官方原文 ↗</a>')
             source.setOpenExternalLinks(True)
-            grid.addWidget(source, len(values), col)
+            grid.addWidget(source, len(titles), col)
+            actions = QHBoxLayout()
+            for title, signal in [('条款详情',self.detail_requested), ('问这款',self.ask_requested)]:
+                button = QPushButton(title)
+                button.setAccessibleName(title+' '+product['code'])
+                if title == '问这款':
+                    button.setObjectName('primary')
+                button.clicked.connect(lambda checked=False, i=index, s=signal:s.emit(i))
+                actions.addWidget(button)
+            actions.addStretch()
+            grid.addLayout(actions, len(titles)+1, col)
             grid.setColumnStretch(col, 1)
-        scroll.setWidget(content)
-        outer.addWidget(scroll)
-        close = QPushButton('关闭对照')
-        close.clicked.connect(dialog.accept)
-        outer.addWidget(close)
-        dialog.exec()
-        dialog.deleteLater()
+        graph_toggle = QPushButton('展开费用与持有期图表')
+        graph_toggle.setCheckable(True)
+        box.addWidget(graph_toggle, 0, Qt.AlignmentFlag.AlignLeft)
+        graph = ProductComparison([p for _,p in selected])
+        graph.hide()
+        box.addWidget(graph)
+        graph_toggle.toggled.connect(graph.setVisible)
+        graph_toggle.toggled.connect(lambda shown: graph_toggle.setText('收起图表' if shown else '展开费用与持有期图表'))
+        graph_toggle.toggled.connect(lambda _: self.refresh_geometry())
+        self.browse.hide()
+        self.layout().addWidget(self.matrix)
+        self.matrix.show()
+        self.matrix.setEnabled(self.allowed)
+        self.refresh_geometry()

@@ -90,6 +90,22 @@ def test_drop_preview_cancel_confirm_chart_details_and_account_isolation(tmp_pat
         page = window.statement_page
         assert sum(p['count'] for p in page.chart.trend.points) == 5
         assert sum(p['cash_change_minor'] for p in page.chart.trend.points) == -74375
+        original = page.data
+        page.chart.visuals.cumulative.click()
+        page.chart.visuals.series.activate(1)
+        wait(lambda:not window.busy and page.detail_data is not original)
+        assert page.data is original and page.detail_data['start'] == original['start']
+        assert page.detail_data['net_expense_minor'] == page.chart.visuals.series.values[1]
+        assert page.detail_data['count'] == page.table.rowCount()
+        page.all_details.click()
+        assert page.detail_data is original and page.table.rowCount() == 5
+        def unavailable(*args):
+            raise TimeoutError('simulated read timeout')
+        with monkeypatch.context() as patch:
+            patch.setattr(window.client,'statement_request',unavailable)
+            page.chart.visuals.series.activate(1)
+            wait(lambda:not window.busy and '明细读取失败' in window.status.text())
+        assert page.detail_data is original and page.chart.visuals.series.active_index is None
         window.resize(1040, 720)
         for _ in range(8):
             qt.processEvents()
@@ -101,7 +117,8 @@ def test_drop_preview_cancel_confirm_chart_details_and_account_isolation(tmp_pat
         assert page.chart.trend.isVisible()
         assert page.chart.trend.net
         window.home_nav.click()
-        button = next(b for b in window.conversation.findChildren(QPushButton) if '明细与依据' in b.text())
+        button = window.conversation.findChild(QPushButton, 'statementRows')
+        assert button and button.text().startswith('查看明细')
         button.click()
         qt.processEvents()
         table = window.conversation.findChild(QTableWidget)

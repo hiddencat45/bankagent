@@ -131,6 +131,42 @@ def test_wealth_controls_purchase_redeem_and_restart_view(tmp_path,monkeypatch):
 
 
 @pytest.mark.skipif(os.name!='nt',reason='Local DPAPI authenticator')
+def test_inline_comparison_uses_the_selected_shares_after_search_and_refresh(monkeypatch):
+    monkeypatch.setenv('QT_QPA_PLATFORM','offscreen')
+    from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+    from bankagent.banking.wealth import PRODUCTS
+    from bankagent.banking.wealth_contracts import contract_for
+    from desktop.wealth_catalog import ProductCards
+    app = QApplication.instance() or QApplication([])
+    catalog = ProductCards()
+    catalog.resize(920,650)
+    catalog.show()
+    try:
+        catalog.populate(PRODUCTS,{})
+        catalog.set_available(True)
+        codes = ['5811323020','5811222156']
+        for code in codes:
+            catalog.search.setText(code)
+            button = next(b for b in catalog.cards[0].findChildren(QPushButton) if b.accessibleName()=='对比 '+code)
+            button.click()
+        catalog.compare.click()
+        app.processEvents()
+        assert catalog.matrix.isVisible() and catalog.browse.isHidden()
+        displayed = [w.text() for w in catalog.matrix.findChildren(QLabel)]
+        for code in codes:
+            share = next(p for p in PRODUCTS if p['code']==code)
+            assert all(value in displayed for value in (code,contract_for(share)['channel'],contract_for(share)['version']))
+        catalog.populate(list(reversed(PRODUCTS)),{})
+        asked = []
+        catalog.ask_requested.connect(lambda index:asked.append(catalog.products[index]['code']))
+        next(b for b in catalog.matrix.findChildren(QPushButton) if b.accessibleName()=='问这款 '+codes[0]).click()
+        assert asked==codes[:1]
+        catalog.setRowCount(0)
+        assert not catalog.chosen and catalog.matrix is None
+    finally:
+        catalog.close();catalog.deleteLater();app.processEvents()
+
+
 def test_authenticated_wealth_controls_remain_visible_after_red_approval(tmp_path):
     from scripts.audit_wealth import run
     report=run(tmp_path/'audit')

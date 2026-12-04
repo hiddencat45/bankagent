@@ -39,16 +39,16 @@ def render(chat, receipt, body=None):
         body = bubble.layout()
     elif body is None:
         body = chat.bubble('assistant', 'statementReport')
+    if body.parentWidget().objectName() == 'assistantBubble':
+        body.parentWidget().setObjectName('statementReport')
     data = receipt.get('data') or {}
     if receipt['status'] != 'COMPLETED':
         body.addWidget(chat.label(data.get('message', '账单查询未完成，请重新查询。')))
         return body
     if 'net_expense_minor' not in data:
         body.addWidget(chat.label(summary(data), 'statementSummary'))
-    else:
-        source = ' / '.join({'wechat':'微信','alipay':'支付宝','standard':'标准账单'}.get(value,value)
-                            for value in data.get('sources',[])) or '导入账单'
-        body.addWidget(chat.label(f"{source} · {data['start']} 至 {data['end']} · 匹配 {data['count']} 笔", 'speaker'))
+    scope = (chat.label(f"{data['start']} 至 {data['end']}  ·  {data['count']} 笔",'speaker')
+             if 'net_expense_minor' in data else None)
     body.parentWidget().setProperty('statementVersion', data['dataset_version'])
     basis = chat.label(summary(data), 'speaker')
     basis.hide()
@@ -57,7 +57,9 @@ def render(chat, receipt, body=None):
     evidence.setCheckable(True)
     evidence.toggled.connect(basis.setVisible)
     evidence.toggled.connect(chat.fit_bubbles)
-    body.addWidget(chat.label('', 'statementDatasetState'))
+    dataset_state = chat.label('', 'statementDatasetState')
+    dataset_state.hide()
+    body.addWidget(dataset_state)
     if data.get('needs_clarification'):
         return body
     if data.get('category_proposal'):
@@ -75,10 +77,16 @@ def render(chat, receipt, body=None):
             for label in body.parentWidget().findChildren(QLabel) if label.accessibleDescription())
         if view == 'categories' or (view == 'summary' and not answered):
             metric = data.get('metric','net_expense_minor') if view == 'summary' else 'net_expense_minor'
-            body.addWidget(chat.label(f"{METRIC_LABELS[metric]}  ¥ {money(data[metric])}", 'statementMetric'))
+            caption = METRIC_LABELS[metric]
+            if view == 'categories' and (data.get('filters') or {}).get('period') in ('本周','这周'):
+                caption = '本周净消费'
+            body.addWidget(chat.label(caption, 'metricCaption'))
+            body.addWidget(chat.label('¥ '+money(data[metric]), 'statementMetric'))
+        if scope:
+            body.addWidget(scope)
         if view == 'categories' and data.get('by_category'):
             from desktop.statement_visuals import StatementVisuals
-            charts = StatementVisuals(data)
+            charts = StatementVisuals(data, categories_only=True)
             charts.selected.connect(chat.statement_query_requested.emit)
             body.addWidget(charts)
         elif view == 'trend' and data.get('cash_trend'):
@@ -91,6 +99,7 @@ def render(chat, receipt, body=None):
         if data.get('unlinked_refund_count'):
             basis.setText(basis.text() + f"\n{data['unlinked_refund_count']} 笔退款待关联，暂未抵扣消费。")
     elif 'net_expense_minor' in data:
+        body.addWidget(scope)
         body.addWidget(chat.label('当前范围没有匹配的记录，可以调整时间或筛选条件。'))
     actions = QHBoxLayout()
     actions.setContentsMargins(0, 0, 0, 0)
@@ -117,8 +126,8 @@ def render(chat, receipt, body=None):
         expanded = view == 'details' or data.get('expand_details', False)
         table.setVisible(expanded)
         coverage = f"{len(rows)} / {data['count']}" if data.get('has_more') else str(len(rows))
-        button = QPushButton(f'明细与依据 · {coverage}')
-        button.setObjectName('quietAction')
+        button = QPushButton(f'查看明细 · {coverage}')
+        button.setObjectName('statementRows')
         button.setCheckable(True)
         button.setChecked(expanded)
         button.toggled.connect(table.setVisible)
@@ -131,7 +140,7 @@ def render(chat, receipt, body=None):
     actions.addStretch()
     body.addWidget(basis)
     if 'filters' in data:
-        detail = QPushButton('查看完整分析 ↗')
+        detail = QPushButton('完整分析 ↗')
         detail.setObjectName('statementFullAnalysis')
         detail.setAccessibleName('查看完整账单分析')
         detail.clicked.connect(lambda:chat.statement_opened.emit(data['filters']))
@@ -141,7 +150,7 @@ def render(chat, receipt, body=None):
             followups.append(('核对待分类交易', '看看这个范围里待确认分类的记录，先解释依据'))
         known = next((row['category'] for row in data.get('by_category', [])
                       if row['category'] != '待确认' and row['amount_minor'] > 0), None)
-        if known and view == 'categories':
+        if known and view == 'summary':
             followups.append((f'{known}明细', f'只看刚才范围里的{known}明细'))
         if data.get('has_more'):
             followups.append(('下一页明细', '继续看刚才查询的下一页明细'))
@@ -188,6 +197,8 @@ class ImportDialog(QDialog):
                        f"预计新增 {preview['added']} 条，已有 {preview['skipped']} 条。")
         label.setWordWrap(True)
         layout.addWidget(label)
+        notice = QLabel('文件在本机解析。在线分析会使用必要的脱敏摘要与相关明细。')
+        notice.setWordWrap(True);layout.addWidget(notice)
         if preview.get('unknown_category_count'):
             layout.addWidget(QLabel(f"{preview['unknown_category_count']} 笔分类待确认，可以先分析，稍后再核对。"))
         self.choices = {}
@@ -252,7 +263,7 @@ class StatementController(QObject):
             self.review.setEnabled(False)
             self.review = None
         self.owner.assistant_box.attachment_row.hide()
-        self.owner.assistant_box.attachment_notice.hide()
+
 
     def submit(self, question):
         owner = self.owner
@@ -272,7 +283,7 @@ class StatementController(QObject):
         owner.conversation.add_message('user', self.question+'\n附件：'+self.path.name)
         owner.input.clear()
         owner.assistant_box.attachment_row.hide()
-        owner.assistant_box.attachment_notice.hide()
+
         owner.status.setText('正在本机识别附件…')
         owner.assistant_box.progress.reset()
         owner.run('statement_preview', lambda: owner.client.statement_request('/preview', payload))
@@ -282,7 +293,7 @@ class StatementController(QObject):
             self.owner.input.setText(self.question)
             self.question = None
             self.owner.assistant_box.attachment_row.show()
-            self.owner.assistant_box.attachment_notice.show()
+
 
     def choose(self):
         paths, _ = QFileDialog.getOpenFileNames(self.owner, '添加附件', '', '账单 (*.csv *.xlsx *.json)')
@@ -315,9 +326,7 @@ class StatementController(QObject):
         self.path = path
         owner.assistant_box.attachment_name.setText('附件 · '+path.name)
         owner.assistant_box.attachment_row.show()
-        owner.assistant_box.attachment_notice.show()
         owner.input.setFocus()
-        owner.status.setText('附件已添加，写下问题后发送。')
 
     def receive(self, kind, data):
         if not kind.startswith('statement_'):
@@ -357,7 +366,7 @@ class StatementController(QObject):
                 owner.input.setText(self.question or '')
                 self.question = None
                 owner.assistant_box.attachment_row.show()
-                owner.assistant_box.attachment_notice.show()
+
                 body.addWidget(QLabel('此次未使用附件。'))
                 owner.status.setText('已取消使用附件，账单未改变。可以修改问题或移除附件。')
             dialog.accepted.connect(confirm)

@@ -56,7 +56,7 @@ def run(output, visible=False, scale=None, width=1280, height=850):
             capture('home')
             QTest.mouseClick(window.home_nav, Qt.MouseButton.LeftButton); settle()
             assert window.assistant_box.welcome.isVisible() and not window.orb.isVisible()
-            window.assistant_box.shortcut_buttons[1].click()
+            window.assistant_box.shortcut_buttons[0].click()
             assert window.input.text() == '最近钱花在哪里了' and not window.busy and not window.pending
             window.input.setText('先留一份\n未发送的草稿')
             window.account_nav.click(); window.home_nav.click()

@@ -50,14 +50,13 @@ def test_statement_followups_and_evidence_are_available(monkeypatch):
     rows = [dict(row, batch_id='b') for row in parse_file('wechat.csv', CSV)['rows']]
     data = analyze(1, rows, Filters(), date(2026,10,8))
     prompts = []
-    view.reply_requested.connect(prompts.append)
+    view.statement_query_requested.connect(prompts.append)
     try:
         view.add_receipt({'operation':'STATEMENT_QUERY','status':'COMPLETED','data':data}, '')
-        buttons = view.findChildren(QPushButton, 'statementFollowup')
-        assert buttons
-        buttons[0].click()
-        assert prompts and '明细' in prompts[0]
-        assert '2026-10-01' in prompts[0] and '2026-10-04' in prompts[0]
+        button = next(b for b in view.findChildren(QPushButton, 'categoryTarget') if b.accessibleName() == '住宿消费明细')
+        button.click()
+        assert prompts[0]['categories'] == ['住宿']
+        assert (prompts[0]['start'], prompts[0]['end']) == ('2026-10-01','2026-10-04')
         assert 'dataset_version' not in prompts[0]
         assert any(b.text() == '数据依据' for b in view.findChildren(QPushButton))
     finally:

@@ -3,7 +3,7 @@ from copy import deepcopy
 import threading
 from PySide6.QtWidgets import QPushButton, QMessageBox
 from PySide6.QtCore import QObject, Signal, QTimer
-from bankagent.agent.conversation_titles import fallback_title
+from bankagent.agent.conversation_titles import current_title
 
 
 class RecentChats(QObject):
@@ -19,7 +19,7 @@ class RecentChats(QObject):
         self.remaining_reads = 0
 
     def after_reply(self):
-        self.save()
+        self.save(new_turn=True)
         self.remaining_reads = 4
         self.timer.start()
 
@@ -58,13 +58,15 @@ class RecentChats(QObject):
         if changed:
             self.refresh()
 
-    def save(self):
+    def save(self, *, new_turn=False):
         owner = self.owner
         if not owner.thread or not owner.conversation.entries:
             return
         previous = next((row for row in self.items if row['thread']==owner.thread), {})
         results = [entry[1] for entry in owner.conversation.entries if entry[0]=='receipt']
-        title = previous.get('title') or fallback_title({'query_results':results})
+        title = previous.get('title')
+        if not title or (new_turn and owner.mode == '离线规则'):
+            title = current_title({'query_results':results[-1:]}, title)
         item = {'actor':owner.actor, 'thread':owner.thread, 'title':title,
                 'entries':deepcopy(owner.conversation.entries), 'draft':owner.input.text(),
                 'history':owner.history.toPlainText(), 'last_query':owner.last_query,
@@ -115,9 +117,11 @@ class RecentChats(QObject):
             widget.deleteLater()
         visible = [item for item in self.items if item['actor']==owner.actor]
         owner.recent_toggle.setVisible(bool(visible))
+        owner.recent_list.setVisible(bool(visible) and owner.recent_toggle.isChecked())
+        owner.assistant_box.sync()
         for item in visible:
             button = QPushButton(item['title'])
-            button.setObjectName('quietAction')
+            button.setObjectName('recentThread')
             button.setToolTip('打开保存在本机的对话')
             button.clicked.connect(lambda checked=False, saved=item:self.restore(saved))
             layout.addWidget(button)

@@ -1,6 +1,8 @@
 """Read tools for the main Agent; trusted filters and observations stay local."""
+import re
 from copy import deepcopy
 from datetime import timedelta
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -111,12 +113,24 @@ class StatementTools:
 
     def offline(self, message, context, thread):
         # Deliberately limited and explicitly labelled. Online uses tool selection.
-        if message not in ('分析导入账单', '查看导入账单', '最近钱花在哪', '最近钱花在哪里了'):
+        query = message.strip().rstrip('？?。')
+        weekly = re.fullmatch(r'(?:本周|这周)(?:的)?(?:钱|消费|支出)?(?:主要)?花在(?:哪里|哪儿|哪)(?:了)?', query)
+        if not weekly and query not in ('分析导入账单', '查看导入账单', '最近钱花在哪', '最近钱花在哪里了'):
             return None
-        result = self.run('statement_query', {'period':'全部'}, context, thread)
+        params = {'period':'全部'}
+        if weekly:
+            today = self.clock().date()
+            params = {'period':'本周', 'start':(today-timedelta(days=today.weekday())).isoformat(),
+                      'end':today.isoformat(), 'view':'categories'}
+        result = self.run('statement_query', params, context, thread)
         data = result['data']
         leading = next((row['category'] for row in data.get('by_category', []) if row['amount_minor'] > 0), None)
-        text = ('这份账单的支出主要在'+leading+'。下方可以查看分类和具体交易。' if leading else
+        text = ('这份账单的支出主要在'+leading+'。' if leading else
                 '当前范围没有可归入消费的支出，可以查看明细核对。')
+        groups = data.get('by_category') or []
+        if weekly and leading and data.get('net_expense_minor',0) > 0 and all(r['amount_minor'] >= 0 for r in groups):
+            largest = max(groups,key=lambda row:row['amount_minor'])
+            share = Decimal(largest['amount_minor'])*100 / data['net_expense_minor']
+            text = f"{largest['category']}占本周净消费的 {share:.1f}%。"
         return {'operation':result['operation'], 'status':result['status'], 'result':result,
                 'response':text if result['status']=='COMPLETED' else summary(data)}

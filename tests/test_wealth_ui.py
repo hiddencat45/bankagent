@@ -43,9 +43,16 @@ def test_comparison_survives_filter_and_refresh_but_not_account_switch(page, mon
         dialog.accept()
     monkeypatch.setattr(QDialog, 'exec', inspect)
     cards.compare.click()
+    app.processEvents()
+    assert cards.matrix.isVisible() and not contents
+    cells = cards.matrix.findChildren(QLabel)
     for product in PRODUCTS[:3]:
-        assert '份额 ' + product['code'] in contents
-        assert '合同费用：' + product['fee'] in contents
+        assert any(cell.text()==product['code'] for cell in cells)
+        assert any(cell.toolTip()==product['fee'] for cell in cells)
+        detail = next(b for b in cards.matrix.findChildren(QPushButton) if b.accessibleName()=='条款详情 '+product['code'])
+        contents.clear();detail.click()
+        assert '份额代码 '+product['code'] in contents
+        assert any('合同常规费用：'+product['fee'] in line for line in contents)
     assert p.data['orders'] == [] and p.data['available_minor'] == 500000
     p.set_available(False)
     cards.toggle_comparison(codes[0])
